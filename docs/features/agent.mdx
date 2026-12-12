@@ -29,7 +29,8 @@ The Agent runs on your own [Pollinations](/pollinations) account, so its replies
 - The Agent's replies appear in the chat like any conversation. The work it does in between folds into one line, such as "Ran 3 commands, wrote 2 files". While the Agent works, that line shows the step it is on, such as "Running npm install", and changes as each new step starts. Click it to see each step: **Ran** for a command, **Read**, **Wrote** and **Edited** for files, **Searched** and **Read page** for the web, and **Previewed** when the Agent opens a live web server in the Preview panel. Click a step to see its output.
 - When the Agent writes a Python, JavaScript or JSON file, the file's syntax is checked automatically. A step marked **syntax error** has a mistake, which the Agent is told about and fixes.
 - The header shows the computer status: **Computer starts when needed**, **Computer running**, or **Computer deleted**. A question that needs no computer is answered without starting one.
-- The Agent takes up to 25 steps for each message. If that isn't enough, it tells you what is done and what is left: say "continue" to carry on.
+- The Agent keeps working on a message until it's done. To cap it, set **AI steps per build** in [Settings → AI](/reference/settings#ai-steps-per-build): when the Agent reaches that many steps, it tells you what is done and what is left, and you can say "continue" to carry on.
+- A command can run for as long as the Agent asks: 30 minutes when it doesn't say, longer for a big build or download. The computer is kept running while a command runs. To cap how long one command may take, set **Agent command time** in [Settings → AI](/reference/settings#agent-command-time).
 - To stop it, click the square button in the prompt box. The work done so far is kept, so you can say "continue", or edit your message and resend it. While the Agent is working, the message box locks; there is a brief 10-second cooldown between new messages or starting a new computer.
 - If something goes wrong on the way (a command fails, a page can't be read, the computer was deleted), the Agent is told and works around it or explains what happened.
 - Under each answer, a small line shows what the message used: steps, time, and tokens.
@@ -41,7 +42,8 @@ The computer runs Debian Linux with Node.js 24, npm, Python 3.11, git, curl, zip
 
 The Agent saves everything it makes for you in one folder, and the **Files** panel on the right lists it. (On a narrow screen, click **Files** in the header.) Click a file to download it, or click **Download all as .zip** to download everything at once. When the Agent links to one of these files in its reply, clicking the link downloads it too.
 
-- Each individual file download is limited to 1,000 KB. For anything bigger, ask the Agent to zip or split it.
+- Files of any size can be downloaded while the computer is running. Files over 1 MB come straight from the Agent's computer, so a large file downloads about as fast as your connection allows.
+- Files up to 1 MB are also kept with the chat, so you can still download them after the computer is deleted. Download larger files before the chat ends.
 - Only that folder is shown. Ask the Agent to copy anything else you want into it.
 - When the Agent saves a web project (a static site, React/Next.js/Node.js app, or Python web app) in your files, a **Publish** button appears in the header so you can deploy it directly to [Vercel](https://vercel.com) at a free `.vercel.app` address.
 
@@ -58,7 +60,7 @@ Agent chats are saved as projects. Open **Projects** and pick the **Agent** filt
 Everything the Agent does is paid from your Pollen, within the budget you set when you signed in:
 
 - **The AI's replies.** A typical task costs a fraction of a cent. A long chat with a lot of command output costs more, up to a few cents a message.
-- **The computer.** Pollinations charges for it in 10-minute blocks, so a computer costs at least 10 minutes once it starts, even for a short task. Using it keeps it running. A chat that needs no computer doesn't start one.
+- **The computer.** Pollinations charges for it in 10-minute blocks, so a computer costs at least 10 minutes once it starts, even for a short task. Using it keeps it running, and so does a long command for as long as it runs. A chat that needs no computer doesn't start one.
 - **The web.** Each web search and each page the Agent reads is charged by Pollinations.
 
 Using Pollinations through AppBlips costs 20% more than using it directly. The extra supports AppBlips.

@@ -63,6 +63,12 @@ The AI builds and edits in steps. Each step is one AI request: reading code, wri
 
 Default: no limit. The AI keeps going until it's done. Each step is billed by your AI provider, so set a limit if you want to cap what one build can cost. **No limit** clears your value.
 
+The same limit applies to the [Agent](/features/agent): it caps the steps the Agent takes for one message. On its last step the Agent tells you what is done and what is left.
+
+### Agent command time
+
+The longest one command may run on the [Agent](/features/agent)'s computer, in minutes. Default: no limit. A command then runs for as long as the Agent asks, 30 minutes when it doesn't say. The computer is kept running while a command runs, and Pollinations charges for that time, so set a limit if you want to cap it. **No limit** clears your value.
+
 ### Reasoning
 
 How much the AI thinks before it writes. Lower levels are faster and cheaper; higher levels suit complex apps but take longer and use more tokens. Default: **Medium**.

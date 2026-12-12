@@ -11,7 +11,7 @@ import { UpdateCheckButton, UpdateCheckResult } from './UpdateCheckButton';
 import { useUpdateCheck } from '../hooks/useUpdateCheck';
 import DesktopProviderSettings from './DesktopProviderSettings';
 import OutputTokenSettings from './OutputTokenSettings';
-import BuildStepSetting from './BuildStepSetting';
+import BuildStepSetting, { AgentCommandSetting } from './BuildStepSetting';
 import {
   SelectMenu, SettingRow, Switch, TabList, PRIMARY_BUTTON, SECONDARY_BUTTON, TAB_PANEL_CLASS,
 } from './SettingControls';
@@ -424,6 +424,7 @@ export default function SettingsModal({
               <DesktopProviderSettings guardRef={providerGuardRef} onSavedChange={setProviderInfo} />
               <OutputTokenSettings provider={providerInfo} />
               <BuildStepSetting />
+              <AgentCommandSetting />
               <ReasoningSetting value={buildReasoningEffort} onChange={onBuildReasoningEffortChange} reasoning={reasoningLevels} />
               <SettingRow id="set-multi-file-projects" title="Multi-file projects" description="Applies to new apps, websites, and games, including those started by Smart studio. Turn this off to build each project as one HTML file.">
                 <Switch checked={multiFileProjects} onChange={onMultiFileProjectsChange} labelledBy="set-multi-file-projects" />

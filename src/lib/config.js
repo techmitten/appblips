@@ -406,6 +406,29 @@ export const saveBuildStepLimit = (value) => {
   } catch { /* storage unavailable */ }
 };
 
+// The longest one Agent command may run, in minutes (Settings → AI). No saved
+// value means no limit of the user's: a command runs for as long as the Agent
+// asks (30 minutes when it doesn't say).
+export const AGENT_COMMAND_MINUTES_KEY = 'orion-agent-command-minutes';
+
+export const loadAgentCommandMinutes = () => {
+  try {
+    const value = Number(safeStorage('local')?.getItem(AGENT_COMMAND_MINUTES_KEY));
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveAgentCommandMinutes = (value) => {
+  if (value != null && (!Number.isSafeInteger(value) || value <= 0)) return;
+  try {
+    const storage = safeStorage('local');
+    if (value == null) storage?.removeItem(AGENT_COMMAND_MINUTES_KEY);
+    else storage?.setItem(AGENT_COMMAND_MINUTES_KEY, String(value));
+  } catch { /* storage unavailable */ }
+};
+
 // 'build' | 'ask'; anything unrecognised falls back to 'build'.
 export const CHAT_MODE_KEY = 'orion-chat-mode';
 
