@@ -16,9 +16,9 @@
 // one being answered (withoutOldImages). They are not counted in the size
 // budget, which MAX_MESSAGE_IMAGES and MAX_IMAGE_CHARS bound instead.
 
-// Model calls the agent may make for one user message. The server tells the
-// model its budget; the page counts them and marks the last one `final`.
-export const AGENT_MAX_STEPS = 25;
+// How long a command may run when the model doesn't say (seconds). The user
+// can set a shorter limit in Settings → AI (the page applies it).
+export const DEFAULT_COMMAND_SECONDS = 1800;
 
 // Chats saved before the agent checked syntax as it wrote hold follow-ups the
 // page sent as the user after a failed lint. They are not the user's words.

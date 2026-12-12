@@ -6,9 +6,9 @@ import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import { createMemoryAgentAbuseLimiter, MAX_AGENT_BODY_BYTES, resetAgentLeases } from '../electron/server/agentApi.js';
-import { AGENT_MAX_STEPS, conversationBytes, MAX_CONTEXT_BYTES, repairConversation } from '../electron/server/agentContext.js';
+import { conversationBytes, MAX_CONTEXT_BYTES, repairConversation } from '../electron/server/agentContext.js';
 import {
-  AgentError, agentStatus, createComputer, forgetAgentStatus, runAgent, uploadInputFile,
+  AgentError, agentStatus, createComputer, downloadOutputFile, forgetAgentStatus, runAgent, uploadInputFile,
 } from '../src/lib/agent.js';
 
 const ORIGIN = 'https://web.appblips.com';
@@ -303,21 +303,46 @@ test('a gateway’s error page is retried; the host’s own answer is final', as
   assert.deepEqual(repairConversation(err.partial), { messages: [], dropped: err.partial[0] });
 });
 
-test('the last step has no tools, so a task always ends with words', async () => {
+test('with a step limit set, the last step has no tools, so a task ends with words', async () => {
+  const limit = 6;
   const seen = world({
     model: (body, n) => (body.tool_choice === 'none'
-      ? { content: 'I got through 24 checks; say “continue” for the rest.' }
+      ? { content: 'I got through 5 checks; say “continue” for the rest.' }
       : calls(['run_command', { command: `check ${n}` }])),
   });
-  const { result, events } = run();
+  const { result, events } = run({ maxSteps: limit });
   const convo = await result;
-  assert.equal(seen.chat.length, AGENT_MAX_STEPS);
-  assert.deepEqual(seen.requests.filter((r) => r.url.endsWith('/chat')).map((r) => r.body.final === true), [...Array(AGENT_MAX_STEPS - 1).fill(false), true]);
+  assert.equal(seen.chat.length, limit);
+  assert.deepEqual(seen.requests.filter((r) => r.url.endsWith('/chat')).map((r) => r.body.final === true), [...Array(limit - 1).fill(false), true]);
   assert.equal(seen.chat.at(-1).messages.at(-1).role, 'system');
-  assert.equal(convo.at(-1).content, 'I got through 24 checks; say “continue” for the rest.');
+  assert.equal(convo.at(-1).content, 'I got through 5 checks; say “continue” for the rest.');
   assert.equal(events.at(-1).type, 'text');
   assertSendable(convo);
-  assert.equal(events.findLast((e) => e.type === 'usage').steps, AGENT_MAX_STEPS);
+  assert.equal(events.findLast((e) => e.type === 'usage').steps, limit);
+});
+
+test('with no step limit, the agent works until it is done', async () => {
+  const seen = world({
+    model: (body, n) => (n <= 60 ? calls(['run_command', { command: `check ${n}` }]) : { content: 'All 60 checks pass.' }),
+  });
+  const convo = await run().result;
+  assert.equal(seen.chat.length, 61);
+  assert.ok(seen.requests.every((r) => r.body?.final !== true), 'no step is marked last');
+  assert.equal(convo.at(-1).content, 'All 60 checks pass.');
+});
+
+test('commands run as long as the agent asks, up to the user’s limit', async () => {
+  const seen = world({
+    model: (body, n) => (n === 1 ? calls(['run_command', { command: 'make' }], ['run_command', { command: 'make all', timeout_seconds: 7200 }]) : { content: 'Built.' }),
+  });
+  await run().result;
+  const runs = () => seen.requests.filter((r) => r.body?.action === 'run').map((r) => r.body.timeoutSeconds);
+  assert.deepEqual(runs(), [1800, 7200]);
+  const limited = world({
+    model: (body, n) => (n === 1 ? calls(['run_command', { command: 'make' }], ['run_command', { command: 'ls', timeout_seconds: 20 }]) : { content: 'Built.' }),
+  });
+  await run({ commandSeconds: 600 }).result;
+  assert.deepEqual(limited.requests.filter((r) => r.body?.action === 'run').map((r) => r.body.timeoutSeconds), [600, 20]);
 });
 
 test('the same call with the same result three times gets a nudge', async () => {
@@ -575,4 +600,63 @@ test('the model, the computer and the web all go to the Pollinations sign-in’s
     '/api/pollinations/agent/computer search',
     '/api/pollinations/agent/chat',
   ]);
+});
+
+// A file in the outputs folder, as the computer answers for it: pieces
+// (`download`) cut from `bytes`, and `link` with a token.
+const fileMachine = (bytes) => ({
+  run_command: (args) => {
+    const piece = /bs=(\d+) skip=(\d+) count=1/.exec(args.command);
+    if (piece) {
+      const [size, skip] = [Number(piece[1]), Number(piece[2])];
+      const part = bytes.subarray(size * skip, size * (skip + 1));
+      return toolText({ exitCode: 0, stdout: `${bytes.length}\n${Buffer.from(part).toString('base64')}`, stderr: '' });
+    }
+    if (args.command.includes('appblips-files.py')) {
+      return toolText({ exitCode: 0, stdout: `${bytes.length} 0123456789abcdef0123456789abcdef\n`, stderr: '' });
+    }
+    return null;
+  },
+});
+
+const fileBytes = (length) => Uint8Array.from({ length }, (_, i) => (i * 7 + 3) % 256);
+
+test('a small file downloads in pieces, several at a time', async () => {
+  const bytes = fileBytes(200_000);
+  const seen = world({ model: () => ({ content: '' }), machine: fileMachine(bytes) });
+  const { name, blob } = await downloadOutputFile({ sandboxId: 'sb1' }, 'data/table.csv', { size: bytes.length });
+  assert.equal(name, 'table.csv');
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), bytes);
+  assert.deepEqual(seen.requests.map((r) => r.body.offset).sort((a, b) => a - b), [0, 60000, 120000, 180000]);
+  assert.ok(seen.requests.every((r) => r.body.action === 'download'));
+});
+
+test('a large file downloads straight from the computer, or in pieces if that fails', async () => {
+  const bytes = fileBytes(3_000_000);
+  const seen = world({ model: () => ({ content: '' }), machine: fileMachine(bytes) });
+  const toServer = globalThis.fetch;
+  const direct = [];
+  let directWorks = true;
+  globalThis.fetch = async (url, init = {}) => {
+    if (!String(url).startsWith('https://47321-sb1.pollinations.app/')) return toServer(url, init);
+    direct.push(url);
+    if (!directWorks) throw new TypeError('Failed to fetch');
+    return new Response(bytes);
+  };
+  const fast = await downloadOutputFile({ sandboxId: 'sb1' }, 'video.mp4', { size: bytes.length });
+  assert.deepEqual(new Uint8Array(await fast.blob.arrayBuffer()), bytes);
+  assert.deepEqual(direct, ['https://47321-sb1.pollinations.app/0123456789abcdef0123456789abcdef/video.mp4']);
+  assert.deepEqual(seen.requests.map((r) => r.body.action), ['link']);
+
+  directWorks = false;
+  const slow = await downloadOutputFile({ sandboxId: 'sb1' }, 'video.mp4', { size: bytes.length });
+  assert.deepEqual(new Uint8Array(await slow.blob.arrayBuffer()), bytes);
+  assert.equal(seen.requests.filter((r) => r.body.action === 'download').length, Math.ceil(bytes.length / 60_000));
+});
+
+test('a file on a computer that is gone is not tried twice', async () => {
+  world({ model: () => ({ content: '' }) });
+  const err = await downloadOutputFile({ sandboxId: '' }, 'video.mp4', { size: 5_000_000 }).then(() => null, (e) => e);
+  assert.ok(err instanceof AgentError);
+  assert.equal(err.ended, true);
 });

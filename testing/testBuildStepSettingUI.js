@@ -69,8 +69,24 @@ try {
   await openAISettings();
   assert.equal(await steps.inputValue(), '');
   assert.equal(await loaded(), null);
+
+  // The Agent's command time works the same way, under its own key.
+  const minutes = page.getByRole('spinbutton', { name: 'Agent command time (minutes)', exact: true });
+  const savedMinutes = () => page.evaluate(() => localStorage.getItem('orion-agent-command-minutes'));
+  assert.equal(await minutes.inputValue(), '');
+  assert.equal(await minutes.getAttribute('placeholder'), 'No limit');
+  await minutes.fill('45');
+  assert.equal(await savedMinutes(), '45');
+  assert.equal(await saved(), null, 'the step limit is untouched');
+  await minutes.fill('0');
+  assert.equal(await savedMinutes(), '45');
+  await minutes.fill('45');
+  await noLimit.click();
+  assert.equal(await savedMinutes(), null);
+  assert.equal(await page.evaluate(async () => (await import('/src/lib/config.js')).loadAgentCommandMinutes()), null);
+
   assert.deepEqual(errors, []);
-  console.log('AI steps per build: no limit by default, saving, validation, persistence, and clearing passed.');
+  console.log('AI steps per build and Agent command time: no limit by default, saving, validation, persistence, and clearing passed.');
 } finally {
   await browser.close();
 }

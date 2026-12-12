@@ -7,6 +7,7 @@ import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import {
   cleanMessages, cleanOutputPath, createMemoryAgentAbuseLimiter, OUTPUTS_DIR, AGENT_MODEL, COMPUTERS_BUSY, MAX_AGENT_BODY_BYTES,
   MAX_OUTPUT_TOKENS, MAX_TOOL_OUTPUT, NO_MACHINES, NO_POLLEN, SIGNED_OUT, requestAgentChat, resetAgentLeases, syntaxCheckCommand,
+  FILE_SERVER_SOURCE,
 } from '../electron/server/agentApi.js';
 import { AGENT_REOPENED_NOTE, MODERATION_PASS_TTL_MS, signModerationPass } from '../electron/server/moderationPass.js';
 import { truncateAgentHistory } from '../src/lib/agent.js';
@@ -284,6 +285,35 @@ test('a command that ran out of time is reported to the model', async () => {
   assert.equal(res.sandboxId, 'sb1');
 });
 
+test('commands default to 30 minutes and may ask for longer', async () => {
+  const { computer, calls } = setup();
+  await computer({ action: 'run', sandboxId: 'sb1', command: 'npm run build' });
+  assert.equal(calls.at(-1).body.params.arguments.timeoutMs, 1800 * 1000);
+  await computer({ action: 'run', sandboxId: 'sb1', command: 'make', timeoutSeconds: 7200 });
+  assert.equal(calls.at(-1).body.params.arguments.timeoutMs, 7200 * 1000);
+});
+
+test('a long command keeps its computer’s lease renewed while it runs', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let finish;
+  const { computer, calls } = setup({
+    overrides: { run_command: () => new Promise((resolve) => { finish = () => resolve(sse(toolText({ exitCode: 0, stdout: 'built', stderr: '' }))); }) },
+  });
+  const pending = computer({ action: 'run', sandboxId: 'sb1', command: 'make' });
+  await new Promise((r) => setImmediate(r));
+  const renewals = () => calls.filter((c) => c.body?.params?.name === 'connect_sandbox').length;
+  const before = renewals();
+  t.mock.timers.tick(300_000);
+  t.mock.timers.tick(300_000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(renewals(), before + 2);
+  finish();
+  assert.equal((await (await pending).json()).stdout, 'built');
+  t.mock.timers.tick(300_000);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(renewals(), before + 2, 'no renewals after the command ends');
+});
+
 test('writing a file checks its syntax and creates no folder first', async () => {
   let checkResult = { exitCode: 0, stdout: '', stderr: '' };
   const { computer, calls } = setup({
@@ -468,8 +498,7 @@ test('downloads only come from inside the outputs folder', async () => {
     overrides: {
       run_command: (args) => {
         commands.push(args.command);
-        if (args.command.includes('stat -c %s')) return sse(toolText({ exitCode: 0, stdout: '5\n', stderr: '' }));
-        if (args.command.includes('base64')) return sse(toolText({ exitCode: 0, stdout: 'aGVsbG8=', stderr: '' }));
+        if (args.command.includes('stat -c %s')) return sse(toolText({ exitCode: 0, stdout: '5\naGVsbG8=', stderr: '' }));
         return sse(toolText({ exitCode: 0, stdout: '', stderr: '' }));
       },
     },
@@ -479,42 +508,67 @@ test('downloads only come from inside the outputs folder', async () => {
     assert.equal(res.status, 400, path);
   }
   const ok = await (await computer({ action: 'download', sandboxId: 'sb1', path: 'report.txt' })).json();
-  assert.deepEqual(ok, { name: 'report.txt', size: 5, base64: 'aGVsbG8=' });
+  assert.deepEqual(ok, { name: 'report.txt', size: 5, offset: 0, base64: 'aGVsbG8=' });
   // The real path (symlinks resolved) must be inside the folder.
   const check = commands.find((c) => c.includes('stat -c %s'));
   assert.match(check, /realpath -e -- '\/home\/user\/outputs\/report\.txt'/);
-  assert.match(check, /case "\$f" in \/home\/user\/outputs\/\*\) ;; \*\) exit 3;; esac/);
-  assert.match(commands.find((c) => c.includes('base64')), /exit 3;; esac && base64 -w0 "\$f"/);
+  assert.match(check, /case "\$f" in \/home\/user\/outputs\/\*\) ;; \*\) exit 3;; esac && stat -c %s "\$f" && dd if="\$f" bs=60000 skip=0 count=1 status=none \| base64 -w0$/);
 });
 
-test('downloads over the limit, missing files and ended computers are refused', async () => {
-  let size = { exitCode: 0, stdout: '1500000\n', stderr: '' };
+test('large downloads have no size limit; missing files and ended computers are refused', async () => {
+  let out = { exitCode: 0, stdout: '1500000000\nAAAA', stderr: '' };
+  const commands = [];
   const { computer } = setup({
     overrides: {
-      run_command: (args) => sse(toolText(args.command.includes('stat -c %s') ? size : { exitCode: 0, stdout: '', stderr: '' })),
+      run_command: (args) => {
+        commands.push(args.command);
+        return sse(toolText(args.command.includes('stat -c %s') ? out : { exitCode: 0, stdout: '', stderr: '' }));
+      },
     },
   });
   const gone = await computer({ action: 'download', path: 'a.txt' });
   assert.equal(gone.status, 410);
   assert.equal((await gone.json()).ended, true);
-  assert.equal((await computer({ action: 'download', sandboxId: 'sb1', path: 'big.zip' })).status, 413);
-  size = { exitCode: 3, stdout: '', stderr: '' };
+  const big = await (await computer({ action: 'download', sandboxId: 'sb1', path: 'big.zip', offset: 120000 })).json();
+  assert.deepEqual(big, { name: 'big.zip', size: 1500000000, offset: 120000, base64: 'AAAA' });
+  assert.match(commands.at(-1), /bs=60000 skip=2 count=1/);
+  assert.equal((await computer({ action: 'download', sandboxId: 'sb1', path: 'big.zip', offset: 1000 })).status, 400, 'offsets are whole pieces');
+  out = { exitCode: 3, stdout: '', stderr: '' };
   assert.equal((await computer({ action: 'download', sandboxId: 'sb1', path: 'link' })).status, 404);
 });
 
-test('chunked downloads concatenate 60 KB slices for larger files', async () => {
-  const { computer } = setup({
+test('link serves a file from the computer’s own address', async () => {
+  const commands = [];
+  let out = { exitCode: 0, stdout: '250000000 0123456789abcdef0123456789abcdef\n', stderr: '' };
+  const { computer, calls } = setup({
     overrides: {
       run_command: (args) => {
-        if (args.command.includes('stat -c %s')) return sse(toolText({ exitCode: 0, stdout: '120000\n', stderr: '' }));
-        if (args.command.includes('skip=0')) return sse(toolText({ exitCode: 0, stdout: 'AAAA', stderr: '' }));
-        if (args.command.includes('skip=1')) return sse(toolText({ exitCode: 0, stdout: 'BBBB', stderr: '' }));
-        return sse(toolText({ exitCode: 0, stdout: '', stderr: '' }));
+        commands.push(args.command);
+        return sse(toolText(out));
       },
     },
   });
-  const res = await (await computer({ action: 'download', sandboxId: 'sb1', path: 'medium.csv' })).json();
-  assert.deepEqual(res, { name: 'medium.csv', size: 120000, base64: 'AAAABBBB' });
+  const res = await (await computer({ action: 'link', sandboxId: 'sb1', path: 'videos/demo clip.mp4' })).json();
+  assert.deepEqual(res, {
+    name: 'demo clip.mp4',
+    size: 250000000,
+    url: 'https://47321-sb1.pollinations.app/0123456789abcdef0123456789abcdef/demo%20clip.mp4',
+  });
+  assert.deepEqual(calls.map((c) => c.body?.params?.name), ['run_command'], 'no lease renewal and no new sandbox');
+  assert.match(commands[0], /realpath -e -- '\/home\/user\/outputs\/videos\/demo clip\.mp4'/);
+  assert.match(commands[0], /python3 \/tmp\/appblips-files\.py/);
+  assert.equal((await computer({ action: 'link', sandboxId: 'sb1', path: '../etc/passwd' })).status, 400);
+  out = { exitCode: 3, stdout: '', stderr: '' };
+  assert.equal((await computer({ action: 'link', sandboxId: 'sb1', path: 'gone.txt' })).status, 404);
+  out = { exitCode: 4, stdout: '', stderr: '' };
+  assert.equal((await computer({ action: 'link', sandboxId: 'sb1', path: 'a.txt' })).status, 502);
+});
+
+test('the file server only answers its own tokens', async () => {
+  assert.match(FILE_SERVER_SOURCE, /\^\/\(\[0-9a-f\]\{32\}\)\/\[\^\/\]\*\$/);
+  assert.match(FILE_SERVER_SOURCE, /Access-Control-Allow-Origin/);
+  assert.match(FILE_SERVER_SOURCE, /bytes=\(\\d\+\)-\(\\d\*\)/);
+  assert.match(FILE_SERVER_SOURCE, /0\.0\.0\.0', 47321/);
 });
 
 test('read_file supports line ranges and edit_file requires unique old_text', async () => {

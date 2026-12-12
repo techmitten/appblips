@@ -9,9 +9,7 @@
 // `computer` is one chat's { sandboxId } (createComputer): empty until the
 // first tool call starts a computer, cleared when it ends.
 
-import { AGENT_MAX_STEPS, compactConversation, isAutoLintMessage } from '../../electron/server/agentContext.js';
-
-export { AGENT_MAX_STEPS };
+import { compactConversation, DEFAULT_COMMAND_SECONDS, isAutoLintMessage } from '../../electron/server/agentContext.js';
 
 const CHAT = '/api/pollinations/agent/chat';
 const COMPUTER = '/api/pollinations/agent/computer';
@@ -224,7 +222,7 @@ const failureForModel = (err) => (err.ended
 
 // Runs one tool call. -> { output (for the model), result (for the UI) }.
 // Throws the AgentErrors that isForModel leaves out.
-const runTool = async (name, args, chatComputer, signal, { truncated = false } = {}) => {
+const runTool = async (name, args, chatComputer, signal, { truncated = false, commandSeconds = null } = {}) => {
   if (!args) {
     const output = truncated
       ? 'Error: this call was cut off at the output limit before its arguments were complete, so it was not run. Write large files in smaller parts, or generate them with a script.'
@@ -233,7 +231,9 @@ const runTool = async (name, args, chatComputer, signal, { truncated = false } =
   }
   const computer = (body) => callComputer(chatComputer, body, signal);
   if (name === 'run_command') {
-    const r = await computer({ action: 'run', command: String(args.command || ''), cwd: args.cwd, timeoutSeconds: args.timeout_seconds });
+    const asked = Number(args.timeout_seconds) > 0 ? Number(args.timeout_seconds) : DEFAULT_COMMAND_SECONDS;
+    const timeoutSeconds = commandSeconds ? Math.min(asked, commandSeconds) : asked;
+    const r = await computer({ action: 'run', command: String(args.command || ''), cwd: args.cwd, timeoutSeconds });
     const output = `exit code: ${r.exitCode ?? 'unknown'}\n--- stdout ---\n${r.stdout || ''}\n--- stderr ---\n${r.stderr || ''}`;
     return { output: r.error ? `Error: ${r.error}` : output, result: r };
   }
@@ -295,8 +295,10 @@ const CUT_OFF = '\n\n*(The reply reached the length limit. Say “continue” fo
 // that message) goes with every step, since the host checks it.
 //
 // The model's tool calls run one at a time, in the order it gave them (a
-// file is written before the command that runs it). The model gets
-// AGENT_MAX_STEPS calls; on the last one it has no tools and wraps up.
+// file is written before the command that runs it). `maxSteps` (the user's
+// AI steps setting, null for no limit) bounds the model calls; on the last
+// one it has no tools and wraps up. `commandSeconds` (the user's command time
+// limit, null for none) caps how long one command may run.
 // Whatever goes wrong with a tool call is a result the model reads, so it is
 // the agent that recovers or explains (isForModel has the exceptions).
 //
@@ -316,6 +318,7 @@ const CUT_OFF = '\n\n*(The reply reached the length limit. Say “continue” fo
 // so far, which may end mid-step (repairConversation makes it sendable).
 export async function runAgent({
   messages, computer, moderationPass = '', onEvent: listener = null, onProgress = null, signal = null,
+  maxSteps = null, commandSeconds = null,
 }) {
   const onEvent = (event) => listener?.(event);
   let convo = [...messages];
@@ -325,8 +328,9 @@ export async function runAgent({
   // output and how often in a row it came back the same.
   const seen = new Map();
   try {
-    for (let step = 1; step <= AGENT_MAX_STEPS; step += 1) {
-      const final = step === AGENT_MAX_STEPS;
+    const lastStep = Number.isSafeInteger(maxSteps) && maxSteps > 0 ? maxSteps : Infinity;
+    for (let step = 1; step <= lastStep; step += 1) {
+      const final = step === lastStep;
       onEvent({ type: 'thinking' });
       convo = compactConversation(convo);
       const reply = await askModel({
@@ -357,7 +361,7 @@ export async function runAgent({
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'running' });
         let outcome;
         try {
-          outcome = await runTool(name, args, computer, signal, { truncated });
+          outcome = await runTool(name, args, computer, signal, { truncated, commandSeconds });
         } catch (err) {
           if (!isForModel(err)) throw err;
           if (err.ended) onEvent({ type: 'computer', ended: true });
@@ -410,11 +414,67 @@ export const listOutputFiles = async (computer, signal = null) => {
   return post(COMPUTER, { action: 'list', sandboxId: computer.sandboxId }, signal);
 };
 
-// One file from the outputs folder (`path` as listed) as { name, blob }.
-export const downloadOutputFile = async (computer, path) => {
-  const { name, base64 } = await post(COMPUTER, { action: 'download', sandboxId: computer?.sandboxId || undefined, path });
-  const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
-  return { name, blob: new Blob([bytes], { type: 'application/octet-stream' }) };
+// One file from the outputs folder (`path` as listed) as { name, blob }. A
+// file over DIRECT_MIN_BYTES comes straight from the computer's own web
+// address (the server's `link`), in DIRECT_PART_BYTES ranges; if that fails,
+// and for smaller files, it comes through the server in pieces.
+const DIRECT_MIN_BYTES = 1_000_000;
+const DIRECT_PART_BYTES = 64 * 1024 * 1024;
+const PIECE_REQUESTS = 4;
+
+const fromBase64 = (base64) => Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
+
+const downloadDirect = async (sandboxId, path, signal) => {
+  const { name, size, url } = await post(COMPUTER, { action: 'link', sandboxId, path }, signal);
+  const parts = [];
+  for (let start = 0; start < size || !parts.length; start += DIRECT_PART_BYTES) {
+    const ranged = size > DIRECT_PART_BYTES;
+    const end = Math.min(size, start + DIRECT_PART_BYTES) - 1;
+    const res = await fetch(url, { signal, ...(ranged ? { headers: { range: `bytes=${start}-${end}` } } : {}) });
+    if (!res.ok) throw new Error(`The computer answered ${res.status}.`);
+    const part = await res.blob();
+    if (part.size !== (ranged ? end - start + 1 : size)) throw new Error('The download was cut short.');
+    parts.push(part);
+    if (!ranged) break;
+  }
+  return { name, blob: new Blob(parts, { type: 'application/octet-stream' }) };
+};
+
+const downloadPieces = async (sandboxId, path, signal) => {
+  const piece = (offset) => post(COMPUTER, { action: 'download', sandboxId, path, offset }, signal);
+  const first = await piece(0);
+  const bytes = [fromBase64(first.base64)];
+  const step = bytes[0].length;
+  if (step && first.size > step) {
+    const offsets = [];
+    for (let offset = step; offset < first.size; offset += step) offsets.push(offset);
+    let next = 0;
+    const worker = async () => {
+      while (next < offsets.length) {
+        const i = next;
+        next += 1;
+        bytes[i + 1] = fromBase64((await piece(offsets[i])).base64);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PIECE_REQUESTS, offsets.length) }, worker));
+  }
+  const blob = new Blob(bytes, { type: 'application/octet-stream' });
+  if (blob.size !== first.size) throw new AgentError('The file changed while it was downloading. Try again.');
+  return { name: first.name, blob };
+};
+
+export const downloadOutputFile = async (computer, path, { size = 0, signal = null } = {}) => {
+  const sandboxId = computer?.sandboxId || undefined;
+  if (size > DIRECT_MIN_BYTES) {
+    try {
+      return await downloadDirect(sandboxId, path, signal);
+    } catch (err) {
+      if (err?.name === 'AbortError' || signal?.aborted) throw err;
+      // An ended computer or a missing file is the same either way.
+      if (err instanceof AgentError && (err.ended || err.status === 404 || err.status === 410)) throw err;
+    }
+  }
+  return downloadPieces(sandboxId, path, signal);
 };
 
 // An attached file goes up in pieces: the host accepts a request of 1 MB and

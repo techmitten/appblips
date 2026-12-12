@@ -22,6 +22,7 @@ import { repairConversation, withoutOldImages } from '../../electron/server/agen
 import ErrorText from './ErrorText';
 import { saveFile } from '../lib/saveFile';
 import { loadVercelProject } from '../lib/vercel';
+import { loadAgentCommandMinutes, loadBuildStepLimit } from '../lib/config';
 import { buildAgentVercelBundle, findAgentPublishPlan } from '../lib/agentPublish';
 import PollinationsSignIn from './PollinationsSignIn';
 
@@ -86,9 +87,11 @@ const uploadNames = (attachments) => {
     return candidate;
   });
 };
-// The server's download limit (MAX_DOWNLOAD_BYTES in agentApi.js).
-const MAX_DOWNLOAD_BYTES = 1_000_000;
-const isFileDownloadable = (file, computer) => Boolean(file.hash) || (computer === 'on' && file.size <= MAX_DOWNLOAD_BYTES);
+// Files up to this size are copied into the project as the Agent makes them,
+// so they can still be downloaded after the computer is gone. Larger ones
+// download from the computer while it runs.
+const KEEP_FILE_BYTES = 1_000_000;
+const isFileDownloadable = (file, computer) => Boolean(file.hash) || computer === 'on';
 
 // The agent sometimes links to a file it saved, as
 // "sandbox:/home/user/outputs/report.md". -> that file's path as the Files
@@ -117,7 +120,7 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
             onClick={onDownloadAll}
             disabled={!downloadableCount || downloadingAll || Boolean(downloading)}
             aria-label="Download all as zip"
-            title={!downloadableCount ? `All files exceed the ${formatSize(MAX_DOWNLOAD_BYTES)} per-file limit.` : 'Download all as .zip'}
+            title={!downloadableCount ? 'These files were only on the computer, which is gone.' : 'Download all as .zip'}
             className="ml-auto inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10"
           >
             {downloadingAll
@@ -153,7 +156,6 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
         ) : (
           <ul className="flex flex-col gap-0.5">
             {files.map((file) => {
-              const tooBig = !file.hash && file.size > MAX_DOWNLOAD_BYTES;
               const canDownload = isFileDownloadable(file, computer);
               return (
                 <li key={file.path}>
@@ -161,15 +163,15 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
                     type="button"
                     onClick={() => onDownload(file)}
                     disabled={!canDownload || downloading === file.path}
-                    title={tooBig ? `Too large to download (limit ${formatSize(MAX_DOWNLOAD_BYTES)}). Ask the Agent to compress or split it.` : `Download ${file.path}`}
+                    title={canDownload ? `Download ${file.path}` : 'This file was only on the computer, which is gone.'}
                     className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-200/60 disabled:cursor-default dark:hover:bg-white/10"
                   >
                     <File size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-[13px] text-slate-700">{file.path}</span>
-                    <span className={`shrink-0 text-[11px] ${tooBig ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>{formatSize(file.size)}</span>
+                    <span className="shrink-0 text-[11px] text-slate-400">{formatSize(file.size)}</span>
                     {downloading === file.path
                       ? <Loader2 size={13} className="shrink-0 animate-spin text-slate-400" aria-hidden="true" />
-                      : <Download size={13} className={`shrink-0 ${tooBig ? 'text-slate-300' : 'text-slate-400 group-hover:text-slate-700'}`} aria-hidden="true" />}
+                      : <Download size={13} className={`shrink-0 ${canDownload ? 'text-slate-400 group-hover:text-slate-700' : 'text-slate-300'}`} aria-hidden="true" />}
                   </button>
                 </li>
               );
@@ -621,9 +623,9 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
           nextFiles.push({ ...file, hash: prev.hash });
           continue;
         }
-        if (file.size <= MAX_DOWNLOAD_BYTES) {
+        if (file.size <= KEEP_FILE_BYTES) {
           try {
-            const { blob } = await downloadOutputFile(chat, file.path);
+            const { blob } = await downloadOutputFile(chat, file.path, { size: file.size });
             const bytes = new Uint8Array(await blob.arrayBuffer());
             const hash = await sha256Hex(bytes);
             newBlobs.set(hash, bytes);
@@ -670,7 +672,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       const cached = blobBytes(file.hash);
       if (cached) return { name: file.path.split('/').pop() || file.path, blob: new Blob([cached.buffer]) };
     }
-    return downloadOutputFile(computerRef.current, file.path);
+    return downloadOutputFile(computerRef.current, file.path, { size: file.size });
   };
 
   const downloadFile = async (file) => {
@@ -711,7 +713,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       await saveFile(new Blob([zipped.buffer], { type: 'application/zip' }), 'agent-files.zip');
       const skipped = files.length - downloadable.length;
       if (skipped > 0) {
-        setFilesError(`Downloaded ${downloadable.length} files; skipped ${skipped} over ${formatSize(MAX_DOWNLOAD_BYTES)}.`);
+        setFilesError(`Downloaded ${downloadable.length} files; skipped ${skipped} that were only on the computer, which is gone.`);
       }
     } catch (err) {
       if (err instanceof AgentError && err.ended) {
@@ -963,6 +965,8 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
           messages: conversation,
           computer: chat,
           moderationPass,
+          maxSteps: loadBuildStepLimit(),
+          commandSeconds: (loadAgentCommandMinutes() ?? 0) * 60 || null,
           onEvent: (event) => {
             if (!mine()) return;
             if (event.type === 'usage') used = event;

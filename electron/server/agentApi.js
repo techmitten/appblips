@@ -14,7 +14,7 @@
 //
 //   GET  /api/pollinations/agent          -> { signedIn, username, machines }
 //   POST /api/pollinations/agent/chat     { messages, moderationPass?, final? } -> { message, finishReason, usage, ms }
-//   POST /api/pollinations/agent/computer { action: run|read|write|edit|preview|lint|list|download|end|search|fetch, sandboxId?, ... }
+//   POST /api/pollinations/agent/computer { action: run|read|write|edit|preview|lint|list|download|link|end|search|fetch, sandboxId?, ... }
 //
 // The computer: a Pollinations Machines (E2B) sandbox, created with POST
 // /alpha/e2b/sandboxes on the first tool call (its id goes back to the page
@@ -25,8 +25,9 @@
 //
 // The user's files: each computer has one folder, OUTPUTS_DIR, where the agent
 // saves what the user should get. The page's Files panel lists it (`list`)
-// and downloads from it (`download`, paths inside that folder only). Neither
-// starts a computer or renews its lease.
+// and downloads from it (paths inside that folder only): piece by piece
+// (`download`), or straight from the computer's own web address (`link`).
+// None of them starts a computer or renews its lease.
 //
 // The web: `search` and `fetch` go to Pollinations' Exa MCP server on the
 // same key (billed per search and per page). They need no computer.
@@ -34,7 +35,7 @@
 // Fetch primitives only, like the other handlers.
 
 import { isNewAgentTask } from './moderationPass.js';
-import { AGENT_MAX_STEPS, compactConversation, sanitizeMessages } from './agentContext.js';
+import { compactConversation, DEFAULT_COMMAND_SECONDS, sanitizeMessages } from './agentContext.js';
 
 const POLLINATIONS = 'https://gen.pollinations.ai';
 // Chosen by measurement (testing/agentEval.mjs): against openai/gpt-5.4-nano,
@@ -129,11 +130,118 @@ export async function enforceAgentAbuse(allowAgent, visitor, { kind = 'chat' } =
   );
 }
 export const MAX_TOOL_OUTPUT = 20_000;
-const MAX_COMMAND_SECONDS = 120;
-// Downloads go through run_command stdout (which Pollinations cuts at
-// 100,000 chars), so larger files are read in 60 KB (multiple-of-3) chunks.
-const DOWNLOAD_CHUNK_BYTES = 60_000;
-export const MAX_DOWNLOAD_BYTES = 1_000_000;
+// DEFAULT_COMMAND_SECONDS is used when the model doesn't say. The page may
+// ask for any time up to the user's own limit (Settings → AI); the ceiling
+// here only keeps a bad number from becoming an endless request.
+const MAX_COMMAND_SECONDS = 24 * 3600;
+// While a command runs, the computer's lease is renewed this often, so
+// Pollinations doesn't delete it under a long build. Only time actually used
+// is leased: a short command never triggers it.
+const KEEP_ALIVE_MS = 300_000;
+// `download` reads a file in pieces through run_command stdout (which
+// Pollinations cuts at 100,000 chars): 60 KB, a multiple of 3, per request.
+// `link` instead serves the file from the computer itself, at its own web
+// address (FILE_SERVER_PORT, through Pollinations' preview proxy), which the
+// page fetches directly. Neither has a size limit.
+export const DOWNLOAD_CHUNK_BYTES = 60_000;
+const FILE_SERVER_PORT = 47321;
+const DOWNLOAD_DIR = '/home/user/.appblips-downloads';
+const FILE_SERVER_SCRIPT = '/tmp/appblips-files.py';
+// The file server `link` starts on the computer: Python's standard library
+// only. It answers /<token>/<name> for the copies `link` makes, with CORS
+// so the page can fetch it, and byte ranges, since Pollinations' proxy
+// passes at most 100 MB per request. No listings.
+export const FILE_SERVER_SOURCE = `import http.server, os, re, socketserver
+ROOT = '${DOWNLOAD_DIR}'
+PATH = re.compile(r'^/([0-9a-f]{32})/[^/]*$')
+RANGE = re.compile(r'^bytes=(\\d+)-(\\d*)$')
+class Handler(http.server.BaseHTTPRequestHandler):
+    def cors(self):
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Headers', 'Range')
+        self.send_header('Access-Control-Expose-Headers', 'Content-Length, Content-Range')
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.cors()
+        self.end_headers()
+    def do_HEAD(self):
+        self.serve(False)
+    def do_GET(self):
+        self.serve(True)
+    def serve(self, body):
+        path = self.path.split('?')[0]
+        if path == '/ping':
+            self.send_response(200)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        match = PATH.match(path)
+        file = os.path.join(ROOT, match.group(1), 'file') if match else ''
+        if not file or not os.path.isfile(file):
+            self.send_response(404)
+            self.cors()
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        size = os.path.getsize(file)
+        start, end, status = 0, size - 1, 200
+        wanted = RANGE.match(self.headers.get('Range', ''))
+        if wanted:
+            start = int(wanted.group(1))
+            end = min(int(wanted.group(2)) if wanted.group(2) else size - 1, size - 1)
+            if start > end:
+                self.send_response(416)
+                self.cors()
+                self.send_header('Content-Range', 'bytes */%d' % size)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+            status = 206
+        self.send_response(status)
+        self.cors()
+        self.send_header('Content-Type', 'application/octet-stream')
+        self.send_header('Content-Length', str(end - start + 1))
+        self.send_header('Cache-Control', 'no-store')
+        if status == 206:
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+        self.end_headers()
+        if not body:
+            return
+        with open(file, 'rb') as f:
+            f.seek(start)
+            left = end - start + 1
+            while left > 0:
+                chunk = f.read(min(1 << 20, left))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                left -= len(chunk)
+    def log_message(self, *args):
+        pass
+class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+Server(('0.0.0.0', ${FILE_SERVER_PORT}), Handler).serve_forever()
+`;
+// `link`'s command, after `inFolder` has set $f: copies the file under a
+// random token and makes sure the file server runs. Prints "<size> <token>".
+export const linkCommand = (inFolder) => [
+  `${inFolder}`,
+  'size=$(stat -c %s "$f")',
+  'token=$(head -c 16 /dev/urandom | od -An -tx1 | tr -d " \\n")',
+  `mkdir -p ${DOWNLOAD_DIR}/$token`,
+  `{ ln -f "$f" ${DOWNLOAD_DIR}/$token/file 2>/dev/null || cp -f "$f" ${DOWNLOAD_DIR}/$token/file; }`,
+  `ping() { curl -sf -o /dev/null --max-time 2 http://127.0.0.1:${FILE_SERVER_PORT}/ping; }`,
+  `if ! ping; then echo ${shellQuote(base64Of(FILE_SERVER_SOURCE))} | base64 -d > ${FILE_SERVER_SCRIPT} && (nohup python3 ${FILE_SERVER_SCRIPT} > /tmp/appblips-files.log 2>&1 &) && for i in $(seq 40); do ping && break; sleep 0.25; done; ping || exit 4; fi`,
+  'echo "$size $token"',
+].join(' && ');
+
+const base64Of = (text) => {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+};
 export const OUTPUTS_DIR = '/home/user/outputs';
 export const UPLOADS_DIR = '/home/user/uploads';
 const MAX_LISTED_FILES = 300;
@@ -152,16 +260,15 @@ How to work
 - If the request needs no computer (conversation, a quick fact, simple arithmetic, an explanation), just answer. Otherwise use the computer: run code to compute or check answers, write and test programs, fetch and process data, convert files.
 - Act, then report. Run things instead of describing them, read the output, and fix what failed before moving on.
 - Check before you report: run a program the way the user will run it, look at the file you made, and make sure a computed answer is plausible (a second method or a rough estimate).
-- Finish the whole task. You have about ${AGENT_MAX_STEPS} steps for each message, so put related shell work in one command or script, and don't repeat a command whose output you already have unless something changed.
+- Finish the whole task. Put related shell work in one command or script, and don't repeat a command whose output you already have unless something changed.
 - If something fails twice the same way, change the approach.
-- Commands must be non-interactive (use -y) and finish within ${MAX_COMMAND_SECONDS} seconds. Start servers and long jobs in the background (nohup ... > /tmp/job.log 2>&1 &) and read their log.
+- Commands must be non-interactive (use -y). A command is stopped after timeout_seconds (default ${DEFAULT_COMMAND_SECONDS / 60} minutes): set a longer one for a long build or download. Start servers in the background (nohup ... > /tmp/job.log 2>&1 &) and read their log.
 - For current facts, or anything you are not sure of, use web_search, then web_fetch to read a page. Don't guess facts or URLs.
 
 Files
 - Work in /home/user. Files the user attached are in ${UPLOADS_DIR}. Images they attach are also shown to you with their message: look at them directly, and use code on an image only to measure or change it. read_file reads text only: get the text of a PDF, Word document, spreadsheet or other binary file with a command (for example pdftotext, or Python with pypdf, python-docx or openpyxl; install what is missing).
 - The user's files are the folder ${OUTPUTS_DIR}: it is what they mean by "my files", and the only folder they can see and download from (their Files panel). ALWAYS put everything they should get there (reports, data, scripts, a file you fixed or converted, images, archives), also when you made it somewhere else. Anything outside it is lost when the chat ends. Keep scratch work (clones, installs, temporary files) outside it.
 - Short answers go in your reply. Long or structured results (data, code, tables of more than about 15 lines) go in a clearly named file there, with a short summary in your reply.
-- Downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB per file: zip or split anything larger.
 
 Web apps
 - To show a web app or site live, start its server in the background on 0.0.0.0, check that it responds, then call open_preview with its port. Call it again after you restart the server or change its port. For Vite, set server: { host: true, allowedHosts: true } in the Vite config.
@@ -191,7 +298,7 @@ const TOOLS = [
   tool('run_command', `Run a bash command on your Linux computer and get its exit code, stdout and stderr (each cut to ${MAX_TOOL_OUTPUT} characters, keeping the start and the end).`, {
     command: { type: 'string', description: 'The bash command. Put several related steps in one command or script.' },
     cwd: { type: 'string', description: 'Working directory (default /home/user).' },
-    timeout_seconds: { type: 'integer', description: `Stop after this many seconds (at most ${MAX_COMMAND_SECONDS}, default 60).` },
+    timeout_seconds: { type: 'integer', description: `Stop after this many seconds (default ${DEFAULT_COMMAND_SECONDS}).` },
   }, ['command']),
   tool('read_file', `Read a UTF-8 text file from your computer (cut to ${MAX_TOOL_OUTPUT} characters). Pass start_line and end_line to read part of a long file.`, {
     path: { type: 'string', description: 'File path, e.g. /home/user/app/main.py' },
@@ -625,6 +732,17 @@ const renewLease = async (sandboxId, ctx) => {
   }
 };
 
+// Renews the lease every KEEP_ALIVE_MS until the returned function is
+// called. A failure is left for the command itself to find.
+const keepLeaseWhile = (sandboxId, ctx) => {
+  const timer = setInterval(() => {
+    callMachines(ctx, 'connect_sandbox', { sandboxId, timeout: SANDBOX_LEASE_SECONDS }, { timeoutMs: 20_000, retries: 1 })
+      .then(() => noteLease(sandboxId))
+      .catch((err) => ctx.log.warn?.('[agent] could not renew a sandbox lease during a command:', err?.message || err));
+  }, KEEP_ALIVE_MS);
+  return () => clearInterval(timer);
+};
+
 // The chat's computer: the one the page names, with a live lease, or a new
 // one. -> { sandboxId, started?, assumed? } or { failure }. `assumed` means
 // the lease was renewed recently enough that it wasn't checked now.
@@ -707,23 +825,28 @@ const handleFilesData = async (sandboxId, action, body, ctx) => {
     // The file's real path must still be inside the folder, so a symlink
     // there can't hand out anything else on the computer.
     const inFolder = `f=$(realpath -e -- ${shellQuote(`${OUTPUTS_DIR}/${rel}`)}) && test -f "$f" && case "$f" in ${OUTPUTS_DIR}/*) ;; *) exit 3;; esac`;
-    const size = await run(`${inFolder} && stat -c %s "$f"`, 10_000);
-    const bytes = Number(String(size?.stdout ?? '').trim());
-    if (size?.exitCode !== 0 || !Number.isFinite(bytes)) return { ok: false, status: 404, error: `${rel} is no longer in the outputs folder.` };
-    if (bytes > MAX_DOWNLOAD_BYTES) {
-      return { ok: false, status: 413, error: `${rel} is ${Math.ceil(bytes / 1024)} KB; downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB. Ask the Agent to compress or split it.` };
+    const name = rel.split('/').pop();
+    if (action === 'link') {
+      // A copy (a hard link where it can) under a random name, served by a
+      // small file server on the computer, started the first time.
+      const out = await run(linkCommand(inFolder), 60_000);
+      const [bytes, token] = String(out?.stdout ?? '').trim().split(/\s+/);
+      if (out?.exitCode === 4) return { ok: false, status: 502, error: 'The computer could not serve the file.' };
+      if (out?.exitCode !== 0 || !/^[0-9a-f]{32}$/.test(token || '')) return { ok: false, status: 404, error: `${rel} is no longer in the outputs folder.` };
+      return {
+        ok: true,
+        status: 200,
+        data: { name, size: Number(bytes) || 0, url: `https://${FILE_SERVER_PORT}-${sandboxId}.pollinations.app/${token}/${encodeURIComponent(name)}` },
+      };
     }
-    if (bytes <= DOWNLOAD_CHUNK_BYTES) {
-      const encoded = await run(`${inFolder} && base64 -w0 "$f"`, 20_000);
-      return { ok: true, status: 200, data: { name: rel.split('/').pop(), size: bytes, base64: String(encoded?.stdout ?? '').trim() } };
-    }
-    let base64 = '';
-    const chunks = Math.ceil(bytes / DOWNLOAD_CHUNK_BYTES);
-    for (let i = 0; i < chunks; i += 1) {
-      const part = await run(`${inFolder} && dd if="$f" bs=${DOWNLOAD_CHUNK_BYTES} skip=${i} count=1 status=none | base64 -w0`, 20_000);
-      base64 += String(part?.stdout ?? '').trim();
-    }
-    return { ok: true, status: 200, data: { name: rel.split('/').pop(), size: bytes, base64 } };
+    // One piece of the file, from `offset` (a multiple of the piece size).
+    const offset = Math.max(0, Math.floor(Number(body?.offset) || 0));
+    if (offset % DOWNLOAD_CHUNK_BYTES) return { ok: false, status: 400, error: 'Invalid offset.' };
+    const out = await run(`${inFolder} && stat -c %s "$f" && dd if="$f" bs=${DOWNLOAD_CHUNK_BYTES} skip=${offset / DOWNLOAD_CHUNK_BYTES} count=1 status=none | base64 -w0`, 30_000);
+    const [sizeLine = '', base64 = ''] = String(out?.stdout ?? '').split('\n');
+    const bytes = Number(sizeLine.trim());
+    if (out?.exitCode !== 0 || !sizeLine.trim() || !Number.isFinite(bytes)) return { ok: false, status: 404, error: `${rel} is no longer in the outputs folder.` };
+    return { ok: true, status: 200, data: { name, size: bytes, offset, base64: base64.trim() } };
   } catch (err) {
     if (err?.stopped) return STOPPED;
     const refused = await refusalForError(err, ctx.tokens);
@@ -899,7 +1022,7 @@ export async function executeComputerAction(body, {
     }
     return { ok: true, status: 200, data: { ended: true } };
   }
-  if (action === 'list' || action === 'download') return handleFilesData(given, action, body, ctx);
+  if (action === 'list' || action === 'download' || action === 'link') return handleFilesData(given, action, body, ctx);
   if (action === 'search' || action === 'fetch') return handleWeb(action, body, ctx);
   if (!COMPUTER_ACTIONS.includes(action)) return { ok: false, status: 400, error: 'Unknown action.' };
   const path = String(body?.path || '');
@@ -919,7 +1042,7 @@ export async function executeComputerAction(body, {
     previewPath = cleanPreviewPath(body?.path);
     if (!previewPath) return { ok: false, status: 400, error: 'Invalid preview path.' };
   }
-  const seconds = Math.min(MAX_COMMAND_SECONDS, Math.max(1, Number(body?.timeoutSeconds) || 60));
+  const seconds = Math.min(MAX_COMMAND_SECONDS, Math.max(1, Math.round(Number(body?.timeoutSeconds)) || DEFAULT_COMMAND_SECONDS));
 
   const sandbox = await sandboxFor(given, ctx);
   if (sandbox.failure) return sandbox.failure;
@@ -955,10 +1078,15 @@ export async function executeComputerAction(body, {
       return { ok: output.exitCode === 0, path: targetPath, ...output };
     }
     if (action === 'run') {
-      const result = await callMachines(ctx, 'run_command', {
-        sandboxId, command, cwd: String(body?.cwd || '/home/user'), timeoutMs: seconds * 1000,
-      }, { timeoutMs: seconds * 1000 + 20_000 });
-      return outputOf(result);
+      const stop = keepLeaseWhile(sandboxId, ctx);
+      try {
+        const result = await callMachines(ctx, 'run_command', {
+          sandboxId, command, cwd: String(body?.cwd || '/home/user'), timeoutMs: seconds * 1000,
+        }, { timeoutMs: seconds * 1000 + 20_000 });
+        return outputOf(result);
+      } finally {
+        stop();
+      }
     }
     if (action === 'read') {
       const result = await callMachines(ctx, 'read_file', { sandboxId, path }, repeatable);
