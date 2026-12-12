@@ -82,7 +82,6 @@ try {
   });
 
   await page.goto(process.env.CODEBASE_TEST_URL || 'http://127.0.0.1:5189');
-  await page.getByRole('button', { name: 'Let’s Go', exact: true }).click();
   const openAppSettings = async () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('tab', { name: 'AI', exact: true }).click();
@@ -110,8 +109,6 @@ try {
   await multiFileSetting.click();
   await settingsDone.click();
   await page.reload();
-  const welcome = page.getByRole('button', { name: 'Let’s Go', exact: true });
-  if (await welcome.isVisible()) await welcome.click();
   await preview.getByRole('heading', { name: 'Pocket Counter' }).waitFor({ timeout: 60000 });
 
   await page.locator('#prompt').fill('Change the button label from Count to Total');
@@ -183,7 +180,6 @@ try {
   await settingsDone.click();
   await page.waitForFunction(() => localStorage.getItem('orion-current-project-id'));
   await page.reload();
-  if (await welcome.isVisible()) await welcome.click();
   await preview.getByRole('heading', { name: 'Tap game' }).waitFor({ timeout: 60000 });
   await page.locator('#prompt').fill('Change the score button color to navy');
   await page.getByRole('button', { name: 'Update Game', exact: true }).click();

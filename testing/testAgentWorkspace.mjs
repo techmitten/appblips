@@ -85,8 +85,6 @@ try {
   const lastChat = () => seen.chat.at(-1).messages.map((m) => (m.role === 'tool' ? `tool:${m.content.split('\n')[0].slice(0, 28)}` : m.role === 'user' ? `user:${m.content}` : m.tool_calls ? `assistant:${m.tool_calls.length} calls` : `assistant:${m.content}`));
 
   await page.goto(url);
-  // Every launch opens on the welcome screen; returning users go straight home from it.
-  await page.getByRole('button', { name: 'Let’s Go', exact: true }).click();
   await page.getByRole('button', { name: 'Agent (its own computer)', exact: true }).click();
 
   // 1. A run is stopped while its second command is still going.

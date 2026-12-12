@@ -17,9 +17,6 @@ import useAnchoredList from '../hooks/useAnchoredList';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
-import Galaxy from './reactbits/Galaxy';
-import FoldText from './reactbits/FoldText';
-import StarBorder from './reactbits/StarBorder';
 
 // Match the compact layout in desktop-onboarding.css, including landscape tablets.
 const COMPACT_ONBOARDING_QUERY = '(max-width: 560px), (max-width: 1440px) and (pointer: coarse) and (hover: none)';
@@ -349,160 +346,7 @@ function StoragePanel({ formRef, onSubmit }) {
   );
 }
 
-// External site link: sits on the right side of the welcome topbar, balancing
-// the brand mark on the left.
-function WelcomeSiteLink({ className = '' }) {
-  return (
-    <a className={`welcome-more-link ${className}`.trim()} href="https://appblips.com" target="_blank" rel="noopener noreferrer">
-      appblips.com <ArrowUpRight size={13} aria-hidden="true" />
-    </a>
-  );
-}
-
-// First slide: the front door. Unlike the setup slides that follow (copy
-// panel beside a form), it is one centred composition over the curved horizon
-// and Galaxy sky: a headline whose second line (React Bits FoldText) folds
-// open as it cycles through what AppBlips builds, a concise value proposition,
-// studio tabs whose bar fills while each noun holds, and the start key.
-const WELCOME_PILLARS = [
-  { id: 'app', label: 'Apps', noun: 'interactive apps.', accent: '#34d399' },
-  { id: 'website', label: 'Websites', noun: 'custom websites.', accent: '#ec6452' },
-  { id: 'game', label: 'Games', noun: 'browser games.', accent: '#a78bfa' },
-  { id: 'agent', label: 'Workflows', noun: 'cloud workflows.', accent: '#38bdf8' },
-];
-
-// Long enough for a noun to gather (about 1.4 s) and rest for a quick read,
-// so the tabs move on briskly.
-const PILLAR_HOLD_MS = 3000;
-const PILLAR_HOLD_REDUCED_MS = 3500;
-
-const prefersReducedMotion = () => typeof window !== 'undefined'
-  && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-// `introHeld` is true while the launch splash still covers the slide: the
-// logo's entrance waits (paused in CSS) so it plays where it can be seen.
-function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel, theme, compact }) {
-  const [reducedMotion] = useState(prefersReducedMotion);
-  const logoGradId = useId().replace(/:/g, '');
-  const shown = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
-
-  // The headline (and the horizon's colour, via onSelectPillar) steps to the
-  // next pillar on a timer. It waits for the launch splash to clear, so the
-  // tabs' progress bar (which runs for the same hold) starts in step with it.
-  const holdMs = reducedMotion ? PILLAR_HOLD_REDUCED_MS : PILLAR_HOLD_MS;
-  useEffect(() => {
-    if (introHeld) return undefined;
-    const timer = setTimeout(() => {
-      onSelectPillar((activePillar + 1) % WELCOME_PILLARS.length);
-    }, holdMs);
-    return () => clearTimeout(timer);
-  }, [activePillar, introHeld, onSelectPillar, holdMs]);
-
-  return (
-    <form
-      ref={formRef}
-      className={`welcome-hero${introHeld ? ' is-intro-held' : ''}`}
-      data-pillar={shown.id}
-      style={{ '--pillar-accent': shown.accent }}
-      noValidate
-      onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
-    >
-      {/* The app icon, drawn inline so its parts can animate in: the tile
-          lands, the wave draws itself, then the dot pops. Decorative: the
-          top bar's wordmark already names the app. */}
-      <div className="welcome-logo-wrap" aria-hidden="true">
-        <svg className="welcome-logo" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id={`tile-${logoGradId}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#1b1c22" />
-              <stop offset="55%" stopColor="#0f1014" />
-              <stop offset="100%" stopColor="#08080a" />
-            </linearGradient>
-          </defs>
-          <path className="welcome-logo-tile" fill={`url(#tile-${logoGradId})`} d="M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z" />
-          <path className="welcome-logo-wave" pathLength="1" d="M106 296C146 166 206 166 246 252S348 346 382 214" />
-          <circle className="welcome-logo-dot" cx="388" cy="196" r="46" />
-        </svg>
-      </div>
-      {/* "Let's build" is plain text; the noun under it is React Bits
-          FoldText, which folds each letter open again every time it rotates.
-          Its text is also in a visually hidden span, so the heading reads
-          "Let's build interactive apps." While the launch splash covers the
-          slide it holds no text, so the unfold plays once the slide can be
-          seen. The letters take the line's CSS colour (the pillar accent). */}
-      <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
-        <span className="welcome-headline-lead">Let’s build</span>{' '}
-        {/* Phones and tablets swap the noun with a plain fade: the folding
-            letters are a desktop flourish, and a hover refold means nothing
-            to a finger. */}
-        {compact ? <span key={shown.id} className="welcome-headline-rotor is-plain">{introHeld ? '' : shown.noun}</span> : <FoldText
-          key={shown.id}
-          className="welcome-headline-rotor"
-          text={introHeld ? '' : shown.noun}
-          fontSize="1em"
-          fontWeight={800}
-          foldStyle="paper"
-          splitBy="char"
-          hinge="top"
-          trigger="mount"
-          foldAngle={92}
-          duration={0.65}
-          stagger={0.045}
-          staggerFrom="start"
-          ease="power3.out"
-          hoverRefold
-          refoldRadius={140}
-          refoldAngle={45}
-          perspective={700}
-          creaseShading={0.55}
-        />}
-      </h1>
-
-      <p className="welcome-lede">
-        Turn prompts into working software with a live preview, powered by your own AI key.
-      </p>
-
-      <div className="welcome-pillars" role="group" aria-label="What you can build" style={{ '--pillar-hold': `${holdMs}ms` }}>
-        {WELCOME_PILLARS.map((pillar, index) => (
-          <button
-            key={pillar.id}
-            type="button"
-            className={`welcome-pillar-pill${index === activePillar ? ' is-active' : ''}`}
-            style={{ '--pill-color': pillar.accent }}
-            aria-pressed={index === activePillar}
-            onClick={() => onSelectPillar(index)}
-          >
-            {pillar.label}
-          </button>
-        ))}
-      </div>
-
-      {/* The last thing in the stack: a star runs round its border (React Bits
-          StarBorder). Phones and tablets have it here too, not in the footer. */}
-      <StarBorder
-        type="submit"
-        className="welcome-cta"
-        theme={theme === 'light' ? 'light' : 'dark'}
-        // A muted coral from the logo's dot: it leads without shouting, and
-        // white text on it passes WCAG AA (4.6:1). The star stays white.
-        backgroundColor="#b85a4a"
-        textColor="#ffffff"
-        borderColor="rgba(255, 255, 255, 0.24)"
-        color="#ffffff"
-        radius={999}
-        duration={4.2}
-        trailLength={0.28}
-        glow={0.55}
-        hover="lap"
-        clickPulse
-      >
-        {startLabel} <ArrowRight size={18} aria-hidden="true" />
-      </StarBorder>
-    </form>
-  );
-}
-
-// Second slide (or sole slide when `termsOnly`): the Terms of Service and
+// First slide (or sole slide when `termsOnly`): the Terms of Service and
 // Privacy Policy, agreed to with the "I agree" button before continuing.
 function TermsPanel({ formRef, onSubmit }) {
   const documents = [
@@ -727,10 +571,7 @@ function ProfileForm({ formRef, onSubmit, name, setName, avatar, setAvatar, fold
 // already has a setup, so they may leave without re-entering a key.
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
-// `welcomeOnly` shows just the welcome slide, the launch screen a returning
-// user sees each time the app starts; its start button reads "Let’s Go"
-// (instead of "Get started") and goes to the home page.
-const STEP_RANK = { welcome: 0, terms: 1, theme: 2, profile: 3, storage: 4, ai: 5 };
+const STEP_RANK = { terms: 1, theme: 2, profile: 3, storage: 4, ai: 5 };
 
 // Each setup slide's heading and the line under it.
 const SLIDE_COPY = {
@@ -764,7 +605,7 @@ const SLIDE_COPY = {
   },
 };
 
-export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, welcomeOnly = false, introHeld = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
+export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
   const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_ONBOARDING_QUERY).matches);
   useEffect(() => {
     const media = window.matchMedia(COMPACT_ONBOARDING_QUERY);
@@ -774,9 +615,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     return () => media.removeEventListener('change', update);
   }, []);
 
-  // The welcome slide is hidden on phones and touch tablets for now: setup
-  // starts at the terms, and a returning user's launch welcome is skipped.
-  const [step, setCurrentStep] = useState(() => (termsOnly || compact ? 'terms' : 'welcome'));
+  // Setup starts at the terms.
+  const [step, setCurrentStep] = useState('terms');
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
   const [slide, setSlide] = useState({ step, rank: STEP_RANK[step], dir: 'forward', from: null });
@@ -784,14 +624,10 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     const rank = STEP_RANK[step];
     setSlide({ step, rank, dir: rank < slide.rank ? 'back' : 'forward', from: slide.step });
   }
-  // The handoff between the welcome slide and the first setup slide is the
-  // journey's biggest move, so it gets its own slower, gentler timing.
-  const handoff = slide.from !== null && (slide.from === 'welcome' || slide.step === 'welcome') ? ' is-handoff' : '';
   // The push: a frozen copy of the outgoing slide slides off while the new
   // one slides in after it. A DOM clone, so the old slide's form state isn't
   // kept alive; it's removed when its animation ends.
   const stageRef = useRef(null);
-  const [skyReady, setSkyReady] = useState(true);
   const setStep = (next) => {
     const old = stageRef.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -800,8 +636,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       viewport.querySelectorAll('.is-leaving').forEach((el) => el.remove());
       const ghost = old.cloneNode(true);
       ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-      // A cloned canvas comes out blank, so copy each one's last frame (the
-      // welcome headline's particles and the start key's star).
+      // A cloned canvas comes out blank, so copy each one's last frame.
       const canvases = old.querySelectorAll('canvas');
       ghost.querySelectorAll('canvas').forEach((copy, index) => {
         const source = canvases[index];
@@ -810,16 +645,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         if (source.width && source.height) copy.getContext('2d')?.drawImage(source, 0, 0);
       });
       ghost.classList.add('is-leaving');
-      // The welcome hero is one centred composition, so leaving it fades it
-      // out where it stands instead of pushing it off to the left; the
-      // first setup slide still pushes in from the right.
-      ghost.dataset.dir = step === 'welcome' ? 'fade' : STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
+      ghost.dataset.dir = STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.inert = true;
-      // Keep the clone at the outgoing slide's size. The welcome slide hides
-      // the footer, so the viewport gets shorter as setup begins; a clone that
-      // followed it would re-lay its cqh-sized hero and jump on the first
-      // frame. The viewport clips whatever now sits behind the footer.
+      // Keep the clone at the outgoing slide's size, so it doesn't re-lay
+      // out and jump on its first frame.
       ghost.style.bottom = 'auto';
       ghost.style.height = `${old.offsetHeight}px`;
       // Animation events bubble from children, so wait for the ghost itself.
@@ -831,18 +661,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       viewport.appendChild(ghost);
       ghost.scrollTop = old.scrollTop;
     }
-    if (next === 'welcome' && next !== step) setSkyReady(Boolean(reduced));
     setCurrentStep(next);
   };
-  useEffect(() => {
-    if (step !== 'welcome' || skyReady) return undefined;
-    // Initializing the starfield's shaders can stall the slide on the way back.
-    const entrance = stageRef.current?.getAnimations?.()[0];
-    let cancelled = false;
-    const showSky = () => { if (!cancelled) setSkyReady(true); };
-    Promise.resolve(entrance?.finished).then(showSky, showSky);
-    return () => { cancelled = true; };
-  }, [step, skyReady]);
   const [profile] = useState(loadProfile);
   const [name, setName] = useState(profile.name);
   const [avatar, setAvatar] = useState(profile.avatar || AVATAR_IDS[0]);
@@ -971,14 +791,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     }
   };
 
-  const isWelcome = step === 'welcome';
   // Rings hang round the planet from the storage step on (rank 4), so on
   // desktop, which has no storage step, they arrive with the AI step.
-  const cosmos = !isWelcome && STEP_RANK[step] >= 4 ? ' has-rings' : '';
-  // A returning user (onboarding already done) goes straight home from the
-  // welcome slide; a new one starts setup.
-  const welcomeStartLabel = welcomeOnly ? 'Let’s Go' : 'Get started';
-  const [welcomePillar, setWelcomePillar] = useState(0);
+  const cosmos = STEP_RANK[step] >= 4 ? ' has-rings' : '';
   const isTerms = step === 'terms';
   const isTheme = step === 'theme';
   const isProfile = step === 'profile';
@@ -992,10 +807,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   // The slides in order; storage only appears where it applies.
   const steps = termsOnly
     ? ['terms']
-    : welcomeOnly
-      ? ['welcome']
-      : [...(compact ? [] : ['welcome']), 'terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
-  if (!steps.includes(step) && !(welcomeOnly && compact)) setCurrentStep(steps[0]);
+    : ['terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
+  if (!steps.includes(step)) setCurrentStep(steps[0]);
   const stepIndex = steps.indexOf(step);
   const back = stepIndex > 0 ? steps[stepIndex - 1] : null;
   const stepCount = steps.length;
@@ -1009,66 +822,30 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     if (termsOnly) onComplete();
     else setStep('theme');
   };
-  const leaveWelcome = welcomeOnly ? onComplete : () => setStep('terms');
-  const next = isWelcome
-    ? leaveWelcome
-    : isTerms
-      ? agree
-      : isTheme
-        ? () => setStep('profile')
-        : isProfile
-          ? continueAfterProfile
-          : () => setStep('ai');
+  const next = isTerms
+    ? agree
+    : isTheme
+      ? () => setStep('profile')
+      : isProfile
+        ? continueAfterProfile
+        : () => setStep('ai');
   const copy = SLIDE_COPY[
     isTerms && termsOnly ? 'termsUpdated'
       : step
   ];
-
-  const activeWelcomeAccent = (WELCOME_PILLARS[welcomePillar] || WELCOME_PILLARS[0]).accent;
-
-  const skipLaunchWelcome = welcomeOnly && compact;
-  useEffect(() => {
-    if (skipLaunchWelcome) finishSetup?.();
-  }, [skipLaunchWelcome, finishSetup]);
-  if (skipLaunchWelcome) return null;
 
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
       <main
         data-step={step}
-        style={isWelcome ? { '--intro-dawn': activeWelcomeAccent } : undefined}
-        className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}${handoff}`}
+        className={`desktop-onboarding-card is-setup${termsOnly && isTerms ? ' is-welcome' : ''}${cosmos}`}
       >
-        {isWelcome && skyReady && !compact && (
-          <div className="onboarding-sky" aria-hidden="true">
-            <Galaxy
-              className="onboarding-galaxy"
-              focal={[0.5, 0.72]}
-              density={0.35}
-              glowIntensity={0.32}
-              flareIntensity={1}
-              twinkleIntensity={0.42}
-              starSpeed={0.5}
-              speed={0.6}
-              rotationSpeed={0.03}
-              starColors={resolvedTheme === 'light'
-                ? ['#d9472f', '#2563eb', '#7c3aed', '#1e293b']
-                : ['#ffffff', '#ffd7cf', '#c4b5fd', '#bae6fd']}
-              mouseRepulsion
-              clickWarp
-              layers={2}
-              dpr={0.6}
-              lightMode={resolvedTheme === 'light'}
-              opacity={resolvedTheme === 'light' ? 0.28 : 0.88}
-            />
-          </div>
-        )}
         {/* Each setup step frames the planet differently, so every advance
             is a camera move (see "The journey" in desktop-onboarding.css).
             The orbit layer moves with the planet and carries what hangs
             round it: rings and the AI step's signal pulses. */}
-        {!isWelcome && !compact && (
+        {!compact && (
           <div className="onboarding-cosmos" aria-hidden="true">
             <span className="cosmos-sun" />
             <div className="cosmos-orbit">
@@ -1096,9 +873,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-dark" />
             <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-light" />
           </div>
-          {(isWelcome || onExit) && (
+          {onExit && (
             <div className="onboarding-topbar-actions">
-              {isWelcome && <WelcomeSiteLink className="is-header-link" />}
               {onExit && (
                 <button type="button" className="onboarding-exit" onClick={onExit} disabled={status?.kind === 'busy'}>
                   Exit setup <X size={15} />
@@ -1109,20 +885,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         </header>
 
         <div className="onboarding-viewport">
-        <div className={`onboarding-stage${isWelcome ? ' is-intro' : ''}`} key={step} ref={stageRef} data-dir={slide.dir}>
-          {isWelcome ? (
-            <WelcomeHero
-              formRef={formRef}
-              titleRef={titleRef}
-              onSubmit={leaveWelcome}
-              activePillar={welcomePillar}
-              onSelectPillar={setWelcomePillar}
-              introHeld={introHeld}
-              startLabel={welcomeStartLabel}
-              theme={resolvedTheme}
-              compact={compact}
-            />
-          ) : (<>
+        <div className="onboarding-stage" key={step} ref={stageRef} data-dir={slide.dir}>
           <section className="onboarding-copy">
             <span className="onboarding-eyebrow">{termsOnly ? 'Updated terms' : `Step ${stepNumber} of ${stepCount}`}</span>
             <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>{copy.title}</h1>
@@ -1155,7 +918,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               />
             )}
           </section>
-          </>)}
         </div>
         </div>
 
@@ -1186,7 +948,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </button>
             ) : (
               <button type="button" className="onboarding-next" onClick={next} disabled={busy}>
-                {isWelcome ? welcomeStartLabel : isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
+                {isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
               </button>
             )}
           </div>

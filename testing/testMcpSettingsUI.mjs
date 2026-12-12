@@ -131,8 +131,6 @@ try {
   });
 
   await page.goto(APP_URL);
-  const welcome = page.getByRole('button', { name: 'Let’s Go', exact: true });
-  await welcome.click();
   const openSettings = async () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('tab', { name: 'MCP', exact: true }).click();
@@ -220,7 +218,6 @@ try {
   await done.click();
 
   await page.reload();
-  if (await welcome.isVisible()) await welcome.click();
   await openSettings();
   await server.getByRole('button', { name: 'Test connection', exact: true }).click();
   await server.getByText('Connected to MCP fixture', { exact: true }).waitFor();

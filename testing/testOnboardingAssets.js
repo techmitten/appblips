@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-for (const asset of ['onboarding-horizon.webp', 'onboarding-moon.webp']) {
+for (const asset of ['onboarding-moon.webp']) {
   test(`${asset} contains WebP image data`, async () => {
     const image = await readFile(new URL(`../src/assets/${asset}`, import.meta.url));
     assert.ok(image.length > 20, `${asset} has no image payload`);

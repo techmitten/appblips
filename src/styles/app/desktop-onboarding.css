@@ -160,20 +160,10 @@
   animation-name: onboarding-push-out;
 }
 .desktop-onboarding-card .onboarding-viewport > .onboarding-stage.is-leaving[data-dir="back"] { animation-name: onboarding-push-out-back; }
-/* Leaving the welcome slide: its centred hero fades out in place, gone well
-   before the first setup slide's copy pushes in to where it stood. More
-   specific than the handoff's timing below, so that doesn't stretch it. */
-.desktop-onboarding-card .onboarding-viewport > .onboarding-stage.is-leaving[data-dir="fade"] {
-  animation: onboarding-fade-out 0.5s ease-out both;
-}
-@keyframes onboarding-fade-out { from { opacity: 1; } to { opacity: 0; } }
 /* The outgoing copy is a fresh DOM clone, so its children's entrance
-   animations (e.g. the welcome slide's fade-ins) would replay from invisible
+   animations would replay from invisible
    and flicker as it slides away. Freeze them in their finished state. */
 .onboarding-viewport > .onboarding-stage.is-leaving * { animation: none !important; }
-/* The logo's wave rests undrawn and only its `forwards` draw-in shows it, so
-   with that animation gone the clone needs the finished state spelled out. */
-.onboarding-viewport > .onboarding-stage.is-leaving .welcome-logo-wave { stroke-dashoffset: 0; }
 
 .desktop-onboarding-card.is-setup .onboarding-stage {
   position: relative;
@@ -667,7 +657,7 @@
   .desktop-onboarding-setup::after { animation: none; }
 }
 
-/* Point lists (welcome, terms, storage slides): icon beside each point. */
+/* Point lists (terms and storage slides): icon beside each point. */
 .onboarding-free-list { display: flex; flex-direction: column; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
 .onboarding-free-list li { display: flex; align-items: flex-start; gap: 14px; }
 .onboarding-free-list li > span:last-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -908,33 +898,11 @@
 :root:not(.dark) .onboarding-info-modal h2 { color: #0b1220; }
 :root:not(.dark) .onboarding-info-modal .onboarding-next:focus-visible { outline-color: #0b1220; }
 
-/* ------------------------------------------------------------------------
-   Welcome slide (.is-intro). The front door, so it breaks from the setup
-   slides' copy-panel-beside-form layout: one centred column, no step pill,
-   and the planet that later sits behind the copy rises here as a horizon
-   under the showcase. Pressing "Get started" rolls it to its usual place on
-   the left as the next slide pushes in (one transition on the card's ::before).
-   ------------------------------------------------------------------------ */
-/* The handoff from the welcome slide to the first setup slide (and back) is
-   the longest move of the journey: the planet rolls from the wide horizon to
-   the left. It runs slower and on a softer curve than the later steps, and
-   the setup footer fades in once the push is under way. */
-.desktop-onboarding-card.is-handoff {
-  --journey-duration: 1.35s;
-  --journey-ease: cubic-bezier(.45,0,.2,1);
-}
 .onboarding-topbar { transition: border-color 0.8s ease; }
-@media (prefers-reduced-motion: no-preference) {
-  .desktop-onboarding-card.is-handoff:not(.is-intro) .onboarding-footer {
-    animation: onboarding-chrome-in 0.8s ease 0.45s both;
-  }
-}
-@keyframes onboarding-chrome-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* ------------------------------------------------------------------------
-   The journey. The welcome slide hands over by rolling the planet from the
-   horizon to the left; every later advance is a camera move of the same
-   scale, each a different one, timed with the slide push:
+   The journey. Every advance is a camera move on the planet, each a
+   different one, timed with the slide push:
      terms    the planet on the left, lit from the top right (the base
               position above).
      theme    it swings right across the card to sit behind the form, and a
@@ -1146,504 +1114,15 @@
   .cosmos-satellite > i { animation: none; opacity: 1; }
 }
 
-/* The planet is seen nearly edge-on on slide 1. The strip along the crest
-   shows grey highlands, darker seas, and craters squashed flat by
-   the angle (flattest at the horizon, rounder lower down), each with a
-   shaded floor and a lit far wall. Over it, shading that follows the sphere:
-   a pale limb all along the arc and shadow deepening toward the middle.
-   The prerendered strip sits over the gradient that colours the ground. */
-.desktop-onboarding-card.is-intro {
-  --planet-x: calc(50cqw - 1300px);
-  --planet-y: 76cqh;
-  --planet-scale: calc(2600 / 1180);
-  --planet-surface:
-    radial-gradient(circle closest-side, rgb(6 6 8 / 0.45) 82%, rgb(6 6 8 / 0) 91.5%, var(--planet-haze-clear) 93%, var(--planet-haze) 99.6%),
-    url("../../assets/onboarding-horizon.webp");
-  --planet-haze: rgb(150 150 156 / 0.22);
-  --planet-haze-clear: rgb(150 150 156 / 0);
-  --planet-surface-size: 100% 100%, 100% 12.3%;
-}
-.desktop-onboarding-card.is-intro::before {
-  /* Fully opaque colours: the Galaxy sky sits behind the planet, so any
-     transparency here lets stars show through the planet's surface. */
-  background:
-    var(--planet-surface),
-    radial-gradient(circle at 50% 5%, #5e5e63, #3c3c41 26%, #1c1c20 56%);
-  background-size: var(--planet-surface-size), 100% 100%;
-  background-repeat: no-repeat;
-  /* Rim light straight on top, a subtle pillar-tinted band of atmosphere just
-     inside it, and a refined dawn glow above it. */
-  box-shadow:
-    inset 0 1.5px 1px rgb(255 255 255 / 0.44),
-    inset 0 10px 24px -12px color-mix(in srgb, var(--intro-dawn, var(--ob-red)) 40%, transparent),
-    inset 0 48px 110px -54px rgb(255 255 255 / 0.09),
-    0 -26px 150px -38px color-mix(in srgb, var(--intro-dawn, var(--ob-red)) 58%, transparent);
-  transition: transform var(--journey-duration) var(--journey-ease), box-shadow 0.65s ease;
-}
-
-/* Seamless topbar and footer on slide 1 so the starry sky and curved planet
-   horizon flow edge-to-edge without hard divider bars cutting across them. */
-.desktop-onboarding-card.is-intro .onboarding-topbar {
-  border-bottom-color: transparent;
-}
-.desktop-onboarding-card.is-intro .onboarding-footer {
-  border-top-color: transparent;
-  background: transparent;
-}
-.desktop-onboarding-card.is-intro .onboarding-next {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.95),
-    inset 0 0 0 1px rgb(255 255 255 / 0.25),
-    0 2px 4px rgb(0 0 0 / 0.6),
-    0 10px 28px -6px color-mix(in srgb, var(--intro-dawn, var(--ob-red)) 42%, rgb(0 0 0 / 0.75));
-}
-.desktop-onboarding-card.is-intro .onboarding-next:hover:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 0 0 1px rgb(255 255 255 / 0.35),
-    0 4px 8px rgb(0 0 0 / 0.65),
-    0 14px 36px -6px color-mix(in srgb, var(--intro-dawn, var(--ob-red)) 58%, rgb(0 0 0 / 0.75));
-}
-
-/* Slide 1 sky: React Bits Galaxy fills the viewport behind the curved planet
-   horizon and gently fades out near the top edge and before the horizon rim. */
-.onboarding-sky {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgb(0 0 0 / 0.35) 0%,
-    rgb(0 0 0 / 0.85) 14%,
-    #000 32%,
-    #000 66%,
-    transparent 88%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgb(0 0 0 / 0.35) 0%,
-    rgb(0 0 0 / 0.85) 14%,
-    #000 32%,
-    #000 66%,
-    transparent 88%
-  );
-}
-.onboarding-sky .onboarding-galaxy {
-  width: 100%;
-  height: 100%;
-}
-
-.desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  align-content: center;
-  padding: clamp(0.5rem, 2vh, 1.5rem) clamp(1.25rem, 4vw, 3.5rem) clamp(1rem, 3.4vh, 2.25rem);
-  padding-bottom: clamp(1rem, 4cqh, 2.25rem);
-}
-/* The card stops growing at 900px tall, so the welcome type and deck are
-   sized from the slide's own height (cqh) rather than the window's: they
-   always fit without a scroll bar. Stacked layouts (850px and down) have no
-   fixed height and keep the vh fallbacks. */
 @media (min-width: 851px) {
-  .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { container-type: size; }
-  /* Keep the whole hero above the planet's horizon. The horizon sits at 76% of
-     the card's height, so the card is the size container here and the stage
-     reserves the bottom 24% of it plus a margin. The hero's own type is sized
-     from the stage's content box, so it shrinks into what's left instead of
-     running onto the planet.
-     The card stays the container on every slide, not just while it is
-     .is-intro: the welcome slide's outgoing clone keeps these cqh paddings
-     as it slides off, and if the card stopped being a container they would
-     fall back to the viewport and the hero would jump up on the first frame.
-     The card's height is fixed, so the containment changes nothing else. */
+  /* The card is the size container, so the planet's camera moves (cqh) are
+     measured from it. Its height is fixed, so this changes nothing else. */
   .desktop-onboarding-card.is-setup { container-type: size; }
-  .desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
-    padding-top: clamp(0.5rem, 3cqh, 2rem);
-    padding-bottom: calc(24cqh + clamp(1.25rem, 4.5cqh, 3rem));
-  }
-}
-
-.welcome-hero {
-  --pillar-accent: #34d399;
-  position: relative;
-  width: min(100%, 960px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-/* Soft dark radial veil behind the hero stack so bright stars never compete
-   with the headline or subtitle contrast. */
-.welcome-hero::before {
-  content: '';
-  position: absolute;
-  inset: -10% -8% -8%;
-  z-index: -1;
-  background: radial-gradient(ellipse 68% 62% at 50% 46%, rgb(9 10 14 / 0.72) 0%, rgb(9 10 14 / 0.28) 54%, transparent 78%);
-  pointer-events: none;
-}
-
-/* The app icon above the headline, animated in piece by piece. Its entrance
-   is paused while the launch splash covers the slide (.is-intro-held), then
-   waits a beat more so it isn't spent while the splash is still fading. */
-.welcome-logo-wrap {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  margin-bottom: clamp(1rem, 2.8vh, 1.6rem);
-  margin-bottom: clamp(1rem, 3.2cqh, 1.6rem);
-}
-.welcome-logo-wrap::before {
-  content: '';
-  position: absolute;
-  inset: -26%;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--pillar-accent) 26%, rgb(233 96 79 / 0.22)) 0%, transparent 68%);
-  filter: blur(18px);
-  opacity: 0.75;
-  transition: background 0.6s ease;
-  pointer-events: none;
-}
-.welcome-logo {
-  position: relative;
-  flex: none;
-  width: clamp(66px, 14vh, 108px);
-  width: clamp(66px, 15.5cqh, 108px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 14px 28px rgb(0 0 0 / 0.55));
-  animation: welcome-logo-in 0.8s cubic-bezier(.22,1.3,.36,1) 0.4s both;
-}
-.welcome-logo-tile {
-  stroke: rgb(255 255 255 / 0.16);
-  stroke-width: 7;
-}
-.welcome-logo-wave {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 44;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: welcome-logo-draw 0.85s cubic-bezier(.65,0,.35,1) 0.75s forwards;
-}
-.welcome-logo-dot {
-  fill: #e9604f;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: welcome-logo-pop 0.5s cubic-bezier(.34,1.8,.5,1) 1.45s both;
-}
-.welcome-hero.is-intro-held .welcome-logo,
-.welcome-hero.is-intro-held .welcome-logo-wave,
-.welcome-hero.is-intro-held .welcome-logo-dot { animation-play-state: paused; }
-@keyframes welcome-logo-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.76) rotate(-6deg); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes welcome-logo-draw { to { stroke-dashoffset: 0; } }
-@keyframes welcome-logo-pop {
-  from { opacity: 0; transform: scale(0); }
-  to { opacity: 1; transform: none; }
-}
-:root:not(.dark) .welcome-logo {
-  filter: drop-shadow(0 12px 24px rgb(15 23 42 / 0.18));
-}
-:root:not(.dark) .welcome-logo-wrap::before {
-  opacity: 0.45;
-}
-
-/* Two-line headline: a crisp text lead, and under it the studio-tinted noun
-   as React Bits FoldText, whose letters fold open each time it rotates. It
-   takes the line's font-size (fontSize="1em") and the rotor's colour. */
-.welcome-headline {
-  display: block;
-  width: min(100%, 15em);
-  margin-top: 0;
-  color: var(--ob-ink);
-  font-size: clamp(1.9rem, min(5.4vw, 7.6vh), 4.1rem);
-  font-size: clamp(1.9rem, min(5.4vw, 9cqh), 4.1rem);
-  font-weight: 800;
-  line-height: 1.08;
-  outline: none;
-  animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.07s both;
-}
-.welcome-headline .fold-text {
-  display: block;
-  /* The headline's own line height and tracking, not FoldText's tighter ones. */
-  line-height: inherit;
-  letter-spacing: -0.04em;
-  white-space: normal;
-}
-.welcome-headline-lead {
-  display: block;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-  color: var(--ob-ink);
-  background: linear-gradient(180deg, #ffffff 35%, #d6d8e0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
-}
-/* Lifted toward white so the noun reads clearly on the night sky. Two classes
-   so it beats FoldText's own `color: currentColor`. */
-.welcome-headline .welcome-headline-rotor {
-  color: color-mix(in srgb, var(--pillar-accent) 70%, #ffffff);
-  transition: color 0.45s ease;
-}
-
-.welcome-lede {
-  max-width: 34rem;
-  margin-top: clamp(0.8rem, 2.2vh, 1.3rem);
-  margin-top: clamp(0.8rem, 2.6cqh, 1.3rem);
-  color: #bcc0cb;
-  font-size: clamp(0.95rem, 1.7vh, 1.08rem);
-  font-size: clamp(0.95rem, 2.1cqh, 1.08rem);
-  font-weight: 450;
-  line-height: 1.55;
-  letter-spacing: -0.005em;
-  text-wrap: balance;
-  text-shadow: 0 2px 14px rgb(0 0 0 / 0.75);
-  animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.14s both;
-}
-
-/* Studio tabs: what AppBlips builds, and which one the headline shows. Plain
-   text over a hairline track; the active tab's bar fills in its studio colour
-   for as long as the noun holds, so the rotation's timing is visible and a
-   click jumps straight to another studio. */
-.welcome-pillars {
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: clamp(1.25rem, 2.6vw, 2rem);
-  margin-top: clamp(1.1rem, 3vh, 1.75rem);
-  margin-top: clamp(1.1rem, 3.6cqh, 1.75rem);
-  animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.2s both;
-}
-.welcome-pillar-pill {
-  position: relative;
-  min-width: 4.5rem;
-  padding: 6px 2px 11px;
-  border: 0;
-  color: #8e94a3;
-  background: none;
-  font-size: 0.86rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  cursor: pointer;
-  transition: color 0.22s ease;
-}
-.welcome-pillar-pill::before,
-.welcome-pillar-pill::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-}
-.welcome-pillar-pill::before { background: rgb(255 255 255 / 0.12); }
-.welcome-pillar-pill::after {
-  background: var(--pill-color);
-  transform: scaleX(0);
-  transform-origin: left center;
-}
-.welcome-pillar-pill:hover { color: #e4e6ed; }
-.welcome-pillar-pill.is-active { color: #ffffff; }
-.welcome-pillar-pill.is-active::after {
-  animation: welcome-pillar-hold var(--pillar-hold, 3000ms) linear both;
-}
-.welcome-hero.is-intro-held .welcome-pillar-pill.is-active::after { animation-play-state: paused; }
-.welcome-pillar-pill:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 4px;
-  border-radius: 4px;
-}
-@keyframes welcome-pillar-hold { to { transform: scaleX(1); } }
-
-/* The start key, last in the stack under the studio tabs, on every screen
-   size (the welcome slide has no footer). A React Bits StarBorder. */
-.welcome-hero .welcome-cta {
-  min-width: 288px;
-  height: 52px;
-  gap: 10px;
-  padding: 0 24px 0 28px;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  margin-top: clamp(1.25rem, 3.4vh, 2.1rem);
-  margin-top: clamp(1.25rem, 4cqh, 2.1rem);
-  text-shadow: 0 1px 1px rgb(90 20 12 / 0.32);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.45),
-    0 12px 30px -8px rgb(184 90 74 / 0.4),
-    inset 0 1px 0 rgb(255 255 255 / 0.28);
-  transition: transform .18s ease, box-shadow .22s ease, filter .2s ease;
-  animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.26s both;
-}
-.welcome-hero .welcome-cta:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow:
-    0 2px 4px rgb(0 0 0 / 0.5),
-    0 16px 38px -8px rgb(184 90 74 / 0.52),
-    inset 0 1px 0 rgb(255 255 255 / 0.34);
-}
-:root:not(.dark) .welcome-hero .welcome-cta {
-  box-shadow:
-    0 1px 2px rgb(15 23 42 / 0.16),
-    0 10px 26px -8px rgb(184 90 74 / 0.34),
-    inset 0 1px 0 rgb(255 255 255 / 0.28);
-}
-.welcome-hero .welcome-cta:active { transform: scale(.98); }
-.welcome-hero .welcome-cta > svg:last-child { transition: transform .18s ease; }
-.welcome-hero .welcome-cta:hover > svg:last-child { transform: translateX(3px); }
-.welcome-hero .welcome-cta:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
-:root:not(.dark) .welcome-hero .welcome-cta:focus-visible { outline-color: #0b1220; }
-.desktop-onboarding-card.is-intro .onboarding-footer { display: none; }
-
-@keyframes welcome-fade { from { opacity: 0; } to { opacity: 1; } }
-
-.welcome-more-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #d4d7e0;
-  font-size: 0.8rem;
-  font-weight: 550;
-  text-decoration: none;
-  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-}
-.welcome-more-link.is-header-link {
-  height: 34px;
-  padding: 0 13px;
-  border: 1px solid rgb(255 255 255 / 0.11);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.035);
-  animation: welcome-fade 0.7s ease 0.25s both;
-}
-.welcome-more-link.is-header-link:hover {
-  color: #ffffff;
-  border-color: rgb(255 255 255 / 0.22);
-  background: rgb(255 255 255 / 0.08);
-}
-.welcome-more-link:hover { color: #ffffff; }
-.welcome-more-link:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; border-radius: 999px; }
-.welcome-more-link svg { color: var(--ob-red); transition: transform 0.18s ease; }
-.welcome-more-link:hover svg { transform: translate(1px, -1px); }
-
-@keyframes welcome-noun-in {
-  from { opacity: 0; transform: translateY(0.18em); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes welcome-rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* Light theme. */
-:root:not(.dark) .desktop-onboarding-card.is-intro {
-  background:
-    radial-gradient(ellipse 60% 70% at 100% 0%, rgb(217 71 47 / 0.12), transparent 70%),
-    radial-gradient(circle at 0% 100%, rgb(217 71 47 / 0.08), transparent 45%),
-    linear-gradient(180deg, #c2cde0 0%, #d8e1ee 46%, #e9eef6 78%);
-}
-:root:not(.dark) .desktop-onboarding-card.is-intro {
-  --planet-haze: rgb(220 220 226 / 0.3);
-  --planet-haze-clear: rgb(220 220 226 / 0);
-}
-:root:not(.dark) .desktop-onboarding-card.is-intro::before {
-  background:
-    var(--planet-surface),
-    radial-gradient(circle at 50% 6%, #9a9ca3 0%, #7d8088 26%, #5d6068 58%);
-  background-size: var(--planet-surface-size), 100% 100%;
-  background-repeat: no-repeat;
-  box-shadow:
-    inset 0 2px 1px rgb(255 255 255 / 0.65),
-    inset 0 12px 26px -12px color-mix(in srgb, var(--intro-dawn, #d9472f) 40%, transparent),
-    inset 0 50px 100px -50px rgb(255 255 255 / 0.18),
-    0 -32px 130px -38px color-mix(in srgb, var(--intro-dawn, #d9472f) 55%, transparent);
-}
-:root:not(.dark) .desktop-onboarding-card.is-intro .onboarding-topbar {
-  border-bottom-color: transparent;
-}
-:root:not(.dark) .desktop-onboarding-card.is-intro .onboarding-footer {
-  border-top-color: transparent;
-  background: transparent;
-}
-:root:not(.dark) .desktop-onboarding-card.is-intro .onboarding-next {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 2px 4px rgb(15 23 42 / 0.3),
-    0 10px 26px -6px color-mix(in srgb, var(--intro-dawn, #d9472f) 38%, rgb(15 23 42 / 0.55));
-}
-:root:not(.dark) .welcome-headline,
-:root:not(.dark) .welcome-headline-lead {
-  color: #0a0d14;
-  background: none;
-  -webkit-text-fill-color: currentColor;
-  filter: none;
-}
-:root:not(.dark) .welcome-headline-rotor {
-  color: color-mix(in srgb, var(--pillar-accent) 76%, #0a0d14);
-}
-:root:not(.dark) .welcome-hero::before { display: none; }
-:root:not(.dark) .welcome-lede {
-  color: #3a4356;
-  text-shadow: none;
-}
-:root:not(.dark) .welcome-pillar-pill { color: #5b6476; }
-:root:not(.dark) .welcome-pillar-pill::before { background: rgb(15 23 42 / 0.12); }
-:root:not(.dark) .welcome-pillar-pill::after { background: color-mix(in srgb, var(--pill-color) 80%, #0a0d14); }
-:root:not(.dark) .welcome-pillar-pill:hover,
-:root:not(.dark) .welcome-pillar-pill.is-active { color: #0b1220; }
-:root:not(.dark) .welcome-pillar-pill:focus-visible { outline-color: #0b1220; }
-:root:not(.dark) .welcome-more-link { color: #1e293b; }
-:root:not(.dark) .welcome-more-link.is-header-link {
-  border-color: rgb(15 23 42 / 0.14);
-  background: rgb(255 255 255 / 0.55);
-}
-:root:not(.dark) .welcome-more-link.is-header-link:hover {
-  color: #0b1220;
-  border-color: rgb(15 23 42 / 0.24);
-  background: rgb(255 255 255 / 0.85);
-}
-:root:not(.dark) .welcome-more-link:hover { color: #000000; }
-:root:not(.dark) .welcome-more-link:focus-visible { outline-color: #0b1220; }
-
-/* Stacked & mobile layouts. */
-@media (max-width: 850px) {
-  .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding: 1.15rem 1.2rem 0.9rem; }
-  .welcome-headline { font-size: clamp(1.75rem, 7.6vw, 2.85rem); }
-  .welcome-lede { margin-top: 0.55rem; font-size: 0.92rem; }
-  .welcome-pillars { flex-wrap: wrap; gap: 0.75rem 1.25rem; }
-}
-@media (max-width: 560px) and (max-height: 750px) {
-  .welcome-logo { width: 56px; }
-  .welcome-logo-wrap { margin-bottom: 0.6rem; }
-  .welcome-headline { font-size: 1.48rem; }
-  .welcome-lede { margin-top: 0.3rem; font-size: 0.78rem; line-height: 1.38; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .desktop-onboarding-card.is-setup::before { transition: none; }
-  .welcome-logo,
-  .welcome-logo-dot,
-  .welcome-headline,
-  .welcome-lede,
-  .welcome-pillars,
-  .welcome-pillar-pill.is-active::after,
-  .welcome-headline-rotor.is-plain,
-  .welcome-more-link.is-header-link,
-  .welcome-hero .welcome-cta { animation: none; }
-  .welcome-logo-wave { animation: none; stroke-dashoffset: 0; }
   /* No running bar: the active tab's bar is simply full. */
-  .welcome-pillar-pill.is-active::after { transform: none; }
 }
 
 /* ===== Compact setup for phones and touch tablets =====
@@ -1691,7 +1170,6 @@
 
   /* Flat ground: no grid, rings, planets, horizon, sky or red hairline. */
   .desktop-onboarding .onboarding-backdrop,
-  .desktop-onboarding .onboarding-sky,
   .desktop-onboarding .desktop-onboarding-card.is-setup::before,
   .desktop-onboarding .desktop-onboarding-setup::after { display: none; }
   .desktop-onboarding .desktop-onboarding-card.is-setup,
@@ -1710,14 +1188,12 @@
   }
 
   /* Top bar: logo and optional exit button. */
-  .desktop-onboarding .onboarding-topbar,
-  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-topbar {
+  .desktop-onboarding .onboarding-topbar {
     height: auto;
     min-height: 0;
     padding: max(0.5rem, env(safe-area-inset-top)) var(--m-right) 0.5rem var(--m-left);
     border-bottom: 1px solid var(--m-line);
   }
-  .desktop-onboarding .welcome-more-link.is-header-link { display: none; }
   .desktop-onboarding .onboarding-topbar img { height: 15px; }
   .desktop-onboarding .onboarding-brand { min-height: 32px; }
   .desktop-onboarding .onboarding-exit { height: 44px; padding: 0 8px; color: var(--m-muted); font-size: 0.875rem; }
@@ -1833,7 +1309,6 @@
   .desktop-onboarding .onboarding-terms-link svg { color: var(--m-muted); }
   .desktop-onboarding .onboarding-terms-panel > .onboarding-key-help { padding-top: 0; border: 0; }
   .desktop-onboarding .onboarding-key-help a,
-  .desktop-onboarding .welcome-more-link,
   .desktop-onboarding .onboarding-terms-link {
     display: inline-flex;
     align-items: center;
@@ -1945,9 +1420,7 @@
 
   /* The footer stays in the last grid row while the step scrolls. */
   .desktop-onboarding .onboarding-footer,
-  .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer,
-  :root:not(.dark) .desktop-onboarding .onboarding-footer,
-  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer {
+  :root:not(.dark) .desktop-onboarding .onboarding-footer {
     grid-row: 3;
     min-height: 0;
     align-items: flex-end;
@@ -1983,9 +1456,7 @@
     background: none;
   }
   .desktop-onboarding .onboarding-footer .onboarding-next,
-  .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer .onboarding-next,
-  :root:not(.dark) .desktop-onboarding .onboarding-footer .onboarding-next,
-  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer .onboarding-next {
+  :root:not(.dark) .desktop-onboarding .onboarding-footer .onboarding-next {
     flex: 1;
     min-width: 0;
     padding: 0.375rem 0.65rem;
@@ -2021,171 +1492,14 @@
   }
   :root:not(.dark) .desktop-onboarding .onboarding-error { color: #b91c1c; }
 
-  /* ===== Welcome on phones and tablets: the desktop scene, scaled =====
-     The same sky, planet horizon, centred stack, studio tabs and coral start
-     key as the desktop slide, sized from the screen (cqw/cqh of the
-     onboarding container) rather than a separate flat design. The WebGL sky
-     stays desktop-only; a static star field stands in for it. --m-horizon is how far the
-     planet's crest sits above the bottom edge; the hero keeps clear of it. */
-  .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro {
-    --m-horizon: 9.5rem;
-    --planet-x: calc(50cqw - 400px);
-    --planet-y: calc(100cqh - var(--m-horizon));
-    --planet-scale: calc(800 / 1180);
-    background:
-      radial-gradient(ellipse 90% 42% at 100% 0%, rgb(236 100 82 / 0.14), transparent 70%),
-      radial-gradient(ellipse 80% 40% at 0% 40%, rgb(167 139 250 / 0.07), transparent 70%),
-      linear-gradient(180deg, #0b0b0e 0%, #111115 62%, #0d0d10 100%);
-  }
-  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro {
-    background:
-      radial-gradient(ellipse 90% 42% at 100% 0%, rgb(217 71 47 / 0.12), transparent 70%),
-      linear-gradient(180deg, #c2cde0 0%, #d8e1ee 46%, #e9eef6 78%);
-  }
-  .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro::before { display: block; }
-  /* Static stars: a handful of soft points, fading out toward the horizon. */
-  .desktop-onboarding .desktop-onboarding-card.is-intro::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 25%;
-    z-index: 0;
-    pointer-events: none;
-    --star: rgb(255 255 255 / 0.75);
-    --star-dim: rgb(255 255 255 / 0.4);
-    background-image:
-      radial-gradient(1.5px 1.5px at 8% 14%, var(--star), transparent),
-      radial-gradient(1px 1px at 22% 31%, var(--star-dim), transparent),
-      radial-gradient(1px 1px at 35% 9%, var(--star), transparent),
-      radial-gradient(1.5px 1.5px at 47% 24%, var(--star-dim), transparent),
-      radial-gradient(1px 1px at 61% 6%, var(--star-dim), transparent),
-      radial-gradient(1.5px 1.5px at 74% 19%, var(--star), transparent),
-      radial-gradient(1px 1px at 88% 11%, var(--star-dim), transparent),
-      radial-gradient(1px 1px at 93% 37%, var(--star), transparent),
-      radial-gradient(1px 1px at 5% 52%, var(--star-dim), transparent),
-      radial-gradient(1.5px 1.5px at 16% 71%, var(--star), transparent),
-      radial-gradient(1px 1px at 82% 58%, var(--star-dim), transparent),
-      radial-gradient(1.5px 1.5px at 95% 76%, var(--star), transparent),
-      radial-gradient(1px 1px at 29% 88%, var(--star-dim), transparent),
-      radial-gradient(1px 1px at 68% 84%, var(--star-dim), transparent);
-    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
-    mask-image: linear-gradient(to bottom, #000 45%, transparent);
-  }
-  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro::after {
-    --star: rgb(30 41 59 / 0.35);
-    --star-dim: rgb(217 71 47 / 0.3);
-  }
-
-  .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-topbar,
-  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-topbar { border-bottom-color: transparent; }
-  .desktop-onboarding .desktop-onboarding-card.is-intro .welcome-more-link.is-header-link {
-    display: inline-flex;
-    height: 30px;
-    min-height: 0;
-    padding: 0 11px;
-    font-size: 0.75rem;
-  }
-
-  .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
-    justify-items: center;
-    align-content: safe center;
-    padding: 1.5rem var(--m-right) calc(var(--m-horizon) + 1rem + env(safe-area-inset-bottom)) var(--m-left);
-  }
-  .desktop-onboarding .welcome-hero { align-items: center; text-align: center; }
-  .desktop-onboarding .welcome-hero::before { display: none; }
-  .desktop-onboarding .welcome-logo-wrap { align-self: center; margin-bottom: clamp(1rem, 3cqh, 1.75rem); }
-  .desktop-onboarding .welcome-logo,
-  :root:not(.dark) .desktop-onboarding .welcome-logo { width: clamp(56px, 15cqw, 88px); }
-  .desktop-onboarding .welcome-headline,
-  :root:not(.dark) .desktop-onboarding .welcome-headline {
-    /* Width sets the size; a short (landscape) screen caps it. */
-    font-size: clamp(1.5rem, min(8.4cqw, 8cqh), 3.75rem);
-    font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -0.035em;
-  }
-  .desktop-onboarding .welcome-headline-lead {
-    color: #f4f5f8;
-    background: none;
-    -webkit-text-fill-color: currentColor;
-    filter: none;
-  }
-  :root:not(.dark) .desktop-onboarding .welcome-headline-lead { color: #0a0d14; }
-  .desktop-onboarding .welcome-headline .welcome-headline-rotor {
-    display: block;
-    white-space: nowrap;
-  }
-  .desktop-onboarding .welcome-headline-rotor.is-plain { animation: welcome-noun-in 0.5s cubic-bezier(.22,1,.36,1) both; }
-  .desktop-onboarding .welcome-lede,
-  :root:not(.dark) .desktop-onboarding .welcome-lede {
-    max-width: 30rem;
-    margin-top: 0.85rem;
-    font-size: clamp(0.9375rem, 2.4cqw, 1.125rem);
-    line-height: 1.5;
-    text-shadow: none;
-  }
-  .desktop-onboarding .welcome-lede { color: #bcc0cb; }
-  :root:not(.dark) .desktop-onboarding .welcome-lede { color: #3a4356; }
-
-  /* Thumb-sized tabs: the hit area is 44px, the type stays small. */
-  .desktop-onboarding .welcome-pillars {
-    flex-wrap: nowrap;
-    gap: clamp(0.75rem, 4.5cqw, 2rem);
-    margin-top: clamp(1rem, 3cqh, 1.75rem);
-  }
-  .desktop-onboarding .welcome-pillar-pill {
-    min-width: 0;
-    min-height: 44px;
-    padding: 10px 2px 12px;
-    font-size: clamp(0.8125rem, 2cqw, 0.9375rem);
-  }
-
-  .desktop-onboarding .welcome-more-link svg { color: var(--ob-red); }
-
-  /* The start key ends the stack, as on desktop, so the welcome slide's
-     footer goes. Nearly full width on phones, thumb height. */
-  .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro .onboarding-footer { display: none; }
-  .desktop-onboarding .welcome-hero .welcome-cta {
-    width: min(100%, 22rem);
-    min-width: 0;
-    height: 52px;
-    margin-top: clamp(1.25rem, 3.5cqh, 2rem);
-  }
-
-  /* Wider screens frame a bigger planet, so its crest keeps the same curve. */
-  @container onboarding (min-width: 560px) {
-    .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro {
-      --m-horizon: 11rem;
-      --planet-x: calc(50cqw - 750px);
-      --planet-scale: calc(1500 / 1180);
-    }
-  }
-  @container onboarding (min-width: 900px) {
-    .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro {
-      --m-horizon: 13rem;
-      --planet-x: calc(50cqw - 1100px);
-      --planet-scale: calc(2200 / 1180);
-    }
-  }
-  /* Short phones: the hero needs the height more than the icon does. */
-  @container onboarding (max-height: 680px) {
-    .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro { --m-horizon: 7rem; }
-    .desktop-onboarding .desktop-onboarding-card.is-intro .welcome-logo-wrap { display: none; }
-  }
-  /* Landscape phones: no room for a horizon under the hero. */
-  @container onboarding (max-height: 500px) {
-    .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro { --m-horizon: 0rem; }
-    .desktop-onboarding .desktop-onboarding-card.is-setup.is-intro::before { display: none; }
-  }
   .desktop-onboarding .onboarding-theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .desktop-onboarding .onboarding-theme-label { gap: 6px; font-size: 0.875rem; }
 
   @container onboarding (max-height: 750px) {
-    .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding-top: 1.5rem; }
     .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage { padding-top: 1.25rem; }
   }
 
   @container onboarding (max-height: 500px) and (min-width: 561px) {
-    .desktop-onboarding .welcome-logo-wrap { display: none; }
     .desktop-onboarding .onboarding-theme-preview { aspect-ratio: 2 / 1; }
   }
 

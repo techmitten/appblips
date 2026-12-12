@@ -165,10 +165,6 @@ export default function App({ coldStart = false }) {
   // process owns the durable flag so clearing a provider later does not replay
   // onboarding, while a truly fresh install still gets it.
   const [desktopOnboarding, setDesktopOnboarding] = useState({ loading: true });
-  // Every launch opens on the welcome slide. A first run walks on through
-  // onboarding from it; a returning user's "Get started" goes to the home
-  // page. Reloads within the same session skip it (coldStart, lib/config.js).
-  const [launchWelcome, setLaunchWelcome] = useState(coldStart);
   // Preload Settings once the user reaches a screen that actually has a
   // Settings button (after onboarding), so opening it feels instant without
   // adding 150 KB to the initial page load.
@@ -205,8 +201,6 @@ export default function App({ coldStart = false }) {
       const ready = info.enabled && info.id && info.model && (info.local || info.hasKey);
       if (cancelled) return;
       const firstRun = !ready && !info.onboardingComplete;
-      // Full onboarding starts on the same welcome slide, so it isn't shown twice.
-      if (firstRun) setLaunchWelcome(false);
       setDesktopOnboarding(firstRun ? { loading: false, info } : null);
     }).catch((err) => {
       logWarn('Could not read the AI settings; skipping first-run setup', err);
@@ -3068,10 +3062,10 @@ export default function App({ coldStart = false }) {
     if (sourceUrl) openProjectCopy(() => fetchRemixProject(sourceUrl), 'remix');
   }, [openProjectCopy]);
 
-  // Waits for first-run setup and the launch welcome to finish: the workspace
+  // Waits for first-run setup to finish: the workspace
   // that holds the project isn't there until then (the link stays in the
   // address bar).
-  const onboardingDone = desktopOnboarding === null && !launchWelcome;
+  const onboardingDone = desktopOnboarding === null;
   useEffect(() => {
     if (!onboardingDone) return undefined;
     // 1. Web: `?remix=<encodedUrl>` query parameter.
@@ -3533,28 +3527,7 @@ export default function App({ coldStart = false }) {
           providerInfo={desktopOnboarding.info}
           onComplete={() => setDesktopOnboarding(null)}
           onExit={desktopOnboarding.replay ? () => setDesktopOnboarding(null) : undefined}
-          introHeld={splashVisible}
           onAgree={agreeToLegal}
-          resolvedTheme={resolvedTheme}
-          themePreference={themePreference}
-          onToggleTheme={handleToggleTheme}
-          onSetTheme={setThemePreference}
-        />
-      </Suspense>
-      <UpdateNotice aboveOverlay />
-      {splashOverlay}
-      </>
-    );
-  }
-
-  if (launchWelcome) {
-    return (
-      <>
-      <Suspense fallback={null}>
-        <DesktopOnboarding
-          welcomeOnly
-          introHeld={splashVisible}
-          onComplete={() => setLaunchWelcome(false)}
           resolvedTheme={resolvedTheme}
           themePreference={themePreference}
           onToggleTheme={handleToggleTheme}

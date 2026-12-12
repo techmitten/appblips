@@ -41,7 +41,6 @@ try {
     });
 
     await page.goto(process.env.HERO_TEST_URL || 'http://127.0.0.1:5189');
-    await page.getByRole('button', { name: 'Let’s Go', exact: true }).click();
     const hero = page.locator('.hero-composer');
     const prompt = hero.locator('#prompt');
     const build = hero.getByRole('radio', { name: 'Build' });
