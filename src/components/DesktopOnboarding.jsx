@@ -371,9 +371,10 @@ const WELCOME_PILLARS = [
   { id: 'agent', label: 'Workflows', noun: 'cloud workflows.', accent: '#38bdf8' },
 ];
 
-// Long enough for a noun to gather (about 2 s) and then rest, readable.
-const PILLAR_HOLD_MS = 4800;
-const PILLAR_HOLD_REDUCED_MS = 5000;
+// Long enough for a noun to gather (about 1.4 s) and rest for a quick read,
+// so the tabs move on briskly.
+const PILLAR_HOLD_MS = 3000;
+const PILLAR_HOLD_REDUCED_MS = 3500;
 
 const prefersReducedMotion = () => typeof window !== 'undefined'
   && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

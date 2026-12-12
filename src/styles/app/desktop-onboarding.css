@@ -1456,7 +1456,7 @@
 .welcome-pillar-pill:hover { color: #e4e6ed; }
 .welcome-pillar-pill.is-active { color: #ffffff; }
 .welcome-pillar-pill.is-active::after {
-  animation: welcome-pillar-hold var(--pillar-hold, 4800ms) linear both;
+  animation: welcome-pillar-hold var(--pillar-hold, 3000ms) linear both;
 }
 .welcome-hero.is-intro-held .welcome-pillar-pill.is-active::after { animation-play-state: paused; }
 .welcome-pillar-pill:focus-visible {
