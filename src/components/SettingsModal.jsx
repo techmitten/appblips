@@ -210,6 +210,16 @@ export default function SettingsModal({
     leave?.run();
   };
   const closeSettings = () => leaveAfterCheck(onClose);
+  // While the AI provider has changes (a key, provider or model entered),
+  // the footer's Done key reads Save: it saves them and closes Settings.
+  const [providerDraft, setProviderDraft] = useState({ unsaved: false, canSave: false });
+  const saveProvider = tab === 'ai' && providerDraft.unsaved;
+  const saveAndClose = async () => {
+    setIsSavingProvider(true);
+    const ok = await providerGuardRef.current?.save();
+    setIsSavingProvider(false);
+    if (ok) onClose();
+  };
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [deleteAllError, setDeleteAllError] = useState(null);
@@ -421,7 +431,7 @@ export default function SettingsModal({
 
           {tab === 'ai' && (
             <>
-              <DesktopProviderSettings guardRef={providerGuardRef} onSavedChange={setProviderInfo} />
+              <DesktopProviderSettings guardRef={providerGuardRef} onSavedChange={setProviderInfo} onDraftChange={setProviderDraft} />
               <OutputTokenSettings provider={providerInfo} />
               <BuildStepSetting />
               <AgentCommandSetting />
@@ -453,13 +463,25 @@ export default function SettingsModal({
       </div>
 
       <div className="shrink-0 bg-slate-50 border-t border-slate-200 px-6 py-3 flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={closeSettings}
-          className={PRIMARY_BUTTON}
-        >
-          Done
-        </button>
+        {saveProvider ? (
+          <button
+            type="button"
+            onClick={saveAndClose}
+            disabled={!providerDraft.canSave || isSavingProvider}
+            title={providerDraft.canSave ? undefined : 'Fill in the provider, model and API key to save.'}
+            className={`${PRIMARY_BUTTON} disabled:opacity-50`}
+          >
+            {isSavingProvider ? 'Saving…' : 'Save'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={closeSettings}
+            className={PRIMARY_BUTTON}
+          >
+            Done
+          </button>
+        )}
       </div>
       {pendingLeave && (
         <ConfirmModal

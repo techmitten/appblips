@@ -133,7 +133,7 @@ const EMPTY_DRAFT = { id: '', model: '', baseUrl: '', apiKey: '' };
 
 // `onSavedChange` hears each saved state (provider.get() result), so other
 // Settings rows can follow which provider is in use.
-export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
+export default function DesktopProviderSettings({ guardRef, onSavedChange, onDraftChange }) {
   const providerOptions = useMemo(() => userProviderOptions({ allowLocal: isSelfHostedWeb() }), []);
   const [saved, setSaved] = useState(null); // provider.get() result
   useEffect(() => { if (saved) onSavedChange?.(saved); }, [saved, onSavedChange]);
@@ -226,6 +226,12 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
     guardRef.current = { unsaved, complete: Boolean(complete), save: onSave };
     return () => { guardRef.current = null; };
   });
+  // Settings' footer key turns into Save while there is something to save.
+  const canSave = Boolean(complete && dirty);
+  useEffect(() => {
+    onDraftChange?.({ unsaved, canSave });
+  }, [unsaved, canSave, onDraftChange]);
+  useEffect(() => () => onDraftChange?.({ unsaved: false, canSave: false }), [onDraftChange]);
 
   // An empty apiKey reuses this provider’s saved key in desktop or browser mode.
   const onTest = async () => {
@@ -381,14 +387,6 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
           </p>}
           </div>
           <div className="px-4 py-3.5 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onSave}
-              disabled={!complete || !dirty || busy}
-              className="brand-fill-text rounded-lg px-4 py-1.5 bg-brand text-white font-semibold text-sm hover:bg-brand-hover transition-colors disabled:opacity-50"
-            >
-              Save
-            </button>
             <button
               type="button"
               onClick={onTest}

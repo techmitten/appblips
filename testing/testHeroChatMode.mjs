@@ -106,7 +106,7 @@ try {
         await expect(prompt).toHaveValue(question);
         await expect(prompt).not.toBeFocused();
         if (name === 'Agent') {
-          const unavailable = hero.getByRole('button', { name: 'Build and Ask are unavailable in Agent studio' });
+          const unavailable = hero.getByRole('button', { name: 'Build and Ask don’t apply to the Live Agent' });
           await expect(unavailable).toBeVisible();
           await expect(unavailable).toBeDisabled();
         } else {

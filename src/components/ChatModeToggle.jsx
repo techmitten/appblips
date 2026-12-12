@@ -11,27 +11,33 @@ export default function ChatModeToggle({ chatMode, onChatModeChange, disabled = 
   const selected = chatMode === 'ask' ? 'ask' : 'build';
   const next = selected === 'build' ? 'ask' : 'build';
   const ModeIcon = selected === 'build' ? Hammer : MessageCircleQuestion;
-  const cycleLabel = onChatModeChange
-    ? (selected === 'build' ? 'Build mode. Switch to Ask' : 'Ask mode. Switch to Build')
-    : 'Build and Ask are unavailable in Agent studio';
+  // Without onChatModeChange (the Live Agent), both keys stay in place but
+  // are disabled, so the composer doesn't change shape between studios.
+  const unavailable = !onChatModeChange;
+  const UNAVAILABLE = 'Build and Ask don’t apply to the Live Agent';
+  const cycleLabel = unavailable
+    ? UNAVAILABLE
+    : (selected === 'build' ? 'Build mode. Switch to Ask' : 'Ask mode. Switch to Build');
   const refs = useRef({});
   const choose = (id) => {
     if (id !== chatMode) onChatModeChange(id);
   };
   const handleKeyDown = (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    if (unavailable || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
     choose(next);
     refs.current[next]?.focus();
   };
   return (
     <>
-      {onChatModeChange && (
+      {(onChatModeChange || compactOnPhone) && (
         <div
           role="radiogroup"
           aria-label="Message mode"
+          aria-disabled={unavailable || undefined}
+          title={unavailable ? UNAVAILABLE : undefined}
           data-tour="mode"
-          className={`chat-mode-switch${className ? ` ${className}` : ''}`}
+          className={`chat-mode-switch${unavailable ? ' is-unavailable' : ''}${className ? ` ${className}` : ''}`}
           onKeyDown={handleKeyDown}
         >
           {MODES.map((mode) => {
@@ -44,9 +50,9 @@ export default function ChatModeToggle({ chatMode, onChatModeChange, disabled = 
                 role="radio"
                 aria-checked={active}
                 tabIndex={active ? 0 : -1}
-                disabled={disabled}
+                disabled={disabled || unavailable}
                 onClick={() => choose(mode.id)}
-                title={mode.hint}
+                title={unavailable ? UNAVAILABLE : mode.hint}
                 className="chat-mode-switch-option"
               >
                 {mode.label}
@@ -59,7 +65,7 @@ export default function ChatModeToggle({ chatMode, onChatModeChange, disabled = 
         <button
           type="button"
           onClick={() => choose(next)}
-          disabled={disabled || !onChatModeChange}
+          disabled={disabled || unavailable}
           aria-label={cycleLabel}
           title={cycleLabel}
           className="chat-mode-cycle composer-key"
