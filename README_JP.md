@@ -47,10 +47,10 @@
 ## 主な機能
 
 ### 作成・編集
-- **スタジオとプロジェクト形式** — Smart studio はプロンプトに合わせて App、Website、Game を選びます。既定では、App Studio は React + Vite プロジェクトを作成し、Website Studio ではページごとに HTML ファイルを作成できます。Game Studio は HTML、CSS、JavaScript を別々のファイルに保存します。1 つの HTML ファイルで作成するには、最初のビルドの前に **Settings → AI** で **Multi-file projects** をオフにします。[スタジオガイド](docs/features/building-apps.mdx)
+- **スタジオとプロジェクト形式** — Smart studio はプロンプトに合わせて App、Website、Game を選びます。既定では、App Studio と Game Studio は HTML、CSS、JavaScript を別々のファイルに保存し、Website Studio ではページごとに HTML ファイルを作成できます。1 つの HTML ファイルで作成するには、最初のビルドの前に **Settings → AI** で **Multi-file projects** をオフにします。[スタジオガイド](docs/features/building-apps.mdx)
 - **即時ライブプレビュー** — デスクトップ／モバイル表示の切り替えやズーム操作に対応したサンドボックスビューで、プロジェクトの描画をリアルタイムに確認できます。
 - **ビジュアル・クリック編集** — Website Studio 内の要素を直接選択し、コンテキストメニューからテキストの編集、画像の差し替え、リンクの更新、あるいはピンポイントなAI修正を実行できます。
-- **内蔵コードエディター** — React + Vite のソースは **Files** で、HTML ページやゲームのファイルは **Code** で閲覧・編集できます。手動での変更は新しいバージョンとして保存されます。
+- **内蔵コードエディター** — React + Vite のソースは **Files** で、HTML ページやアプリ・ゲームのファイルは **Code** で閲覧・編集できます。手動での変更は新しいバージョンとして保存されます。
 - **プロジェクト画像ギャラリー（My Images）** — HTML プロジェクトでは、手持ちの画像をアップロードしたり、Pixabay の無料写真を取り込んだりして、プロンプトで画像を指定できます。
 - **ローカル音声入力** — 同梱の Whisper モデルを使用して音声でプロンプトを入力できます。処理はすべてデバイス内で完結するため、音声データが外部に送信されることはありません。
 - **自動バージョン管理** — すべてのAI生成および手動編集はスナップショットとして保存され、いつでも元に戻したり（Undo）、過去のバージョンを復元したりできます。
@@ -65,7 +65,7 @@
 - **自分の Pollen で動くプライベートクラウドサンドボックス** — Pollinations でサインインすると、Agent（返信、ウェブ検索、コンピューター）はすべて自分の Pollen で動きます。API キーは不要です。コンピューターはチャット終了時、または約10分間操作がないと削除されます。[詳しくはこちら](https://docs.appblips.com/features/agent)。
 
 ### インポート・エクスポート・公開
-- **柔軟なエクスポート** — 単一ファイルのプロジェクトは HTML、複数ページのサイトや複数ファイルのゲームは ZIP、React + Vite プロジェクトはソースコードの ZIP としてダウンロードできます。[エクスポートガイド](docs/features/exporting.mdx)
+- **柔軟なエクスポート** — 単一ファイルのプロジェクトは HTML、複数ページのサイトや複数ファイルのアプリやゲームは ZIP、React + Vite プロジェクトはソースコードの ZIP としてダウンロードできます。[エクスポートガイド](docs/features/exporting.mdx)
 - **プロジェクトのインポート** — 既存の単一ファイル HTML ページ、HTML/CSS/JS サイトの `.zip` アーカイブ、または React + Vite プロジェクトをインポートできます。
 - **ワンクリックでウェブ公開** — HTML アプリ、ウェブサイト、ゲームを AppBlips から無料の `*.surge.sh` アドレスまたは独自ドメインで公開できます。React + Vite プロジェクトを公開するには、ソースをエクスポートし、`npm install` と `npm run build` を実行してホスティング用のファイルを用意します。
 - **プロジェクトのバックアップ** — **Settings → Data** の **Export all projects** で HTML プロジェクトを履歴ごとバックアップできます。**Download all projects as a .zip** では、React + Vite のソースを含む現在のファイルを保存できます。[データ設定](docs/reference/settings.mdx#data)

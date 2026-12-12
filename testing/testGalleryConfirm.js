@@ -52,7 +52,7 @@ try {
   };
   const generate = (prompt, confirm, history = [], galleryCheckPrompt = null) => generateAppCode(
     prompt, null, history, null, 'both', null, false, false, null, false,
-    { build: 'none' }, 'app', null, '', false, false, '', confirm, galleryCheckPrompt,
+    { build: 'none' }, 'app', null, '', false, false, '', confirm, galleryCheckPrompt, '', true,
   );
 
   // A request naming an image stops for confirmation; the tool lists only real names.

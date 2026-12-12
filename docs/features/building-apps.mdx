@@ -10,25 +10,28 @@ You don't need to code. Describe your idea in everyday words, and the AI builds 
 
 Choose a studio based on what you want to build:
 
-- **App studio** for tools, dashboards and utilities, like a budget tracker, quiz or timer. New apps start from a [React + Vite project](#react-projects-in-app-studio).
+- **App studio** for tools, dashboards and utilities, like a budget tracker, quiz or timer. New apps use [separate HTML, CSS and JavaScript files](#app-and-game-files).
 - **Website studio** for sites like a portfolio or event site. Ask for [multiple pages](/features/multi-page-websites) to give each page its own HTML file.
-- **Game studio** for 2D and 3D games you play with a keyboard, mouse or touch. New games use [separate HTML, CSS and JavaScript files](#game-files).
+- **Game studio** for 2D and 3D games you play with a keyboard, mouse or touch. New games use [separate HTML, CSS and JavaScript files](#app-and-game-files).
 
 The **Agent (its own computer)** key next to them opens the [Agent](/features/agent), a chat with an assistant that runs code on its own Linux computer instead of building a page.
 
 AppBlips opens on the home page in **Smart studio (auto-pick)**, which chooses App, Website or Game for you based on your prompt. To choose a studio yourself, use the buttons at the bottom of the prompt box. On a phone, tap the studio button to cycle through the choices. What you've typed stays in the box.
 
-**Multi-file projects** is on by default in **Settings → AI**. Turn it off before your first build to create a project as one HTML file. This applies whether you choose a studio or let Smart studio pick. Website requests for several pages become linked sections on one page, and game logic and styles go inside the HTML. Saved projects keep their format when you change this setting.
+**Multi-file projects** is on by default in **Settings → AI**. Turn it off before your first build to create a project as one HTML file. This applies whether you choose a studio or let Smart studio pick. Website requests for several pages become linked sections on one page, and an app's or game's code and styles go inside the HTML. Saved projects keep their format when you change this setting.
 
 When you send your first build prompt, AppBlips names the project automatically from your prompt (you can rename it any time from **Projects** in the side panel). To start a new project later, click **New** in the side panel (or in the menu (☰) in a narrow window). If a build is running or your work isn't saved yet, AppBlips asks first.
 
-### React projects in App studio
+### App and game files
 
-The App studio starts with `src/main.jsx`, `src/App.jsx`, a stylesheet, and the Vite configuration. As you ask for features, the AI can add components, pages and other source files. Use [**Files**](/features/live-preview#read-the-code) to browse and edit them, and [**Export**](/features/exporting#run-or-build-a-react-project) to download the source as a ZIP.
+With **Multi-file projects** on, a new app or game is a few plain files with no build step:
 
-In **Projects**, use **React projects** to find apps built this way and imported React + Vite projects.
+- **Apps** have `index.html` for the page, `style.css` for the look, and JavaScript files such as `data.js`, a file for each main screen, and `app.js`.
+- **Games** have `index.html`, `style.css`, and JavaScript files such as `player.js`, `levels.js` and `main.js`.
 
-To [publish directly from AppBlips](/features/publishing), start a single-file app with **Multi-file projects** turned off. To host a React + Vite app, export it and build it for a web host.
+You can watch each file appear in the **Code** tab as the AI writes it. Later changes can edit the files that need it or add new ones. Every tool, [connector](/features/connectors), [**Publish**](/features/publishing) and [**Export**](/features/exporting) work the same as for a single-file project.
+
+React + Vite projects come only from [importing a project](/features/importing-sites). Apps that were built as React + Vite projects before this change stay that way.
 
 ## Write your first prompt
 
@@ -150,7 +153,7 @@ Reasoning lets the AI think before it writes code. It helps with tricky logic, b
 
 With **Clarifying questions** on, the AI may ask a few short questions (up to 5) before the first build when your prompt leaves room for doubt. It's on by default.
 
-Clarifying questions apply to Website studio, Game studio and single-file apps. When you build a business website, the AI may also ask for an optional address and phone number. Enter them or choose **Skip**.
+Clarifying questions apply to new apps, websites and games. When you build a business website, the AI may also ask for an optional address and phone number. Enter them or choose **Skip**.
 
 ### Game engines
 
@@ -161,10 +164,6 @@ In the Game studio, AppBlips picks a game engine (a ready-made toolkit) for each
 - **No engine** (plain canvas) for simple arcade, puzzle, card and board games, so they load faster.
 
 The reply tells you which one it chose. To choose yourself, name it in your prompt, such as "make it in Three.js". Your choice always wins. The engine is set on the first build. To let the AI decide as it writes, turn off **Smart game engine**.
-
-### Game files
-
-With **Multi-file projects** on, a new game has `index.html` for the page, `style.css` for the look, and JavaScript files such as `player.js`, `levels.js` and `main.js`. You can watch each file appear in the **Code** tab as the AI writes it. Later changes can edit the files that need it or add new ones.
 
 ### Website add-ons
 

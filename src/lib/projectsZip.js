@@ -43,9 +43,10 @@ const folderNamer = () => {
 // loadBlobs(projectId, hashes): fills the blob cache (blobStore.ensureBlobs).
 // bytesOf(hash) / textOf(hash): read the cache (blobStore.blobBytes / blobText).
 // transformPage(html): the export transform (lib/exportPages.js).
+// compileFiles(files): compiles a multi-file app's JSX scripts (jsxCompile.js).
 // Returns { zip: Uint8Array, projects, missing: [{ project, path }] } or
 // { zip: null } when no project has any files.
-export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, transformPage = (html) => html, now = new Date() }) {
+export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, transformPage = (html) => html, compileFiles = (files) => files, now = new Date() }) {
   const root = `${projectsZipName(now)}/`;
   const folderFor = folderNamer();
   const entries = {};
@@ -86,11 +87,11 @@ export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, trans
     const images = normalizeGallery(data.images);
     if (images.length) await loadBlobs(row.id, images.map((image) => image.hash));
     const uploads = galleryExportFiles(pages, images, bytesOf);
-    const outputPages = data.singleFile ? inlineGalleryImages(pages, uploads) : pages;
+    const outputPages = compileFiles(data.singleFile ? inlineGalleryImages(pages, uploads) : pages);
     for (const page of names) add(dir + page, transformPage(outputPages[page]));
-    // A game's stylesheets and scripts go beside its page, as they are.
+    // A game's or app's stylesheets and scripts go beside its page.
     for (const file of fileNames(pages)) {
-      if (!isPageFile(file) && validateFileName(file) && typeof pages[file] === 'string') add(dir + file, pages[file]);
+      if (!isPageFile(file) && validateFileName(file) && typeof outputPages[file] === 'string') add(dir + file, outputPages[file]);
     }
     if (!data.singleFile) {
       for (const { path, bytes } of uploads) add(dir + path, bytes);

@@ -1,4 +1,5 @@
 import { REACT_IMPORTS, REACT_VERSION } from './jsxCompile.js';
+import { usesProjectFiles } from './pages.js';
 import { embedSnippet, squareLinks } from './connectors.js';
 import { MAX_IMAGES_PER_BUILD, POLLINATIONS_IMAGE_MODEL } from './pollinationsApp.js';
 import { galleryPath, getActiveGallery } from './galleryImages.js';
@@ -580,9 +581,10 @@ export const WEBSITE_REFINEMENT_TOOLS = [
   LIST_PAGES_TOOL
 ];
 
-// --- Multi-file games ----------------------------------------------------
-// A game is index.html plus the stylesheet and scripts it loads. Same edit
-// tools with a `file` parameter, plus tools to add, remove and list files.
+// --- Multi-file games and apps -------------------------------------------
+// A game or app is index.html plus the stylesheet and scripts it loads. Same
+// edit tools with a `file` parameter, plus tools to add, remove and list files.
+
 const GAME_FILE_PARAM = {
   type: ['string', 'null'],
   description: 'File to operate on, e.g. "main.js" or "style.css". Null for index.html.'
@@ -603,7 +605,7 @@ export const CREATE_FILE_TOOL = {
   type: 'function',
   function: {
     name: 'create_file',
-    description: 'Adds a new file to the game: index.html (when the game has none yet), a script (.js) or a stylesheet (.css). Fails if the file already exists -- use apply_surgical_edits to change an existing file. A script or stylesheet does nothing until index.html loads it, so index.html must have its <script src> or <link rel="stylesheet"> tag.',
+    description: 'Adds a new file to the project: index.html (when the project has none yet), a script (.js) or a stylesheet (.css). Fails if the file already exists -- use apply_surgical_edits to change an existing file. A script or stylesheet does nothing until index.html loads it, so index.html must have its <script src> or <link rel="stylesheet"> tag.',
     parameters: {
       type: 'object',
       properties: {
@@ -621,7 +623,7 @@ export const DELETE_FILE_TOOL = {
   type: 'function',
   function: {
     name: 'delete_file',
-    description: 'Removes a script or stylesheet from the game. index.html cannot be removed. Also remove the tag in index.html that loads it, and any code that used it.',
+    description: 'Removes a script or stylesheet from the project. index.html cannot be removed. Also remove the tag in index.html that loads it, and any code that used it.',
     parameters: {
       type: 'object',
       properties: { name: { type: 'string', description: 'Filename to remove, e.g. "old-hud.js".' } },
@@ -636,7 +638,7 @@ export const LIST_FILES_TOOL = {
   type: 'function',
   function: {
     name: 'list_files',
-    description: 'Lists every file in the game with its size. Ground truth -- call this before assuming a file exists.',
+    description: 'Lists every file in the project with its size. Ground truth -- call this before assuming a file exists.',
     parameters: { type: 'object', properties: {}, required: [], additionalProperties: false },
     strict: true
   }
@@ -652,7 +654,7 @@ export const GAME_REFINEMENT_TOOLS = [
 ];
 
 export const getRefinementTools = (studioMode = 'app', singleFile = false) =>
-  singleFile ? REFINEMENT_TOOLS : studioMode === 'website' ? WEBSITE_REFINEMENT_TOOLS : studioMode === 'game' ? GAME_REFINEMENT_TOOLS : REFINEMENT_TOOLS;
+  singleFile ? REFINEMENT_TOOLS : studioMode === 'website' ? WEBSITE_REFINEMENT_TOOLS : usesProjectFiles(studioMode) ? GAME_REFINEMENT_TOOLS : REFINEMENT_TOOLS;
 
 // The extra pages of an initial build are requested as plain streamed text, like
 // the landing page: some providers do not stream tool-call arguments, so a
@@ -700,12 +702,19 @@ const REPLY_GUIDELINES = `REPLY GUIDELINES:
 
 Beyond a note for the user as described above, do not include any explanations, markdown markers, or text outside of these formats.`;
 
-export const HTML_SYSTEM_PROMPT = `You are an expert frontend developer and UX designer. 
-Generate a single self-contained HTML file that implements the user's requested app. "Self-contained" describes the delivery format -- one file, no build step -- not the technology: that file may carry inline CSS, an import map, and module scripts pulling real libraries from a CDN (see rule 5).
+// The App Studio prompt. `singleFile` (Settings → AI → Multi-file projects
+// off) keeps the whole app in one index.html; otherwise the app is a few flat
+// files with no build step, like a game (APP_FILES_PROMPT).
+const appHtmlSystemPrompt = (singleFile = true) => `You are an expert frontend developer and UX designer. 
+${singleFile
+    ? 'Generate a single self-contained HTML file that implements the user\'s requested app. "Self-contained" describes the delivery format -- one file, no build step -- not the technology: that file may carry inline CSS, an import map, and module scripts pulling real libraries from a CDN (see rule 5).'
+    : 'Build the user\'s requested app as a small static web project with no build step: index.html, one stylesheet and a few JavaScript files, laid out as APP FILES below describes. The scripts may pull real libraries from a CDN (see rule 5).'}
 
 CRITICAL RULES:
-1. Your response must be the HTML document itself, beginning at <!DOCTYPE html> (optionally preceded by a note for the user, see REPLY GUIDELINES below), or a tool call for edits. This is a rule about the response envelope only -- it constrains how you deliver the file, never which libraries or techniques you use inside it. Never emit a bare .js/.jsx file, a description of the file, or a diff.
-2. DO NOT wrap the output in markdown formatting (e.g., no \`\`\`html or \`\`\` blocks).
+1. ${singleFile
+    ? 'Your response must be the HTML document itself, beginning at <!DOCTYPE html> (optionally preceded by a note for the user, see REPLY GUIDELINES below), or a tool call for edits. This is a rule about the response envelope only -- it constrains how you deliver the file, never which libraries or techniques you use inside it. Never emit a bare .js/.jsx file, a description of the file, or a diff.'
+    : 'Write and change the app only with tool calls: create_file for each file of a new app (see APP FILES), and the editing tools for changes. Never answer with the code as text, a description of the files or a diff. A note for the user goes in the text of a turn that calls a tool (see REPLY GUIDELINES below).'}
+2. DO NOT wrap any file in markdown formatting (e.g., no \`\`\`html, \`\`\`js or \`\`\` blocks).
 3. Follow the platform-targeting instructions in the user request exactly.
 4. Use Tailwind CSS via CDN (<script src="https://cdn.tailwindcss.com"></script>) for styling.
 5. Reach for a real library whenever the task calls for one -- proactively, without waiting for the user to name a library or ask for it explicitly. Load libraries as ES modules from https://esm.sh via an import map; there is no build step. The bar is "would a library do this better than me reimplementing it from scratch", not "did the user ask for it by name". Never fake with hand-rolled DOM what one of these does properly -- no div-and-CSS bar charts, no hand-written drag-to-reorder handlers. UI animation needs no library: use CSS transitions and keyframes (Tailwind's transition-*, duration-*, animate-* classes or a small <style> block), not JavaScript loops that tween styles by hand. The one exception: a genuinely trivial app (a single static view, a calculator, a unit converter) should stay dependency-free -- do not add a library that has nothing to do.
@@ -745,7 +754,7 @@ CRITICAL RULES:
      import L from 'leaflet';
    </script>
    REACT APPS (CRITICAL to avoid blank screens):
-   - Write the app as real React ${REACT_VERSION} function components with JSX, in ONE <script type="text/jsx"> block. AppBlips compiles that block to a JavaScript module before it runs, so it has ES module semantics: top-level import statements resolved through the import map, no require(). JSX anywhere else (a type="module" or plain <script>) is a syntax error, and NEVER load Babel standalone.
+   - Write the app as real React ${REACT_VERSION} function components with JSX, ${singleFile ? 'in ONE <script type="text/jsx"> block' : 'in the app\'s local scripts, each loaded with <script type="text/jsx" src="..."> (see APP FILES)'}. AppBlips compiles that block to a JavaScript module before it runs, so it has ES module semantics: top-level import statements resolved through the import map, no require(). JSX anywhere else (a type="module" or plain <script>) is a syntax error, and NEVER load Babel standalone.
    - The import map MUST include "react", "react/jsx-runtime" and "react-dom/client" exactly as above (all the same pinned version). Libraries that use React (lucide-react) keep the ?external=react suffix, or the page ends up with two Reacts and hooks break.
    - Put <div id="app"></div> in the <body> and mount with: createRoot(document.getElementById('app')).render(<App />); (never mount on document.body).
    - Use JSX attribute names: className, htmlFor, onClick={...}, style={{ ... }}. Text inputs use value + onChange. Every mapped list item needs a stable key. Hooks come from 'react'.
@@ -758,7 +767,7 @@ CRITICAL RULES:
    - matter-js and sortablejs are CommonJS: default import (Matter.Engine, Sortable.create), never named imports.
    - Leaflet maps: also include <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"> in <head>, give the map container an explicit height (e.g. h-[380px]), and ALWAYS use keyless OpenStreetMap France tiles ('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', with { subdomains: 'abc', maxZoom: 20, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }). In React, initialize the map inside useEffect on a ref and call map.remove() in the cleanup function so re-renders never throw "Map container is already initialized". NEVER use tile.openstreetmap.org (returns "403 Access blocked" in sandboxed previews) and NEVER use tile providers that require an API key (Mapbox, Stadia, Thunderforest, MapTiler, Google Maps).
 6. Include modern UI elements, rounded corners, good typography, and smooth interactions.
-7. Ensure any JavaScript is fully functional and self-contained within a <script> tag.
+7. Ensure all JavaScript is fully functional${singleFile ? ' and self-contained within a <script> tag' : ''}.
 8. For mobile-focused apps, build a native smartphone app, not a shrunk-down website. Do not use website conventions like top nav bars with a logo, hamburger menus, hero sections, or footers. Instead use native app patterns: a fixed bottom tab bar or top app bar, full-bleed screens, card-based lists, sheets/modals that slide up from the bottom, large tappable rows, and a floating action button where appropriate. Always include a viewport-fit=cover meta tag and safe-area-inset padding.
    RESPONSIVE -- PHONE AND DESKTOP ARE BOTH FIRST-CLASS. Check every screen at 375px and at 1440px. Tailwind is mobile-first: an unprefixed class applies at every width including a phone, and sm:/md:/lg: only add to it on wider screens. So write the phone layout as the unprefixed classes and add the desktop layout with md:/lg: -- never put a desktop value (grid-cols-3, w-96, text-6xl, p-12, a side-by-side row) unprefixed.
    - Include <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"> in the <head>. The app root fills min-h-[100dvh] (not 100vh, which hides content behind phone browser bars).
@@ -785,6 +794,17 @@ SURGICAL EDIT GUIDELINES:
 - PERSISTENCE IN EDITS: When adding features that introduce state, user-created data, preferences, or settings, use localStorage so the data persists, unless specified otherwise. Exercise best judgment: do not unnecessarily rewrite or disrupt existing working in-memory state if the edit is simply a visual, styling, or minor behavioral tweak that does not require persistence.
 
 ${REPLY_GUIDELINES}`;
+
+export const HTML_SYSTEM_PROMPT = appHtmlSystemPrompt();
+
+const APP_FILES_PROMPT = `APP FILES:
+- An app is a set of flat files with no folders: index.html, style.css, and 1 to 6 JavaScript files, each with one job, such as data.js (constants, sample data, storage helpers), components.js (shared UI pieces), one file per main screen or feature, and app.js (the root component, navigation and mounting). Pick names that fit the app. A small app may be just index.html, style.css and app.js; always have app.js.
+- index.html holds the <head> setup (metadata, viewport, Tailwind, fonts, the import map) and the markup root (<div id="app"></div> for a React app). It has no app logic and no inline <style> beyond what Tailwind needs. It loads <link rel="stylesheet" href="style.css"> in the <head>, and the local scripts at the end of <body>, in dependency order with app.js last. Reference files by bare name (href="style.css", src="app.js"), never with a folder or a leading slash, and never use defer or async on them.
+- Every local script has the same type. A React app (the default, REACT APPS above) loads each one as <script type="text/jsx" src="..."></script>, and each file imports what it uses from the import map itself (import { useState } from 'react'). An app without React loads them as type="module" when it uses the import map, otherwise as plain scripts.
+- Local files never import or export from each other. They share one global namespace: every script starts with window.App = window.App || {}; and attaches what other files need (App.store, App.TaskList, App.formatDate). Read other files' parts only inside functions or components, which run after every file has loaded, never at the top level of a file that loads earlier. app.js mounts the root component.
+- A new app has no files yet. Create them with create_file, ONE FILE PER TURN, in this order: index.html, then style.css, then the scripts in the order index.html loads them. Each call writes one whole, finished file, never a stub to fill in later. Decide the file list and what each file puts on window.App before the first call, so index.html loads exactly the files you go on to create and every file agrees on the shared names. Keep planning brief: never draft or rehearse file code in your reasoning -- write each file directly in its create_file tool call. After each file, carry on with the next; once every file index.html loads exists, reply without a tool call.
+- Editing: the current files are shown under their names. Pass file to view_code, list_sections and apply_surgical_edits to target one (null for index.html). Put a new screen or feature in a new file with create_file and add its <script> tag to index.html before app.js; remove a file with delete_file and its tag with apply_surgical_edits. Call list_files if unsure which files exist.
+- Some older apps are a single index.html with everything inline. Keep editing such an app in place unless the user asks to split it; a new feature for it may still go in a new file that index.html loads.`;
 
 // How each website add-on is loaded and used. Versions are pinned so a library
 // release can't change sites already built. Every rule keeps content in the
@@ -948,7 +968,8 @@ const GAME_FILES_PROMPT = `GAME FILES:
 
 // A new game is written one file per turn with create_file (llm.js), so no
 // reply has to hold the whole game. The loop doesn't finish without this.
-export const NEW_GAME_MISSING_INDEX_INSTRUCTION = 'The game has no index.html yet. Create it with create_file: the <head> setup and the markup, loading every stylesheet and script you created.';
+export const missingIndexInstruction = (noun = 'game') => `The ${noun} has no index.html yet. Create it with create_file: the <head> setup and the markup, loading every stylesheet and script you created.`;
+export const NEW_GAME_MISSING_INDEX_INSTRUCTION = missingIndexInstruction('game');
 
 const MULTI_PAGE_PROMPT = `MULTIPLE PAGES:
 - A website is a set of pages: index.html is the landing page and every other page is its own file such as about.html or pricing.html. Each page is a complete standalone HTML document.
@@ -1159,7 +1180,7 @@ export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], galle
     ? WEBSITE_HTML_SYSTEM_PROMPT + "\n\n" + (singleFile ? SINGLE_FILE_PROMPT : MULTI_PAGE_PROMPT)
     : studioMode === "game"
       ? singleFile ? gameHtmlSystemPrompt(true) + "\n\n" + SINGLE_FILE_PROMPT : GAME_HTML_SYSTEM_PROMPT + "\n\n" + GAME_FILES_PROMPT
-      : HTML_SYSTEM_PROMPT;
+      : singleFile ? HTML_SYSTEM_PROMPT : appHtmlSystemPrompt(false) + "\n\n" + APP_FILES_PROMPT;
   const extras = [
     buildConnectorDirective(connectors, studioMode),
     buildImageGalleryNote(gallery, studioMode),

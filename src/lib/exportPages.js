@@ -20,3 +20,14 @@ export async function loadExportPageTransform() {
   // key, and the page would break without it.
   return (html) => injectPuterScript(injectSheetsHelper(injectPollinationsHelper(injectLoopProtection(compileJsxScripts(html)), pollinations), sheets));
 }
+
+// Resolves to files => files: a multi-file app's JSX scripts compiled
+// (jsxCompile.js compileJsxFiles), then every page through the transform above.
+export async function loadExportFilesTransform() {
+  const [transformPage, { compileJsxFiles }, { mapPages }] = await Promise.all([
+    loadExportPageTransform(),
+    import('./jsxCompile'),
+    import('./pages'),
+  ]);
+  return (files) => mapPages(compileJsxFiles(files), transformPage);
+}

@@ -47,10 +47,10 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ## Hauptfunktionen
 
 ### Erstellung & Bearbeitung
-- **Studios und Projektformate** — Smart Studio wählt anhand deiner Eingabe App, Website oder Game. Standardmäßig erstellt App Studio React- und Vite-Projekte, Website Studio kann jede Seite als eigene HTML-Datei anlegen, und Game Studio verwendet separate HTML-, CSS- und JavaScript-Dateien. Für eine einzelne HTML-Datei schaltest du vor dem ersten Build **Multi-file projects** unter **Settings → AI** aus. [Studio-Anleitung](docs/features/building-apps.mdx)
+- **Studios und Projektformate** — Smart Studio wählt anhand deiner Eingabe App, Website oder Game. Standardmäßig verwenden App Studio und Game Studio separate HTML-, CSS- und JavaScript-Dateien, und Website Studio kann jede Seite als eigene HTML-Datei anlegen. Für eine einzelne HTML-Datei schaltest du vor dem ersten Build **Multi-file projects** unter **Settings → AI** aus. [Studio-Anleitung](docs/features/building-apps.mdx)
 - **Sofortige Live-Vorschau** — Verfolge das Rendering deines Projekts in einer isolierten Sandbox-Ansicht mit Umschalter für Desktop/Mobilgeräte und Zoom-Steuerung.
 - **Visuelles Bearbeiten per Klick** — Wähle Elemente direkt im Website Studio aus, um Texte zu bearbeiten, Bilder auszutauschen, Links zu aktualisieren oder über das Kontextmenü gezielte KI-Anpassungen auszulösen.
-- **Integrierter Code-Editor** — Unter **Files** kannst du den Quellcode von React- und Vite-Projekten ansehen und bearbeiten. Für HTML-Seiten und Spieldateien öffnest du **Code**. Manuelle Änderungen werden als neue Versionen gespeichert.
+- **Integrierter Code-Editor** — Unter **Files** kannst du den Quellcode von React- und Vite-Projekten ansehen und bearbeiten. Für HTML-Seiten sowie App- und Spieldateien öffnest du **Code**. Manuelle Änderungen werden als neue Versionen gespeichert.
 - **Projekt-Bildergalerie („My Images“)** — Für HTML-Projekte kannst du eigene Bilder hochladen oder kostenlose Fotos von Pixabay verwenden und sie in deinen Prompts erwähnen.
 - **Lokale Spracheingabe** — Diktiere Prompts mithilfe eines integrierten Whisper-Modells, das vollständig lokal auf deinem Gerät läuft – es verlassen keinerlei Audiodaten deinen Rechner.
 - **Automatische Versionierung** — Jede KI-Generierung und manuelle Bearbeitung wird als Snapshot gespeichert, den du jederzeit rückgängig machen oder wiederherstellen kannst.
@@ -65,7 +65,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 - **Läuft mit deinem Pollen, private Cloud-Sandbox** — Melde dich bei Pollinations an, und der Agent (Antworten, Websuche und Computer) läuft mit deinem eigenen Pollen. Kein API-Schlüssel nötig. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 10 Minuten Inaktivität. [Mehr erfahren](https://docs.appblips.com/features/agent).
 
 ### Import, Export & Veröffentlichung
-- **Flexibler Export** — Einzeldatei-Projekte lädst du als HTML herunter, mehrseitige Websites und Spiele mit mehreren Dateien als ZIP und React- und Vite-Projekte als Quellcode-ZIP. [Export-Anleitung](docs/features/exporting.mdx)
+- **Flexibler Export** — Einzeldatei-Projekte lädst du als HTML herunter, mehrseitige Websites sowie Apps und Spiele mit mehreren Dateien als ZIP und React- und Vite-Projekte als Quellcode-ZIP. [Export-Anleitung](docs/features/exporting.mdx)
 - **Projekt-Import** — Importiere eine vorhandene Einzeldatei-HTML-Seite, ein `.zip`-Archiv einer HTML/CSS/JS-Website oder ein React-+-Vite-Projekt.
 - **Web-Veröffentlichung mit einem Klick** — Veröffentliche HTML-Apps, Websites und Spiele direkt aus AppBlips auf einer kostenlosen `*.surge.sh`-Adresse oder deiner eigenen Domain. Für React- und Vite-Projekte exportierst du den Quellcode und erstellst mit `npm install` und `npm run build` die Dateien für deinen Webhost.
 - **Projektsicherungen** — Unter **Settings → Data** sichert **Export all projects** deine HTML-Projekte samt Versionsverlauf. **Download all projects as a .zip** speichert die aktuellen Dateien einschließlich des Quellcodes von React- und Vite-Projekten. [Dateneinstellungen](docs/reference/settings.mdx#data)

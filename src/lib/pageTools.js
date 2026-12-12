@@ -155,7 +155,7 @@ export const checkSyntaxFiles = (files) => {
   for (const name of fileNames(files)) {
     const result = isPageFile(name)
       ? checkSyntax(files[name])
-      : name.endsWith('.js') ? checkScriptSyntax(files[name], { module: scriptKind(files, name) === 'module' }) : { errors: [] };
+      : name.endsWith('.js') ? checkScriptSyntax(files[name], { module: scriptKind(files, name) === 'module', jsx: scriptKind(files, name) === 'jsx' }) : { errors: [] };
     for (const err of result.errors) {
       errors.push(name === LANDING_PAGE ? err : { ...err, message: `[${name}] ${err.message}` });
     }
@@ -175,12 +175,12 @@ export function checkStudioBuildFiles(files, studioMode, requiredPages = []) {
 
 export const buildBrokenLinkInstruction = (broken, studioMode = 'website', singleFile = false) => {
   if (singleFile) return `Replace these missing page links with #section anchors in index.html: ${broken.map(({ target }) => target).join(', ')}. Add any missing sections with apply_surgical_edits.`;
-  const create = studioMode === 'website' ? 'create_page' : studioMode === 'game' ? 'create_file' : null;
+  const create = studioMode === 'website' ? 'create_page' : studioMode === 'game' || studioMode === 'app' ? 'create_file' : null;
   return `Some pages link to pages that do not exist: ${broken.map((b) => `${b.page} -> ${b.target}`).join(', ')}. ${create ? `Create the missing pages with ${create}, or ` : ''}correct any mistaken links with apply_surgical_edits (pass the file parameter).`;
 };
 
 export const buildMissingAssetsInstruction = (missing, studioMode = 'game', singleFile = false) => {
-  const instructions = studioMode === 'game' && !singleFile
+  const instructions = (studioMode === 'game' || studioMode === 'app') && !singleFile
     ? 'Create the necessary files with create_file (use flat names), or correct the references with apply_surgical_edits.'
     : 'Inline the required script or stylesheet, or correct the reference with apply_surgical_edits.';
   return `Some pages load files that do not exist: ${missing.map((m) => `${m.page} -> ${m.target}`).join(', ')}. ${instructions}`;

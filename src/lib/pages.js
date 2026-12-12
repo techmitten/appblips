@@ -5,6 +5,10 @@
 // pages load (assembleDocument joins them back together for the preview).
 
 export const LANDING_PAGE = 'index.html';
+
+// Studios whose multi-file projects are index.html plus the stylesheet and
+// scripts it loads (a website's extra files are pages instead).
+export const usesProjectFiles = (studioMode) => studioMode === 'game' || studioMode === 'app';
 export const MAX_PAGES = 12;
 // Pages plus the stylesheets and scripts they load.
 export const MAX_FILES = 24;
@@ -294,12 +298,14 @@ export function findMissingAssets(files) {
   return missing;
 }
 
-// How a local script's tag reads in index.html: 'module' or 'script'.
+// How a local script's tag reads in index.html: 'module', 'jsx' (a React
+// app's type="text/jsx", compiled to a module) or 'script'.
 export function scriptKind(files, name) {
   for (const page of pageNames(files)) {
     for (const t of localAssetTags(files[page])) {
       if (t.kind === 'script' && t.path === name) {
-        return (attrValue(t.attrs, 'type') || '').trim().toLowerCase() === 'module' ? 'module' : 'script';
+        const type = (attrValue(t.attrs, 'type') || '').trim().toLowerCase();
+        return type === 'module' ? 'module' : type === 'text/jsx' ? 'jsx' : 'script';
       }
     }
   }

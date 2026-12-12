@@ -23,7 +23,7 @@ import {
   MAX_RESEARCH_SEARCHES, formatWebResearch, isWebFetchCall, isWebToolCall, researchPage, startWebSearch,
 } from './webSearch';
 import {
-  LANDING_PAGE, MAX_PAGES, findBrokenLinks, formatFilesForPrompt, getLanding, makeFiles, sniffStreamedPage, validatePageName,
+  LANDING_PAGE, MAX_PAGES, findBrokenLinks, formatFilesForPrompt, getLanding, makeFiles, sniffStreamedPage, usesProjectFiles, validatePageName,
 } from './pages';
 import { parseClarifyingQuestionsArgs } from './clarifyingQuestions';
 import { parseSkillCommand, stripSkillCommand } from './skills';
@@ -71,7 +71,7 @@ import {
   buildInitialGenerationPrompt,
   buildWebsiteInitialGenerationPrompt,
   buildGameInitialGenerationPrompt,
-  NEW_GAME_MISSING_INDEX_INSTRUCTION,
+  missingIndexInstruction,
   buildSyntaxRepairInstruction,
   PUBLIC_WRITING_REPLY_NOTE,
 } from './prompts';
@@ -1190,7 +1190,7 @@ function assertStudioBuild({ syntaxErrors, brokenLinks, missingAssets, missingPa
 
 function buildFileRepairInstructions({ brokenLinks, missingAssets, missingPages }, studioMode, singleFile) {
   return [
-    !singleFile && missingPages.includes(LANDING_PAGE) && studioMode === 'game' && NEW_GAME_MISSING_INDEX_INSTRUCTION,
+    !singleFile && missingPages.includes(LANDING_PAGE) && usesProjectFiles(studioMode) && missingIndexInstruction(studioNoun(studioMode)),
     !singleFile && studioMode === 'website' && missingPages.length > 0 && `Use create_page to finish the required pages: ${missingPages.join(', ')}. Keep these pages even if you change their links.`,
     brokenLinks.length && buildBrokenLinkInstruction(brokenLinks, studioMode, singleFile),
     missingAssets.length && buildMissingAssetsInstruction(missingAssets, studioMode, singleFile),
@@ -1504,11 +1504,11 @@ const generateAppCodeCore = async (
       }
     ];
 
-    // A new game is written through the edit loop below, one file per turn
-    // (create_file), rather than all in one reply: asked for a whole game at
-    // once, a model that thinks tends to draft all of it in its thinking first
-    // and then runs out of room writing it again.
-    if (isGame && !singleFile) newGameMessages = newBuildMessages;
+    // A new multi-file game or app is written through the edit loop below,
+    // one file per turn (create_file), rather than all in one reply: asked
+    // for a whole project at once, a model that thinks tends to draft all of
+    // it in its thinking first and then runs out of room writing it again.
+    if (usesProjectFiles(studioMode) && !singleFile) newGameMessages = newBuildMessages;
   }
 
   if (!currentCode && !newGameMessages) {

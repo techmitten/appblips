@@ -59,7 +59,7 @@ import {
 } from './lib/previewStorage';
 import { sanitizeHtmlResponse, extractLeadingReply } from './lib/edits';
 import { extractStreamedEditCode } from './lib/helpers';
-import { LANDING_PAGE, assembleDocumentWithMap, checkFilesLimits, collectLinkTargets, fileNames, getLanding, mapPages, pageLabel, pageNames, pageTitle, sourceLineOf, versionFiles } from './lib/pages';
+import { LANDING_PAGE, assembleDocumentWithMap, checkFilesLimits, collectLinkTargets, fileNames, getLanding, pageLabel, pageNames, pageTitle, sourceLineOf, usesProjectFiles, versionFiles } from './lib/pages';
 import { MAX_TEXT_FILE_BYTES, formatBytes, utf8Length } from './lib/codebase/paths';
 import { AUTO_FIX_PROMPT, AUTO_FIX_REPLY, AUTO_FIX_FAILURE, StudioBuildValidationError, automaticRepairStatus, isAutomaticRepair } from './lib/buildMessages';
 import {
@@ -85,7 +85,7 @@ import { injectPollinationsHelper } from './lib/pollinationsHelper';
 import { injectSheetsHelper } from './lib/sheetsHelper';
 import { injectPuterScript } from './lib/puterHelper';
 import { collectSiteImages, inlineImages, pointAtCopies } from './lib/siteImages';
-import { loadExportPageTransform } from './lib/exportPages';
+import { loadExportFilesTransform } from './lib/exportPages';
 import { getPollinationsHelperOptions, getSheetsScriptUrl, onConnectorsChange, enableMyImages } from './lib/connectors';
 import {
   SEO_APPLY_PROMPT, buildSeoNote, hashSeoForm, crawlExtraFiles, isSeoEnabled, normalizeSeoForm, seoExtraFiles, seoPending,
@@ -422,11 +422,11 @@ export default function App({ coldStart = false }) {
   const [activePage, setActivePage] = useState(LANDING_PAGE);
   const generatedCode = getLanding(files);
   const pageCode = files[activePage] ?? generatedCode;
-  // A game's page with its stylesheet and scripts written in (pages.js
-  // assembleDocumentWithMap): the sandboxed preview has no server to load
-  // them from. `segments` traces preview lines back to their files.
+  // A game's or app's page with its stylesheet and scripts written in
+  // (pages.js assembleDocumentWithMap): the sandboxed preview has no server to
+  // load them from. `segments` traces preview lines back to their files.
   const assembledPage = useMemo(
-    () => (studioMode === 'game' ? assembleDocumentWithMap(files, activePage) : null),
+    () => (usesProjectFiles(studioMode) ? assembleDocumentWithMap(files, activePage) : null),
     [studioMode, files, activePage],
   );
   const previewPageCode = assembledPage?.html || pageCode;
@@ -1920,11 +1920,12 @@ export default function App({ coldStart = false }) {
   // Code view tabs: one per page. While building, the tab follows the page the
   // model is writing (unless the user picked one), and a page that is still
   // being created gets a tab before it exists in `files`.
-  // A game's tabs are its files (index.html, style.css, scripts); picking one
-  // only changes the code view, since the preview always runs index.html.
-  const isGameStudio = studioMode === 'game';
-  const multiFileStudio = !singleFileProject && (studioMode === 'website' || isGameStudio);
-  const tabNames = isGameStudio ? fileNames : pageNames;
+  // A game's or app's tabs are its files (index.html, style.css, scripts);
+  // picking one only changes the code view, since the preview always runs
+  // index.html.
+  const fileTabsStudio = usesProjectFiles(studioMode);
+  const multiFileStudio = !singleFileProject && (studioMode === 'website' || fileTabsStudio);
+  const tabNames = fileTabsStudio ? fileNames : pageNames;
   const writingPage = isGenerating && multiFileStudio ? (liveCodePage?.page ?? null) : null;
   const codeTabs = (() => {
     if (!isGenerating || !multiFileStudio) return tabNames(files);
@@ -1934,7 +1935,7 @@ export default function App({ coldStart = false }) {
     if (writingPage === LANDING_PAGE || Object.keys(all).length > 0) all[LANDING_PAGE] ??= '';
     return tabNames(all);
   })();
-  const gameCodeFile = isGameStudio && gameCodeTab?.projectId === currentProjectId && gameCodeTab.file in files ? gameCodeTab.file : null;
+  const gameCodeFile = fileTabsStudio && gameCodeTab?.projectId === currentProjectId && gameCodeTab.file in files ? gameCodeTab.file : null;
   const codeViewPage = isGenerating
     ? (codeTabOverride && codeTabs.includes(codeTabOverride) ? codeTabOverride : (autoFollowCode && writingPage) || gameCodeFile || activePage)
     : gameCodeFile || activePage;
@@ -1948,7 +1949,7 @@ export default function App({ coldStart = false }) {
       ? ((codeViewPage === writingPage && (codeViewPage === LANDING_PAGE ? streamingGeneratedCode : streamingPageCode))
         || builtPages[codeViewPage] || files[codeViewPage]
         || (codeViewPage === LANDING_PAGE ? streamingGeneratedCode : '') || '')
-      : isGameStudio ? (files[codeViewPage] ?? '') : activeCode;
+      : fileTabsStudio ? (files[codeViewPage] ?? '') : activeCode;
   const codebaseFileList = useMemo(
     () => (isCodebase ? [...Object.keys(files), ...Object.keys(currentAssets || {})].sort() : null),
     [isCodebase, files, currentAssets],
@@ -1976,7 +1977,7 @@ export default function App({ coldStart = false }) {
     // Mid-build this only changes what the code view shows; otherwise it is
     // the same page switch as the preview's tabs.
     if (isGenerating) setCodeTabOverride(page);
-    else if (isGameStudio) setGameCodeTab({ projectId: currentProjectId, file: page });
+    else if (fileTabsStudio) setGameCodeTab({ projectId: currentProjectId, file: page });
     else pageNav.goToPage(page);
   };
   // The chat view is active only when it has something to show. A bare
@@ -2192,11 +2193,13 @@ export default function App({ coldStart = false }) {
     if (!currentPrompt.trim()) return;
 
     const preferredSingleFile = resumingJob && studioMode === 'auto' ? singleFileProject : !multiFileProjects;
-    const preferredAppMode = preferredSingleFile ? 'app' : 'codebase';
     let activeStudioMode = studioMode;
     let activeSingleFile = singleFileProject;
+    // A new project is always an HTML project: App, Website and Game build
+    // plain files with no build step. React + Vite (studio 'codebase') is only
+    // for projects the user imports.
     if (!resumingJob && !isAutoFix && !currentProjectId && !versions.length) {
-      if (studioMode === 'app' || studioMode === 'codebase') activeStudioMode = preferredAppMode;
+      if (studioMode === 'codebase') activeStudioMode = 'app';
       activeSingleFile = preferredSingleFile;
       setSingleFileProject(activeSingleFile);
       if (activeStudioMode !== studioMode) {
@@ -2372,7 +2375,7 @@ export default function App({ coldStart = false }) {
             : null,
         ]);
         if (picked) {
-          activeStudioMode = picked.studio === 'app' ? preferredAppMode : picked.studio;
+          activeStudioMode = picked.studio;
           studioNote = picked.note;
           setStudioMode(activeStudioMode);
           studioModeRef.current = activeStudioMode;
@@ -2542,29 +2545,21 @@ export default function App({ coldStart = false }) {
           }
         }
       };
-      const starter = activeStudioMode === 'codebase' && !generatedCode
-        ? (await import('./lib/codebase/starter')).createCodebaseStarter(activeProjectName)
-        : null;
-      const projectMeta = starter?.meta || codebaseMeta;
-      const generationFiles = starter?.files || files;
       const generationResult = activeStudioMode === 'codebase'
         ? await (await import('./lib/codebase/llm')).generateCodebaseEdit({
             prompt: currentPrompt,
             projectId: currentProjectId,
-            files: generationFiles,
+            files,
             assets: currentAssets || {},
-            meta: projectMeta,
+            meta: codebaseMeta,
             chatHistory,
             onChunk: handleChunk,
             signal,
             attachment: attachmentForRequest,
             isAsk: chatMode === 'ask',
             isAutoFix,
-            firstBuild: Boolean(starter),
-            askClarifyingQuestions: shouldAskClarifyingQuestions,
-            studioNote,
             buildCheck: (checkFiles, checkAssets, options) => runCodebaseBuildCheck(checkFiles, checkAssets, {
-              ...options, meta: projectMeta, baseline: generationFiles,
+              ...options, meta: codebaseMeta, baseline: files,
               verifyRuntime: isAutoFix && codebaseMeta?.environmentResolution === 'ai',
             }),
             maxReadOnlyTurns: isAutoFix && codebaseMeta?.environmentResolution === 'ai' ? 3 : 0,
@@ -2583,7 +2578,6 @@ export default function App({ coldStart = false }) {
       const newFiles = isBuildVersion ? (generationResult.files ?? { ...files, [LANDING_PAGE]: generationResult.code }) : files;
       if (isBuildVersion) {
         clearPreviewSync(true);
-        if (starter) applyCodebaseMeta(starter.meta);
         setFiles(newFiles);
         if (!(activePage in newFiles)) setActivePage(LANDING_PAGE);
       }
@@ -2634,18 +2628,14 @@ export default function App({ coldStart = false }) {
 
       // Auto-save
       usageSavedWithVersion = true;
-      const saved = saveProject({
+      saveProject({
         versionsToSave: finalVersions,
         indexToSave: updatedVersions.length,
         nameToSave: activeProjectName,
         studioModeToSave: activeStudioMode,
         singleFileToSave: activeSingleFile,
-        ...(starter && isBuildVersion ? { codebaseToSave: starter.meta } : {}),
         ...(seoToSave ? { seoToSave } : {})
       });
-      // A new codebase needs its project ID before the next turn can save files.
-      if (starter) await saved;
-      if (signal.aborted || runId !== generationRunRef.current) return;
 
       // Generation completed successfully — no interrupted job to resume.
       clearPendingJob();
@@ -2811,7 +2801,7 @@ export default function App({ coldStart = false }) {
   };
 
   // Pages as they leave the app in an export (lib/exportPages.js).
-  const buildExportFiles = async () => mapPages(files, await loadExportPageTransform());
+  const buildExportFiles = async () => (await loadExportFilesTransform())(files);
 
   // sitemap.xml and robots.txt from the SEO connector (lib/seo.js), made from
   // the page list here rather than written by the AI. [] when it is off.
@@ -2828,8 +2818,8 @@ export default function App({ coldStart = false }) {
     if (!generatedCode) return;
     const { buildNewTabShell } = await import('./lib/newTabShell');
     const shellHtml = buildNewTabShell({
-      // A game's stylesheet and scripts are written into its page, as in the preview.
-      files: studioMode === 'game' ? { [LANDING_PAGE]: assembleDocumentWithMap(files).html } : files,
+      // A game's or app's stylesheet and scripts are written into its page, as in the preview.
+      files: usesProjectFiles(studioMode) ? { [LANDING_PAGE]: assembleDocumentWithMap(files).html } : files,
       title: projectName || 'Preview',
       initialStorage: { ...previewStorageRef.current },
       pollinations: getPollinationsHelperOptions(),
@@ -2878,8 +2868,10 @@ export default function App({ coldStart = false }) {
   };
 
   // A React app's JSX as a Vite project (package.json, src/main.jsx) the user
-  // can keep developing with npm. Offered only when the landing page has JSX.
-  const canExportReactProject = studioMode === 'app' && typeof generatedCode === 'string' && /<script\b[^>]*\btype\s*=\s*["']?text\/jsx["']?/i.test(generatedCode);
+  // can keep developing with npm. Offered only when the landing page holds the
+  // JSX in one inline block (a single-file app); a multi-file app's scripts
+  // already download as separate files with Export.
+  const canExportReactProject = studioMode === 'app' && typeof generatedCode === 'string' && /<script\b(?![^>]*\ssrc\s*=)[^>]*\btype\s*=\s*["']?text\/jsx["']?/i.test(generatedCode);
   const handleExportReactProject = async () => {
     const [{ buildViteProject }, { createZip }] = await Promise.all([
       import('./lib/reactProject'),

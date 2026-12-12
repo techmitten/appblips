@@ -100,7 +100,7 @@ try {
 
   // Full generation (non-streamed): the build comes back whole, with no
   // syntax errors and no repair round.
-  const generate = () => generateAppCode('Build it', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, 'app', null, '', false);
+  const generate = () => generateAppCode('Build it', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true);
   responses = [
     { message: { content: head }, finish: 'length' },
     { message: { content: tail }, finish: 'stop' },

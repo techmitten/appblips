@@ -1,5 +1,6 @@
 import { transform } from 'sucrase';
 import { JSX_TYPE, extractInlineScripts } from './syntaxCheck.js';
+import { fileNames, localAssetPath, pageNames, scriptKind } from './pages.js';
 
 // One pinned React for every generated app. react-dom and React libraries load
 // with ?external=react so they import the bare 'react' specifier through the
@@ -70,4 +71,37 @@ export const compileJsxScripts = (html) => {
     out = out.slice(0, block.tagStart) + openTag + code + out.slice(block.endIdx);
   }
   return ensureJsxRuntimeImport(out);
+};
+
+const SCRIPT_OPEN_RE = /<script\b[^>]*>/gi;
+const SRC_ATTR_RE = /\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+// The same for a multi-file app's scripts, which index.html loads with
+// <script type="text/jsx" src="...">: in an export or a published site each
+// file is served beside its page, so the browser needs it compiled and its
+// tag retyped to a module. The preview needs none of this: it writes the
+// files into the page first (pages.js assembleDocument). Projects without such
+// scripts come back unchanged.
+export const compileJsxFiles = (files) => {
+  const jsxFiles = new Set(fileNames(files).filter((name) => name.endsWith('.js') && scriptKind(files, name) === 'jsx'));
+  if (!jsxFiles.size) return files;
+  const out = { ...files };
+  for (const name of jsxFiles) {
+    try {
+      out[name] = transform(files[name], { transforms: ['jsx'], jsxRuntime: 'automatic', production: true }).code;
+    } catch (err) {
+      out[name] = `throw new SyntaxError(${JSON.stringify(`${name}: ${String(err.message)}`)});\n`;
+    }
+  }
+  for (const page of pageNames(files)) {
+    let changed = false;
+    const html = files[page].replace(SCRIPT_OPEN_RE, (tag) => {
+      const src = SRC_ATTR_RE.exec(tag);
+      if (!src || !jsxFiles.has(localAssetPath(src[1] ?? src[2] ?? src[3]))) return tag;
+      changed = true;
+      return tag.replace(TYPE_ATTR_RE, '$1"module"');
+    });
+    if (changed) out[page] = ensureJsxRuntimeImport(html);
+  }
+  return out;
 };

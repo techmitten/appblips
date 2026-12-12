@@ -12,7 +12,7 @@ Short answers to the questions people ask most.
   <Accordion title="What can AppBlips build?">
     Apps, websites and 2D or 3D browser games, from a description in Natural Language: tools, calculators, quizzes, dashboards, portfolio sites, business sites, arcade games and more.
 
-    New apps are React + Vite projects by default. New games use separate CSS and JavaScript files, and websites can have several pages. Turn off **Multi-file projects** in **Settings → AI** before your first build to create a project as one HTML file. See [Pick a studio](/features/building-apps#pick-a-studio).
+    New apps and games use separate HTML, CSS and JavaScript files by default, and websites can have several pages. Turn off **Multi-file projects** in **Settings → AI** before your first build to create a project as one HTML file. See [Pick a studio](/features/building-apps#pick-a-studio).
 
     AppBlips doesn't build native phone apps or apps that need their own server. To save what visitors send, such as RSVPs or votes, try the [Google Sheets Backend](/features/connectors#google-sheets-backend) extension.
   </Accordion>
@@ -80,13 +80,13 @@ Short answers to the questions people ask most.
 
 <AccordionGroup>
   <Accordion title="Can I export what I build?">
-    Yes. Click **Export** or the download button in the preview toolbar. Multi-file apps download as a React + Vite source ZIP. Single-file apps download as HTML, and multi-page websites and multi-file games download as ZIPs. See [Export your project](/features/exporting).
+    Yes. Click **Export** or the download button in the preview toolbar. Single-file projects download as HTML. Multi-file apps and games, and multi-page websites, download as ZIPs. Imported React + Vite projects download as a source ZIP. See [Export your project](/features/exporting).
 
     React + Vite source requires Node.js to build or run locally. Standalone HTML exports open in a browser, and pages that load libraries from the internet need a connection.
   </Accordion>
 
   <Accordion title="Can I publish a React + Vite app from AppBlips?">
-    Use **Export** to download the source, then [build it for a web host](/features/exporting#run-or-build-a-react-project). To use **Publish** inside AppBlips, build a single-file app, a website in Website studio, or a game.
+    Use **Export** to download the source, then [build it for a web host](/features/exporting#run-or-build-a-react-project). Apps, websites and games you build in AppBlips can use **Publish**.
   </Accordion>
 
   <Accordion title="How do I undo a change?">

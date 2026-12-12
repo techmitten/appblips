@@ -146,7 +146,7 @@ try {
 
   let result = await generateAppCode(
     'Build a habit tracker', null, [], null, 'both', null, false, true, null, false,
-    { build: 'none' }, 'app', null, '', false, false, '', false, null
+    { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true
   );
   assert.equal(result.editMode, 'clarify');
   assert.equal(result.code, '');
@@ -161,7 +161,7 @@ try {
   clarifyResponse = { content: 'PROCEED' };
   result = await generateAppCode(
     'Build a dark-mode Pomodoro timer with 25/5 intervals and a sound chime', null, [], null, 'both', null, false, true, null, false,
-    { build: 'none' }, 'app', null, '', false, false, '', false, null
+    { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true
   );
   assert.notEqual(result.editMode, 'clarify');
   assert.match(result.code, /<h1>Ready<\/h1>/);

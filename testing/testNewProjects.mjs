@@ -1,14 +1,16 @@
-// Run against Vite: CODEBASE_TEST_URL=http://127.0.0.1:5189 node testing/testNewCodebase.mjs
+// Run against Vite: CODEBASE_TEST_URL=http://127.0.0.1:5189 node testing/testNewProjects.mjs
+// New App, Website and Game projects with Settings → AI → Multi-file projects
+// on (the default) and off. A new App is plain files with no build step,
+// written one file per turn; it is never a React + Vite codebase.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
 
 const browser = await chromium.launch();
-const directory = await mkdtemp(join(tmpdir(), 'appblips-new-codebase-'));
+const directory = await mkdtemp(join(tmpdir(), 'appblips-new-projects-'));
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const invalidPreviewSizes = [];
@@ -24,9 +26,17 @@ try {
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
   await page.route('**/api/moderation', (route) => route.fulfill({ json: { allowed: true } }));
-  let firstBuilds = 0;
+  let multiFileBuilds = 0;
   let singleFileBuilds = 0;
   let editSeen = false;
+  const appIndex = '<!DOCTYPE html><html><head><title>Pocket Counter</title><link rel="stylesheet" href="style.css"></head><body><div id="app"></div><script type="text/jsx" src="counter.js"></script><script type="text/jsx" src="app.js"></script></body></html>';
+  const appFiles = [
+    ['index.html', appIndex],
+    ['style.css', 'h1 { color: rgb(0, 0, 128) }\n'],
+    ['counter.js', "import { useState } from 'react';\nwindow.App = window.App || {};\nApp.Counter = function Counter() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => setCount(count + 1)}>Count {count}</button>;\n};\n"],
+    ['app.js', "import { createRoot } from 'react-dom/client';\nwindow.App = window.App || {};\nfunction Root() {\n  const { Counter } = App;\n  return <main><h1>Pocket Counter</h1><Counter /></main>;\n}\ncreateRoot(document.getElementById('app')).render(<Root />);\n"],
+  ];
+  const textOf = (content) => (typeof content === 'string' ? content : JSON.stringify(content));
   await page.route('**/api/chat', (route) => {
     const { messages, stream, tools } = route.request().postDataJSON();
     const system = messages[0].content;
@@ -50,30 +60,21 @@ try {
         delta = { content: '<!doctype html><html><head><title>Single-page bakery</title></head><body><h1>Single-page bakery</h1><nav><a href="#menu">Menu</a></nav><section id="menu"><h2>Fresh bread</h2></section></body></html>' };
       }
     }
-    if (system.startsWith('You are working on a React + Vite web project.')
-        && tools && !messages.some(({ role }) => role === 'tool')) {
-      const firstBuild = system.includes('This is the first build');
-      const request = messages.at(-1).content;
-      assert.ok(request.includes('src/App.jsx') && request.includes('src/main.jsx'));
-      const path = 'src/components/Counter.jsx';
-      let changes;
-      if (firstBuild) {
-        firstBuilds++;
-        changes = [
-          { action: 'create', path, content: `import { useState } from 'react';
-export default function Counter() {
-  const [count, setCount] = useState(0);
-  return <button onClick={() => setCount(count + 1)}>Count {count}</button>;
-}
-` },
-          { action: 'edit', path: 'src/App.jsx', edits: [{ search: 'export default function App() {', replace: "import Counter from './components/Counter.jsx';\n\nexport default function App() {" }, { search: '<h1>My App</h1>', replace: '<h1>Pocket Counter</h1><Counter />' }] },
-        ];
-      } else {
-        editSeen = true;
-        assert.ok(request.includes(path));
-        changes = [{ action: 'edit', path, edits: [{ search: 'Count {count}', replace: 'Total {count}' }] }];
+    assert.ok(!system.startsWith('You are working on a React + Vite web project.'), 'a new app is never a React + Vite codebase');
+    if (system.includes('APP FILES:') && tools) {
+      const toolTurns = messages.filter(({ role }) => role === 'tool').length;
+      const request = textOf(messages.filter(({ role }) => role === 'user').at(-1).content);
+      if (request.includes('Change the button label')) {
+        if (!toolTurns) {
+          editSeen = true;
+          assert.ok(request.includes('counter.js') && request.includes('app.js'));
+          delta = { tool_calls: [{ index: 0, id: 'change_label', type: 'function', function: { name: 'apply_surgical_edits', arguments: JSON.stringify({ file: 'counter.js', edits: [{ search: 'Count {count}', replace: 'Total {count}' }] }) } }] };
+        }
+      } else if (toolTurns < appFiles.length) {
+        if (!toolTurns) multiFileBuilds++;
+        const [name, content] = appFiles[toolTurns];
+        delta = { tool_calls: [{ index: 0, id: `create_${toolTurns}`, type: 'function', function: { name: 'create_file', arguments: JSON.stringify({ name, content }) } }] };
       }
-      delta = { tool_calls: [{ index: 0, id: 'change_files', type: 'function', function: { name: 'apply_file_changes', arguments: JSON.stringify({ changes }) } }] };
     }
     return stream
       ? route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify({ choices: [{ delta }] })}\n\ndata: [DONE]\n\n` })
@@ -99,7 +100,8 @@ export default function Counter() {
 
   const preview = page.frameLocator('iframe[data-aicodezero-browser]');
   await preview.getByRole('heading', { name: 'Pocket Counter' }).waitFor({ timeout: 60000 });
-  assert.equal(firstBuilds, 1);
+  assert.equal(multiFileBuilds, 1);
+  await expect(preview.getByRole('heading', { name: 'Pocket Counter' })).toHaveCSS('color', 'rgb(0, 0, 128)');
   await preview.getByRole('button', { name: 'Count 0' }).click();
   await preview.getByRole('button', { name: 'Count 1' }).waitFor();
   await page.waitForFunction(() => localStorage.getItem('orion-current-project-id'));
@@ -116,24 +118,28 @@ export default function Counter() {
   await page.getByRole('button', { name: 'Update App', exact: true }).click();
   await preview.getByRole('button', { name: 'Total 0' }).waitFor({ timeout: 60000 });
   assert.ok(editSeen);
-  await page.getByRole('button', { name: 'Files', exact: true }).click();
-  await page.getByLabel('Search files', { exact: true }).fill('Counter.jsx');
-  await page.getByText('Counter.jsx', { exact: true }).first().waitFor();
-
+  // Export: the scripts are compiled beside the page and loaded as modules.
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export app', exact: true }).click();
   const download = await downloadPromise;
   assert.equal(download.suggestedFilename(), 'pocket-counter.zip');
   const files = unzipSync(new Uint8Array(await readFile(await download.path())));
-  assert.match(strFromU8(files['pocket-counter/src/components/Counter.jsx']), /Total \{count\}/);
-  for (const [path, bytes] of Object.entries(files)) {
-    const target = join(directory, path);
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, bytes);
-  }
-  const cwd = join(directory, 'pocket-counter');
-  execFileSync('npm', ['install', '--no-audit', '--no-fund'], { cwd, timeout: 120000 });
-  execFileSync('npm', ['run', 'build'], { cwd, timeout: 120000 });
+  assert.deepEqual(Object.keys(files).filter((name) => !name.includes('/')).sort(), ['app.js', 'counter.js', 'index.html', 'style.css']);
+  assert.match(strFromU8(files['counter.js']), /Total /);
+  assert.doesNotMatch(strFromU8(files['counter.js']), /<button/);
+  assert.match(strFromU8(files['index.html']), /<script type="module" src="counter\.js"><\/script>/);
+
+  // The exported site runs on its own, from a web server.
+  const site = await browser.newPage();
+  await site.route('http://exported.test/**', (route) => {
+    const name = new URL(route.request().url()).pathname.slice(1) || 'index.html';
+    if (!files[name]) return route.fulfill({ status: 404 });
+    return route.fulfill({ body: Buffer.from(files[name]), contentType: name.endsWith('.js') ? 'text/javascript' : name.endsWith('.css') ? 'text/css' : 'text/html' });
+  });
+  await site.goto('http://exported.test/');
+  await site.getByRole('button', { name: 'Total 0' }).click({ timeout: 60000 });
+  await site.getByRole('button', { name: 'Total 1' }).waitFor();
+  await site.close();
 
   const startSmartApp = async () => {
     await page.getByRole('button', { name: 'New project', exact: true }).click();
@@ -185,9 +191,9 @@ export default function Counter() {
   assert.match(await downloadHtml(), /color: navy/);
   await startSmartApp();
   await preview.getByRole('heading', { name: 'Pocket Counter' }).waitFor({ timeout: 60000 });
-  assert.equal(firstBuilds, 2);
+  assert.equal(multiFileBuilds, 2);
   assert.deepEqual(invalidPreviewSizes, []);
-  console.log('testNewCodebase: App and Smart defaults, single-file apps, websites and games, existing app edits and ZIP build passed');
+  console.log('testNewProjects: multi-file and single-file apps, websites and games, app edits and the exported app passed');
 } finally {
   await browser.close();
   await rm(directory, { recursive: true, force: true });
