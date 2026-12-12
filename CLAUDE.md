@@ -69,6 +69,7 @@ The renderer in `src/` is identical everywhere. What differs is who answers `/ap
 
 - `src/lib/whisperWorker.js`: local voice input (`@huggingface/transformers`). `onnxruntime-node` and `minimatch` are replaced with local stubs in `vendor/` through `package.json` `overrides`. Keep them that way.
 - `scripts/licenses.js`: a Vite plugin that collects third-party licenses for Settings → About.
+- `build-server/`: the Android studio's build service (signed APK/AAB from a project, in sandboxed Docker builds, uploaded to R2). It is deployed on its own machine, not by any of the hosts above, and only the Worker will call it. See `build-server/README.md`; its tests are `testing/testAndroidBuild*.js`.
 
 ## Docs
 

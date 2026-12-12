@@ -6,7 +6,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-desktop', 'dist-electron', 'dist-server', 'android', 'pinokio', '.wrangler']),
+  // testing/fixtures/android-build holds sample user projects for the build server.
+  globalIgnores(['dist', 'dist-desktop', 'dist-electron', 'dist-server', 'android', 'pinokio', '.wrangler', 'testing/fixtures/android-build']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -33,7 +34,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['vite.config.js', 'server.js', 'electron/**/*.js', 'testing/**/*.js', 'scripts/**/*.js'],
+    files: ['vite.config.js', 'server.js', 'electron/**/*.js', 'testing/**/*.js', 'scripts/**/*.js', 'build-server/**/*.js'],
     languageOptions: {
       globals: {
         ...globals.node,

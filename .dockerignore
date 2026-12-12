@@ -26,3 +26,6 @@ android
 capacitor.config.json
 .dev.vars*
 .wrangler
+
+# The Android build server is deployed separately (build-server/README.md).
+build-server
