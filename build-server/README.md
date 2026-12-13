@@ -8,7 +8,7 @@ Worker ──HTTPS──► Cloudflare (Access) ──tunnel──► cloudflare
                                                                    ▼
                                      docker run (fresh container per stage, builder image)
                                        key check  keytool: keystore + password   no network
-                                       web        unzip, CDN bundling             allow-list proxy only
+                                       web        unzip, npm build, CDN bundling  allow-list proxy only
                                        android    icons, Capacitor, Gradle        no network
                                        signing    zipalign, apksigner, jarsigner  no network
                                                                    │
@@ -75,8 +75,8 @@ Body (optional): `{ "commonName": "My App" }`. Returns `{ keystore (base64 PKCS1
 
 | Field | |
 |---|---|
-| `meta` | JSON: `kind` (`html`; `codebase` is refused so the server never runs a project's npm scripts), `appName` (≤ 50), `packageId`, `versionCode` (1…2100000000, must grow with every Play upload), `versionName`, `outputs` (`["apk"]` default, `["apk","aab"]`, `["aab"]`), `bundleCdn` (default `true`), `iconBackground` (`#RRGGBB`, default: the icon's corner colour) |
-| `project` | zip: the HTML/CSS/JS files (with `index.html`) |
+| `meta` | JSON: `kind` (`html` or `codebase`), `appName` (≤ 50), `packageId`, `versionCode` (1…2100000000, must grow with every Play upload), `versionName`, `outputs` (`["apk"]` default, `["apk","aab"]`, `["aab"]`), `bundleCdn` (default `true`), `iconBackground` (`#RRGGBB`, default: the icon's corner colour) |
+| `project` | zip: the HTML/CSS/JS files (with `index.html`), or a Codebase project's source (`package.json` with a `build` script; output in `dist/`, `build/` or `out/`) |
 | `icon` | PNG, JPEG or WebP, at least 512 × 512 |
 | `keystore` | the keystore file |
 | `signing` | JSON: `keyAlias`, `storePassword`, `keyPassword` |
@@ -102,8 +102,9 @@ Queue length, the current job, free disk and the builder image version.
 ## How a job runs
 
 1. **Key check**: `keytool -list` with the given password and alias, so a wrong password fails in seconds rather than after a Gradle build.
-2. **web** (`steps/web.js`). The only stage that handles the project's files, and the most locked down. It never runs npm or any script from the project (Codebase projects are refused by the API and again here): read-only root, tmpfs home, 4 CPUs, 6 GB, 10 minutes, uid 1000, no capabilities. Its only network is an internal Docker network whose one exit is Squid, which allows the npm registry and the CDN hosts. Squid refuses private and link-local addresses, and the host firewall drops anything aimed at the host.
+2. **web** (`steps/web.js`). The only stage that runs user code (npm scripts), and the most locked down: read-only root, tmpfs home, 4 CPUs, 6 GB, 10 minutes, uid 1000, no capabilities. Its only network is an internal Docker network whose one exit is Squid, which allows the npm registry and the CDN hosts. Squid refuses private and link-local addresses, and the host firewall drops anything aimed at the host.
    - It unzips the project and drops symlinks.
+   - For Codebase projects it runs `npm ci`/`npm install` and `npm run build`.
    - CDN bundling (`steps/bundle-cdn.js`) downloads libraries from jsDelivr, unpkg, cdnjs, esm.sh, the Tailwind CDN and Google Fonts into `cdn-vendor/` and rewrites the URLs. It follows esm.sh/ES-module imports, CSS `url()`/`@import`, and import-map folder entries such as `three/addons/`.
    - URLs it can't bundle stay online and are reported as warnings.
 3. **android** (`steps/android.js`, no network). Copies the warmed Capacitor 8 template, puts the site in `www/`, writes the name and package ID, and makes the launcher icons from the upload: legacy, round and adaptive (the icon fills the area the mask shows, on the background colour), plus a splash screen. Then it runs Gradle `--offline` for an unsigned `assembleRelease` and/or `bundleRelease`.
@@ -138,6 +139,8 @@ F=../testing/fixtures/android-build
 node scripts/submit.js $F/app --name "Tip Splitter" --icon $F/icon.png --aab --keystore tip.json --out out/
 node scripts/submit.js $F/website --name "Harbour Café" --icon $F/icon.png --keystore cafe.json --out out/
 node scripts/submit.js ../store/apps/pinball-hero --name "Pinball Hero" --icon ../store/apps/pinball-hero/icon-512.png --keystore pinball.json --out out/
+node scripts/submit.js $F/codebase --name "Counter" --icon $F/icon.png --aab --keystore counter.json --out out/
+VERBOSE=1 node scripts/submit.js $F/probe --name "Probe" --icon $F/icon.png --keystore probe.json   # every PROBE line: blocked / none
 ```
 
 The first run with a new `--keystore` file creates the keystore and saves it there. Later runs reuse it (add `--version-code 2` for an update).

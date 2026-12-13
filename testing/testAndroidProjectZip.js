@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildHtmlProjectZip, latestProjectVersion, packageProjectForAndroid } from '../src/lib/androidProjectZip.js';
-import { canBuildForAndroid, isImportedProject } from '../src/lib/constants.js';
+import { isImportedProject } from '../src/lib/constants.js';
 
 test('buildHtmlProjectZip packages HTML files and binary assets', () => {
   const zipBytes = buildHtmlProjectZip(
@@ -48,21 +48,7 @@ test('isImportedProject spots imported codebases, imported sites and uploads', (
 test('packageProjectForAndroid refuses imported projects', async () => {
   await assert.rejects(
     packageProjectForAndroid({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Imported website', files: { 'index.html': '<h1>Hi</h1>' } }] }),
-    /can be built for Android/,
+    /Imported projects/,
   );
-  await assert.rejects(packageProjectForAndroid({ uploadedFile: { name: 'site.zip' } }), /can be built for Android/);
-  await assert.rejects(
-    packageProjectForAndroid({ studioMode: 'codebase', versions: [{ files: { 'package.json': '{}' } }] }),
-    /Multi-file/,
-  );
-});
-
-test('canBuildForAndroid allows App, Website and Game projects made in AppBlips only', () => {
-  const made = { versions: [{ code: '<h1>Hi</h1>' }] };
-  for (const mode of ['app', 'website', 'game', undefined]) assert.equal(canBuildForAndroid({ ...made, studioMode: mode }), true, mode);
-  assert.equal(canBuildForAndroid({ ...made, studioMode: 'codebase' }), false);
-  assert.equal(canBuildForAndroid({ ...made, studioMode: 'agent' }), false);
-  assert.equal(canBuildForAndroid({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Imported website' }] }), false);
-  assert.equal(canBuildForAndroid({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Remixed project' }] }), true);
-  assert.equal(canBuildForAndroid(null), false);
+  await assert.rejects(packageProjectForAndroid({ uploadedFile: { name: 'site.zip' } }), /Imported projects/);
 });

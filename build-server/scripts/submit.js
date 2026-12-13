@@ -5,7 +5,7 @@
 //   node scripts/submit.js <project folder or .zip> --name "My App" --icon icon.png [options]
 //
 // Options:
-//   --kind html              the only kind the server accepts (codebase is refused)
+//   --kind html|codebase     default: codebase if the folder has package.json
 //   --package com.me.myapp   default: suggested from --name
 //   --version-code N         default 1
 //   --version-name 1.0       default 1.0
@@ -74,7 +74,7 @@ async function api(method, p, body) {
 }
 
 const isDir = (await stat(project)).isDirectory()
-const kind = opts.kind || 'html'
+const kind = opts.kind || (isDir && (await stat(path.join(project, 'package.json')).catch(() => null)) ? 'codebase' : 'html')
 const zip = isDir ? await zipDirectory(project) : await readFile(project)
 
 // Signing: reuse a saved keystore, or create one and save it first.
