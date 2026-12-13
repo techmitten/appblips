@@ -96,7 +96,7 @@ import useDevReloadGuard from './hooks/useDevReloadGuard';
 import useImageGallery from './hooks/useImageGallery';
 import useReasoningLevels from './hooks/useReasoningLevels';
 import { nearestLevel } from '../electron/server/reasoning.js';
-import { galleryExportFiles, galleryPath, inlineGalleryImages, isImageApproval, referencedGalleryImages, renameGalleryRefs } from './lib/galleryImages';
+import { galleryExportFiles, galleryPath, inlineGalleryImages, isImageApproval, referencedGalleryImages, renameGalleryRefs, setActiveGallery } from './lib/galleryImages';
 import { makeAssetUrl, mapPreviewLine } from './lib/codebase/previewHelpers';
 import { changedFiles } from './lib/codebase/fileInfo';
 import { blobBytes, ensureBlobs, putBlobs } from './lib/blobStore';
@@ -1901,7 +1901,9 @@ export default function App({ coldStart = false }) {
         reader.readAsDataURL(file);
       });
       const compressed = await compressImageDataUrl(dataUrl);
-      setAttachment({ dataUrl: compressed, name: file.name, source: 'upload' });
+      // The file itself goes along too: sent with a build request, it is
+      // added to My images so the AI can put it on the page (handleGenerate).
+      setAttachment({ dataUrl: compressed, name: file.name, source: 'upload', file });
     } catch (err) {
       logError(`Could not attach image ${file.name} (${file.size} bytes)`, err);
       setAttachmentError(err?.message || 'Failed to attach the image.');
@@ -2409,6 +2411,31 @@ export default function App({ coldStart = false }) {
         ? buildSeoNote(seoProfileRef.current.form, activeStudioMode)
         : '';
       const seoSentHash = seoNote ? hashSeoForm(seoProfileRef.current.form) : '';
+      // An image the user uploaded to the chat with a build request is added
+      // to My images, and the AI is told its path (llm.js buildUserContent),
+      // so "add this image" puts the real picture on the page. The AI only
+      // sees the pixels otherwise and has no address it could use.
+      let attachmentForBuild = attachmentForRequest;
+      let confirmImagesForBuild = confirmGalleryImages;
+      let attachedGalleryImage = null;
+      if (attachmentForRequest?.file && !isAutoFix && chatMode !== 'ask' && activeStudioMode !== 'codebase') {
+        setGenerationStatus('Adding your image to My images...');
+        const { images: added, errors, list } = await gallery.addFiles([attachmentForRequest.file]);
+        if (signal.aborted || runId !== generationRunRef.current) return;
+        attachedGalleryImage = added[0] || null;
+        if (attachedGalleryImage) {
+          // The AI reads the gallery when its prompts are built, before
+          // React has rendered the new list.
+          setActiveGallery(list);
+          enableMyImages();
+          attachmentForBuild = { ...attachmentForRequest, galleryImage: attachedGalleryImage };
+          // The attached picture is the one meant; there is nothing to confirm.
+          confirmImagesForBuild = false;
+        } else {
+          attachmentForBuild = { ...attachmentForRequest, galleryError: errors[0] || 'it could not be added' };
+        }
+        setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
+      }
       imageNotePromise = attachmentForRequest && !isAutoFix
         ? import('./lib/llm').then(({ describeAttachment }) => describeAttachment({ attachment: attachmentForRequest, prompt: currentPrompt, signal }))
         : null;
@@ -2567,8 +2594,12 @@ export default function App({ coldStart = false }) {
             reasoningEffort: effectiveReasoningEffort,
             mcp,
           })
-        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForRequest, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmGalleryImages, galleryCheckPrompt, studioNote, activeSingleFile, mcp);
-      const imageNote = imageNotePromise ? await imageNotePromise : '';
+        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForBuild, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmImagesForBuild, galleryCheckPrompt, studioNote, activeSingleFile, mcp);
+      // Later turns are told where the picture was saved, as well as what it showed.
+      const imageNote = [
+        imageNotePromise ? await imageNotePromise : '',
+        attachedGalleryImage ? `It is saved in My images as ${galleryPath(attachedGalleryImage)}.` : '',
+      ].filter(Boolean).join(' ');
       if (signal.aborted || runId !== generationRunRef.current) return;
 
       // Both generation paths return only after their build checks pass.

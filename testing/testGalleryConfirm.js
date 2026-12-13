@@ -129,6 +129,32 @@ try {
   result = await generate('Add a hero image', true);
   assert.equal(result.editMode, 'full-generation');
 
+  // An image attached to the chat (App.jsx adds it to My images first): the
+  // build is told its path, and nothing is confirmed (confirm is false then).
+  const photo = { hash: 'c'.repeat(64), name: 'shop-front.jpg', type: 'image/jpeg', width: 800, height: 600, size: 1, note: '' };
+  setActiveGallery([lake, beach, photo]);
+  requests = [];
+  responses = [{ content: html }, { content: 'Added your photo.' }];
+  const attachment = { dataUrl: 'data:image/jpeg;base64,AAAA', name: 'Shop Front.jpg', source: 'upload', galleryImage: photo };
+  result = await generateAppCode(
+    'Add this image to the hero', null, [], null, 'both', null, false, false, attachment, false,
+    { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true,
+  );
+  assert.equal(result.editMode, 'full-generation');
+  const userMessage = requests[0].messages.at(-1).content;
+  assert.ok(Array.isArray(userMessage), 'the image itself still goes along');
+  assert.match(userMessage[0].text, /saved in My images as images\/shop-front\.jpg, 800×600/);
+  assert.equal(userMessage[1].image_url.url, attachment.dataUrl);
+  assert.match(requests[0].messages[0].content, /images\/shop-front\.jpg/, 'USER IMAGES lists it');
+  // An image that couldn't be added: the AI is told so instead.
+  requests = [];
+  responses = [{ content: html }, { content: 'Done.' }];
+  await generateAppCode(
+    'Add this image to the hero', null, [], null, 'both', null, false, false, { ...attachment, galleryImage: undefined, galleryError: 'A project can have at most 25 images.' }, false,
+    { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true,
+  );
+  assert.match(requests[0].messages.at(-1).content[0].text, /couldn't be saved to My images \(A project can have at most 25 images\.\)/);
+
   // My images off: never asks.
   setActiveGallery([]);
   requests = [];

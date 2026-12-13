@@ -9,7 +9,7 @@ import { connectorStatus, getActiveConnectors, savePollinationsAccount } from '.
 import { findImageRequests, resolveImages } from './pollinations';
 import { MAX_IMAGES_PER_BUILD } from './pollinationsApp';
 import {
-  buildImageConfirmReply, getActiveGallery, getProjectGallery, mightMentionGalleryImage, normalizeGalleryRefs, unmatchedGalleryRefs,
+  buildImageConfirmReply, galleryPath, getActiveGallery, getProjectGallery, mightMentionGalleryImage, normalizeGalleryRefs, unmatchedGalleryRefs,
 } from './galleryImages';
 import { findNewStockPhotos, findBrokenStockPhotos, brokenStockPhotosNote } from './remoteImages';
 import {
@@ -88,10 +88,26 @@ const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 // attachment (existing wire format, unchanged), or the standard multi-modal
 // array form ([{type:'text'}, {type:'image_url'}]) when the user attached an
 // image to this turn.
+// An image uploaded with a build request is first added to My images
+// (App.jsx handleGenerate): `galleryImage` is its entry there, or
+// `galleryError` says why it couldn't be added.
+const attachedImageNote = (attachment) => {
+  const image = attachment?.galleryImage;
+  if (image) {
+    const size = image.width && image.height ? `, ${image.width}×${image.height}` : '';
+    return `[The image attached to this message is saved in My images as ${galleryPath(image)}${size}. When this message asks to add, use, show or place the attached image ("this image", "it", "the picture", "my logo" and the like), put exactly that path on the page as the USER IMAGES rules say. Never redraw it, describe it in its place, use a stock photo or placeholder instead, or turn it into a data: URL. When the image is only a reference (a look, a layout, a bug to fix), don't add it to the page.]`;
+  }
+  if (attachment?.galleryError) {
+    return `[The image attached to this message couldn't be saved to My images (${attachment.galleryError}), so it can't be put on the page. If this message asks to add it, build the rest, don't use a placeholder in its place, and tell the user why it is missing.]`;
+  }
+  return '';
+};
+
 const buildUserContent = (text, attachment) => {
   if (!attachment?.dataUrl) return text;
+  const note = attachedImageNote(attachment);
   return [
-    { type: 'text', text },
+    { type: 'text', text: note ? `${text}\n\n${note}` : text },
     { type: 'image_url', image_url: { url: attachment.dataUrl } }
   ];
 };
