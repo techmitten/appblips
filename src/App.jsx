@@ -15,6 +15,7 @@ const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => 
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
 const AndroidWorkspace = lazy(() => import('./components/AndroidWorkspace'));
+import { isAndroidStudioPath, readPendingAndroidAuth, clearPendingAndroidAuth } from './lib/androidClerk';
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 import { createMcpToolRun, runMcp } from './lib/mcp';
@@ -269,8 +270,30 @@ export default function App({ coldStart = false }) {
   // while one is open. It saves itself as a project (useProjects
   // saveAgentChat). It runs on the user's own Pollinations sign-in, which is
   // asked for here when it's missing or lacks the Machines permission.
+  // Direct URL routes for Live Agent (/live-agent, /agent) and Android Studio
+  // (/android, /android-studio), plus sessionStorage return state for Clerk OAuth
+  // redirects back into Android Studio so OAuth never drops the user on the hero.
+  const initialAgentRouteRef = useRef(null);
+  const initialAndroidRouteRef = useRef(null);
+  if (initialAgentRouteRef.current === null && typeof window !== 'undefined') {
+    const isWeb = !isDesktop && !window.Capacitor?.getPlatform?.() && /^https?:$/i.test(window.location.protocol);
+    const cleanPath = isWeb ? window.location.pathname.replace(/\/+$/, '').toLowerCase() : '';
+    initialAgentRouteRef.current = ['/live-agent', '/agent', '/live-agent/signin', '/agent/signin'].includes(cleanPath) ? 'agent' : '';
+    const pendingAndroidAuth = readPendingAndroidAuth();
+    if ((isWeb && isAndroidStudioPath(cleanPath)) || pendingAndroidAuth) {
+      initialAndroidRouteRef.current = {
+        key: Date.now(),
+        project: null,
+        projectId: pendingAndroidAuth?.projectId || null,
+        step: pendingAndroidAuth?.step || 'build',
+      };
+    } else {
+      initialAndroidRouteRef.current = false;
+    }
+  }
+
   const [agentSession, setAgentSession] = useState(null);
-  const [androidSession, setAndroidSession] = useState(null);
+  const [androidSession, setAndroidSession] = useState(() => initialAndroidRouteRef.current || null);
   const [agentSignIn, setAgentSignIn] = useState(null);
   const promptAgentSignInIfNeeded = useCallback(async () => {
     const status = await agentStatus();
@@ -280,26 +303,30 @@ export default function App({ coldStart = false }) {
     }
   }, []);
 
-  // Direct URL routes for Live Agent: /live-agent or /agent opens it.
-  // (/live-agent/signin and /agent/signin, from older links, do the same.)
-  const initialAgentRouteRef = useRef(null);
-  if (initialAgentRouteRef.current === null && typeof window !== 'undefined') {
-    const isWeb = !isDesktop && !window.Capacitor?.getPlatform?.() && /^https?:$/i.test(window.location.protocol);
-    const cleanPath = isWeb ? window.location.pathname.replace(/\/+$/, '').toLowerCase() : '';
-    initialAgentRouteRef.current = ['/live-agent', '/agent', '/live-agent/signin', '/agent/signin'].includes(cleanPath) ? 'agent' : '';
-  }
-
   useEffect(() => {
     if (typeof window === 'undefined' || isDesktop || window.Capacitor?.getPlatform?.()) return;
-    if (!/^https?:$/i.test(window.location.protocol) || !studioMode) return;
+    if (!/^https?:$/i.test(window.location.protocol)) return;
     const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
     const isAgentPath = cleanPath === '/live-agent' || cleanPath === '/agent' || cleanPath === '/live-agent/signin' || cleanPath === '/agent/signin';
+    const isAndroidPath = isAndroidStudioPath(cleanPath);
+    if (androidSession) {
+      if (!isAndroidPath && (cleanPath === '' || isAgentPath)) {
+        window.history.replaceState(null, '', `/android${window.location.search}${window.location.hash}`);
+      }
+      return;
+    }
+    if (isAndroidPath) {
+      const target = studioMode === 'agent' ? '/live-agent' : '/';
+      window.history.replaceState(null, '', `${target}${window.location.search}${window.location.hash}`);
+      return;
+    }
+    if (!studioMode) return;
     if (studioMode === 'agent' && !isAgentPath && cleanPath === '') {
       window.history.replaceState(null, '', `/live-agent${window.location.search}${window.location.hash}`);
     } else if (studioMode !== 'agent' && isAgentPath) {
       window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`);
     }
-  }, [studioMode]);
+  }, [studioMode, androidSession]);
   const [codebaseMeta, setCodebaseMeta] = useState(null);
   // "My images" (lib/galleryImages.js): the project's uploaded images,
   // [{ hash, name, type, width, height, size, note }], saved with the project
@@ -2107,7 +2134,11 @@ export default function App({ coldStart = false }) {
     // studio ('auto'), unless a pending build below pins another one.
     const openHome = () => {
       if (studioModeRef.current) return;
-      const initialStudio = initialAgentRouteRef.current ? 'agent' : 'auto';
+      const initialStudio = initialAgentRouteRef.current
+        ? 'agent'
+        : initialAndroidRouteRef.current
+          ? 'android'
+          : 'auto';
       setStudioMode(initialStudio);
       setPreviewMode(STUDIO_MODES.app.defaultPreviewMode);
       if (initialStudio === 'agent') promptAgentSignInIfNeeded();
@@ -3403,6 +3434,7 @@ export default function App({ coldStart = false }) {
   const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
     setAgentSession(null);
     setAndroidSession(null);
+    clearPendingAndroidAuth();
     setAgentSignIn(null);
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
@@ -4005,9 +4037,13 @@ export default function App({ coldStart = false }) {
               <AndroidWorkspace
                 key={androidSession.key}
                 initialProject={androidSession.project || null}
+                initialProjectId={androidSession.projectId || null}
                 initialStep={androidSession.step || 'build'}
                 projects={myProjects}
-                onClose={() => setAndroidSession(null)}
+                onClose={() => {
+                  clearPendingAndroidAuth();
+                  setAndroidSession(null);
+                }}
               />
             </Suspense>
           </div>

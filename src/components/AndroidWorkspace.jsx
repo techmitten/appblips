@@ -9,7 +9,7 @@ import { APP_NAME_MAX } from '../../build-server/lib/meta.js';
 import { normalizeStudioMode } from '../lib/constants.js';
 import {
   loadAndroidClerk, getAndroidClerkUser, subscribeAndroidClerk,
-  openAndroidSignIn, signOutAndroid,
+  openAndroidSignIn, signOutAndroid, clearPendingAndroidAuth,
 } from '../lib/androidClerk.js';
 import {
   fetchAndroidConfig, listAndroidApps, submitAndroidBuild,
@@ -116,6 +116,7 @@ function CopyRow({ label, value, secret = false }) {
 
 export default function AndroidWorkspace({
   initialProject = null,
+  initialProjectId = null,
   initialStep = 'build',
   projects = [],
   onClose,
@@ -159,6 +160,7 @@ export default function AndroidWorkspace({
   const iconInputRef = useRef(null);
   const uploadInputRef = useRef(null);
   const pollTimerRef = useRef(0);
+  const restoredProjectRef = useRef(Boolean(initialProject));
 
   const buildableProjects = useMemo(
     () => (projects || []).filter((p) => normalizeStudioMode(p.studioMode) !== 'agent'),
@@ -217,11 +219,33 @@ export default function AndroidWorkspace({
   const handleSignIn = async () => {
     setSignInError('');
     try {
-      await openAndroidSignIn(config?.clerkPublishableKey);
+      await openAndroidSignIn(config?.clerkPublishableKey, {
+        step: activeStep,
+        projectId: selectedProject?.id || initialProjectId || null,
+      });
     } catch (err) {
       setSignInError(err?.message || 'Could not open sign-in. Please try again.');
     }
   };
+
+  // Clear the pending OAuth return state once sign-in has completed.
+  useEffect(() => {
+    if (user) clearPendingAndroidAuth();
+  }, [user]);
+
+  // Restore the project that was selected before OAuth redirected away, once
+  // the saved projects list finishes loading.
+  useEffect(() => {
+    if (restoredProjectRef.current || !initialProjectId || !projects?.length) return;
+    const match = projects.find((p) => p.id === initialProjectId);
+    if (!match) return;
+    restoredProjectRef.current = true;
+    setSelectedProject(match);
+    const nextName = (match.name || 'My App').slice(0, APP_NAME_MAX);
+    setAppName(nextName);
+    setPackageId(suggestPackageId({ appName: nextName, ownerName: user?.name }));
+    setPackageIdTouched(false);
+  }, [initialProjectId, projects, user?.name]);
 
   const refreshApps = useCallback(async () => {
     if (!user) return;
@@ -277,6 +301,7 @@ export default function AndroidWorkspace({
   }, [job?.jobId, job?.status, refreshApps]);
 
   const handlePickProject = (proj) => {
+    restoredProjectRef.current = true;
     setSelectedProject(proj);
     setFormError('');
     const nextName = (proj?.name || 'My App').slice(0, APP_NAME_MAX);
@@ -298,6 +323,7 @@ export default function AndroidWorkspace({
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    restoredProjectRef.current = true;
     const baseName = file.name.replace(/\.(zip|html?)$/i, '').replace(/[-_]+/g, ' ').trim() || 'My App';
     handlePickProject({
       id: null,
