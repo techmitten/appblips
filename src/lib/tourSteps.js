@@ -164,7 +164,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     target: ['mode', 'prompt'],
     view: 'chat',
     title: 'Build or Ask',
-    body: 'The Build / Ask switch in the prompt box chooses what your message does.',
+    body: 'The Build / Ask button in the prompt box chooses what your message does. Click it to switch.',
     tips: [
       `Build changes your ${noun}.`,
       `Ask answers questions about it without changing anything.`,

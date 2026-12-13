@@ -206,14 +206,12 @@
   }
   .prompt-input-field { font-size: 16px; max-height: min(176px, 28dvh); }
   .prompt-input-footer { gap: 8px; }
-  /* The workspace composer keeps attach/AI, Build/Ask and send on one row even
-     on a phone: its left group never wraps, and the keys, their gaps and the
-     mode switch are a touch smaller so the row fits across. The home composer
-     (.hero-composer), which also carries the studio switcher, still wraps. */
+  /* The workspace composer keeps attach/AI, the Build/Ask button and send on
+     one row even on a 320px phone: slightly smaller keys and gaps. The home
+     composer (.hero-composer), which also carries the studio switcher, still
+     wraps. */
   .build-panel-composer { --composer-key-size: 40px; }
   .build-panel-composer .prompt-input-mode { gap: 6px; }
-  .build-panel-composer .chat-mode-switch { flex: 0 1 auto; min-width: 0; }
-  .build-panel-composer .chat-mode-switch-option { padding: 0 10px; }
   .preview-canvas {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
@@ -272,7 +270,15 @@
   /* 28px key + an 8px invisible apron on each side = a 44px tap target,
      without making every message footer 44px tall. */
   .chat-action-key,
-  .chat-mode-switch-option { position: relative; }
+  .chat-mode-switch-option,
+  .chat-mode-single { position: relative; }
+  /* The single Build / Ask button is 36px tall: a 4px apron above and below. */
+  .chat-mode-single::after {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: -4px 0;
+  }
   /* The Build / Ask options are 30px tall: a 7px apron above and below. */
   .chat-mode-switch-option::after {
     content: '';
@@ -566,4 +572,19 @@
    selector buys the specificity to turn it off instead. */
 @media (min-width: 1024px) and (not ((hover: none) and (pointer: coarse))) {
   .hero-rail .header-view-switch { display: none; }
+}
+
+/* The smallest phones (320px): the workspace composer's row only fits with
+   smaller keys and the Build / Ask button as an icon. Its aria-label still
+   names the mode, and the title says it on hover. */
+@media (max-width: 359px) {
+  .build-panel-composer { --composer-key-size: 36px; }
+  .build-panel-composer .prompt-input-mode { gap: 4px; }
+  .build-panel-composer .chat-mode-single {
+    width: var(--composer-key-size);
+    height: var(--composer-key-size);
+    padding: 0;
+    justify-content: center;
+  }
+  .build-panel-composer .chat-mode-single span { display: none; }
 }

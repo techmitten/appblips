@@ -230,6 +230,7 @@ export default function BuildPanel({
           hasCode={Boolean(generatedCode)}
           chatMode={chatMode}
           onChatModeChange={onChatModeChange}
+          singleModeButton
           isClarifying={isClarifying}
           hasClarifyingChoices={hasClarifyingChoices}
           studioMode={studioMode}

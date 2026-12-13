@@ -43,6 +43,8 @@ export default function PromptInput({
   onWebSearchChange,
   onChatModeChange = null,
   compactModeOnPhone = false,
+  // One Build/Ask button instead of the two-option switch (ChatModeToggle `single`).
+  singleModeButton = false,
   voiceInput = false,
   // Extra keys at the end of the footer's left group (the home page puts its
   // studio switch here). Omitted everywhere else.
@@ -407,6 +409,7 @@ export default function PromptInput({
                   onChatModeChange={onChatModeChange}
                   disabled={isGenerating}
                   compactOnPhone={compactModeOnPhone}
+                  single={singleModeButton}
                 />
               )}
               {footerExtra}

@@ -7,7 +7,10 @@ const MODES = [
   { id: 'ask', label: 'Ask', hint: 'Ask: get an answer without changing anything' },
 ];
 
-export default function ChatModeToggle({ chatMode, onChatModeChange, disabled = false, className = '', compactOnPhone = false }) {
+// `single`: one button instead of the two-option switch, showing the current
+// mode's icon and name; clicking it switches to the other mode. The workspace
+// composer uses it so its controls fit on one row in the narrow build pane.
+export default function ChatModeToggle({ chatMode, onChatModeChange, disabled = false, className = '', compactOnPhone = false, single = false }) {
   const selected = chatMode === 'ask' ? 'ask' : 'build';
   const next = selected === 'build' ? 'ask' : 'build';
   const ModeIcon = selected === 'build' ? Hammer : MessageCircleQuestion;
@@ -28,6 +31,24 @@ export default function ChatModeToggle({ chatMode, onChatModeChange, disabled = 
     choose(next);
     refs.current[next]?.focus();
   };
+  if (single) {
+    const current = MODES.find((mode) => mode.id === selected);
+    return (
+      <button
+        type="button"
+        onClick={() => choose(next)}
+        disabled={disabled || unavailable}
+        aria-label={cycleLabel}
+        title={unavailable ? UNAVAILABLE : `${current.hint}. Click to switch to ${next === 'ask' ? 'Ask' : 'Build'}.`}
+        data-tour="mode"
+        data-mode={selected}
+        className={`chat-mode-single${className ? ` ${className}` : ''}`}
+      >
+        <ModeIcon size={15} aria-hidden="true" />
+        <span>{current.label}</span>
+      </button>
+    );
+  }
   return (
     <>
       {(onChatModeChange || compactOnPhone) && (

@@ -425,6 +425,67 @@
   box-shadow: none;
 }
 
+/* Build / Ask as one button (ChatModeToggle `single`, the workspace
+   composer): the current mode's icon and name on the same track the switch
+   uses, so it still reads as a setting rather than an action. Clicking it
+   switches mode. Never shrinks or wraps its label. */
+.chat-mode-single {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: 10px;
+  background: var(--color-slate-100);
+  border: 1px solid var(--color-slate-200);
+  color: var(--color-slate-900);
+  font-family: var(--font-control);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.chat-mode-single:hover:not(:disabled) {
+  background: var(--color-slate-200);
+}
+
+.chat-mode-single:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.chat-mode-single:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
+}
+
+.chat-mode-single:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Ask is tinted so the mode reads at a glance. */
+.chat-mode-single[data-mode="ask"] {
+  color: var(--color-indigo-700);
+}
+
+:is(html.dark, .force-dark) .chat-mode-single {
+  background: rgb(255 255 255 / 0.05);
+  border-color: rgb(255 255 255 / 0.1);
+  color: #ffffff;
+}
+
+:is(html.dark, .force-dark) .chat-mode-single:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+:is(html.dark, .force-dark) .chat-mode-single[data-mode="ask"] {
+  color: var(--color-indigo-300);
+}
+
 /* Build / Ask switch (ChatModeToggle): both modes visible on one track, the
    current one raised. Shorter than the composer keys so it reads as a
    setting beside them, not another action. */
