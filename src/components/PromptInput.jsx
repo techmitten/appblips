@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, X, Paperclip, Camera, Send, Mic, Globe, FileText } from 'lucide-react';
+import { Loader2, X, Paperclip, Camera, Send, Mic, Globe, FileText, ChevronDown, SlidersHorizontal, Check } from 'lucide-react';
 import ImageLightbox from './ImageLightbox';
 import useSpeechRecognition from '../hooks/useSpeechRecognition';
 import ConfirmModal from './ConfirmModal';
@@ -49,12 +49,19 @@ export default function PromptInput({
   // Extra keys at the end of the footer's left group (the home page puts its
   // studio switch here). Omitted everywhere else.
   footerExtra = null,
+  // Condense secondary tools (attach, web search, studio options) behind one
+  // main button that expands them with short one-word labels (used on hero).
+  condensedTools = false,
+  studioOptions = null,
   // Files of any kind instead of one image (the Agent, which gets them on its
   // computer): { items: [{ name, size, image }], error, onAdd(files),
   // onRemove(index), max }. Replaces attachment/onAttachFile when given.
   fileAttachments = null,
 }) {
   const textareaRef = useRef(null);
+  const dockRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const fileInputRef = useRef(null);
   const micButtonRef = useRef(null);
   const updateMicGlow = useCallback((level) => {
@@ -95,11 +102,55 @@ export default function PromptInput({
     onPromptChange(value);
   };
   const submit = () => {
+    setToolsOpen(false);
     cancelVoice();
     onSubmit();
   };
 
   const [isAttachmentOpen, setIsAttachmentOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);
+  const isToolsOpen = toolsOpen && !isGenerating;
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const menuWidth = Math.min(272, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuWidth - 12));
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openAbove = spaceBelow < 240 && rect.top > spaceBelow;
+    setMenuPos({
+      left,
+      width: menuWidth,
+      top: openAbove ? undefined : rect.bottom + 8,
+      bottom: openAbove ? window.innerHeight - rect.top + 8 : undefined,
+      openAbove,
+      isDark: Boolean(document.documentElement.classList.contains('dark') || trigger.closest('.dark, .force-dark')),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isToolsOpen) return undefined;
+    updateMenuPosition();
+    const handlePointerDown = (event) => {
+      if (dockRef.current?.contains(event.target) || menuRef.current?.contains(event.target)) return;
+      setToolsOpen(false);
+    };
+    const handleKey = (event) => {
+      if (event.key === 'Escape') setToolsOpen(false);
+    };
+    window.addEventListener('resize', updateMenuPosition);
+    window.addEventListener('scroll', updateMenuPosition, true);
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition);
+      window.removeEventListener('scroll', updateMenuPosition, true);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [isToolsOpen, updateMenuPosition]);
 
   useEffect(() => {
     const resize = () => {
@@ -220,8 +271,12 @@ export default function PromptInput({
     ? (chatMode === 'ask' ? 'Thinking...' : (isClarifying ? 'Answering...' : (hasCode ? `Updating ${noun}...` : `Building ${noun}...`)))
     : (chatMode === 'ask' ? 'Send' : (isClarifying ? 'Answer' : (isChatActive ? `Update ${noun}` : `Build ${noun}`)));
 
+  const activeStudio = studioOptions?.find((opt) => opt.active) || studioOptions?.[0] || null;
+  const TriggerIcon = activeStudio?.Icon || SlidersHorizontal;
+  const hasCondensedItems = Boolean(condensedTools && (showAttach || showScreenshot || showWebSearch || studioOptions?.length));
+
   return (
-    <div data-tour="prompt" className={`prompt-input-dock${isGenerating && chatMode !== 'ask' ? ' is-building' : ''} relative bg-white dark:bg-[#161824] rounded-2xl border-2 border-slate-400 dark:border-white/20 overflow-hidden transition-all shadow-md flex flex-col`}>
+    <div ref={dockRef} data-tour="prompt" className={`prompt-input-dock${isGenerating && chatMode !== 'ask' ? ' is-building' : ''} relative bg-white dark:bg-[#161824] rounded-2xl border-2 border-slate-400 dark:border-white/20 overflow-hidden transition-all shadow-md flex flex-col`}>
       {fileAttachments?.items.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 px-3 sm:px-4 pt-3">
           {fileAttachments.items.map((file, index) => (
@@ -349,20 +404,46 @@ export default function PromptInput({
           progress={modelProgress}
         />
       )}
+      {showAttach && !isGenerating && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={fileAttachments ? undefined : 'image/*'}
+          multiple={Boolean(fileAttachments)}
+          onChange={handleFileChange}
+          className="hidden"
+        />
+      )}
       <div className="prompt-input-footer flex items-end justify-between gap-2 px-3 sm:px-3.5 pb-3 pt-1.5">
         <div className="prompt-input-tools flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
-          {!isGenerating && (showAttach || showScreenshot || showWebSearch) && (
-            <div className="prompt-input-mode">
-              {showAttach && (
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={fileAttachments ? undefined : 'image/*'}
-                multiple={Boolean(fileAttachments)}
-                onChange={handleFileChange}
-                className="hidden"
-              />
+          {!isGenerating && hasCondensedItems && (
+            <button
+              ref={triggerRef}
+              type="button"
+              onClick={() => {
+                if (!toolsOpen) updateMenuPosition();
+                setToolsOpen((open) => !open);
+              }}
+              aria-expanded={isToolsOpen}
+              aria-controls={isToolsOpen ? 'prompt-tools-tray' : undefined}
+              aria-haspopup="true"
+              aria-label={activeStudio ? `${activeStudio.label}. Click to show tools and studios` : 'Tools and studios'}
+              title={activeStudio ? `${activeStudio.label} — click for more options` : 'Tools and studios'}
+              data-tour={studioOptions?.length ? 'studios' : undefined}
+              data-studio={activeStudio?.key}
+              className="prompt-tools-trigger"
+              style={activeStudio?.tint ? { '--studio-a': activeStudio.tint[0], '--studio-b': activeStudio.tint[1] } : undefined}
+            >
+              <TriggerIcon size={16} className="prompt-tools-trigger-icon" aria-hidden="true" />
+              <span className="prompt-tools-trigger-label">{activeStudio?.shortLabel || 'Tools'}</span>
+              {showWebSearch && webSearch && (
+                <span className="prompt-tools-search-dot" aria-hidden="true" />
               )}
+              <ChevronDown size={14} className={`prompt-tools-chevron${isToolsOpen ? ' is-open' : ''}`} aria-hidden="true" />
+            </button>
+          )}
+          {!isGenerating && !condensedTools && (showAttach || showScreenshot || showWebSearch) && (
+            <div className="prompt-input-mode">
               {showAttach && (
               <button
                 type="button"
@@ -401,7 +482,7 @@ export default function PromptInput({
               )}
             </div>
           )}
-          {(onChatModeChange || compactModeOnPhone || footerExtra) && (
+          {(onChatModeChange || compactModeOnPhone || (!condensedTools && footerExtra)) && (
             <div className="prompt-input-selectors contents">
               {(onChatModeChange || compactModeOnPhone) && (
                 <ChatModeToggle
@@ -412,7 +493,7 @@ export default function PromptInput({
                   single={singleModeButton}
                 />
               )}
-              {footerExtra}
+              {!condensedTools && footerExtra}
             </div>
           )}
         </div>
@@ -456,6 +537,104 @@ export default function PromptInput({
         </div>
       </div>
       {/* Portaled: the composer's own styling would otherwise contain a fixed overlay. */}
+      {hasCondensedItems && isToolsOpen && menuPos && createPortal(
+        <div
+          ref={menuRef}
+          id="prompt-tools-tray"
+          role="region"
+          aria-label="Tools and studios"
+          className={`prompt-tools-dropdown${menuPos.openAbove ? ' is-above' : ''}${menuPos.isDark ? ' is-dark' : ''}`}
+          style={{
+            left: `${menuPos.left}px`,
+            width: `${menuPos.width}px`,
+            top: menuPos.top !== undefined ? `${menuPos.top}px` : undefined,
+            bottom: menuPos.bottom !== undefined ? `${menuPos.bottom}px` : undefined,
+          }}
+        >
+          {(showAttach || showScreenshot || showWebSearch) && (
+            <div className="prompt-tools-section">
+              <div className="prompt-tools-actions-grid">
+                {showAttach && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      fileInputRef.current?.click();
+                    }}
+                    disabled={attachFull}
+                    aria-label={attachTitle}
+                    title={attachTitle}
+                    className="prompt-tools-item"
+                  >
+                    <Paperclip size={15} aria-hidden="true" />
+                    <span>Attach</span>
+                  </button>
+                )}
+                {showScreenshot && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsOpen(false);
+                      onAttachScreenshot();
+                    }}
+                    disabled={isCapturingScreenshot}
+                    aria-label={isCapturingScreenshot ? 'Capturing preview screenshot...' : 'Attach a screenshot of the preview'}
+                    title={isCapturingScreenshot ? 'Capturing preview screenshot...' : 'Attach a screenshot of the preview'}
+                    className="prompt-tools-item"
+                  >
+                    {isCapturingScreenshot ? <Loader2 className="animate-spin" size={15} /> : <Camera size={15} aria-hidden="true" />}
+                    <span>Capture</span>
+                  </button>
+                )}
+                {showWebSearch && (
+                  <button
+                    type="button"
+                    onClick={() => onWebSearchChange(!webSearch)}
+                    aria-pressed={webSearch}
+                    aria-label={webSearchTitle}
+                    title={webSearchTitle}
+                    className="prompt-tools-item prompt-web-search"
+                  >
+                    <Globe size={15} aria-hidden="true" />
+                    <span>Search</span>
+                    {webSearch && <Check size={13} className="ml-auto opacity-80" aria-hidden="true" />}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {studioOptions?.length > 0 && (showAttach || showScreenshot || showWebSearch) && (
+            <div className="prompt-tools-divider" aria-hidden="true" />
+          )}
+          {studioOptions?.length > 0 && (
+            <div className="prompt-tools-section">
+              <div className="prompt-tools-studio-grid">
+                {studioOptions.map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    aria-pressed={opt.active}
+                    aria-label={opt.label}
+                    title={opt.label}
+                    disabled={opt.disabled}
+                    onClick={() => {
+                      opt.onSelect();
+                      setToolsOpen(false);
+                    }}
+                    className="prompt-tools-item prompt-tools-studio"
+                    style={opt.tint ? { '--studio-a': opt.tint[0], '--studio-b': opt.tint[1] } : undefined}
+                  >
+                    <opt.Icon size={15} className="prompt-tools-item-icon" aria-hidden="true" />
+                    <span>{opt.shortLabel}</span>
+                    {opt.active && <Check size={13} className="ml-auto prompt-tools-check" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>,
+        document.body,
+      )}
       {downloadPrompt && createPortal(
         <ConfirmModal
           title="Download the voice model?"

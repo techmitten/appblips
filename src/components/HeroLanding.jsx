@@ -64,14 +64,14 @@ const AURORA_PROPS = {
 // The studio switch inside the home composer's footer.
 // Named by the plain `title`: a styled tooltip would be clipped by the dock.
 const STUDIO_SWITCH = [
-  { key: 'auto', Icon: Sparkles, label: 'Smart studio (auto-pick)' },
-  { key: 'app', Icon: Smartphone, label: 'App studio' },
-  { key: 'website', Icon: AppWindow, label: 'Website studio' },
-  { key: 'game', Icon: Gamepad2, label: 'Game studio' },
+  { key: 'auto', Icon: Sparkles, label: 'Smart studio (auto-pick)', shortLabel: 'Smart' },
+  { key: 'app', Icon: Smartphone, label: 'App studio', shortLabel: 'App' },
+  { key: 'website', Icon: AppWindow, label: 'Website studio', shortLabel: 'Website' },
+  { key: 'game', Icon: Gamepad2, label: 'Game studio', shortLabel: 'Game' },
   // Runs on the user's own Pollinations sign-in (AgentWorkspace.jsx).
-  { key: 'agent', Icon: Bot, label: 'Agent (its own computer)' },
+  { key: 'agent', Icon: Bot, label: 'Agent (its own computer)', shortLabel: 'Agent' },
   // Turns an AppBlips project into a signed Android APK / AAB (AndroidWorkspace.jsx).
-  { key: 'android', Icon: Store, label: 'App Publisher (APK & Play Store AAB)' },
+  { key: 'android', Icon: Store, label: 'App Publisher (APK & Play Store AAB)', shortLabel: 'Publish' },
 ];
 
 // Switching studio fades the aurora from one studio's colours to the next
@@ -382,59 +382,20 @@ export default function HeroLanding({
                   webSearch={webSearch}
                   onWebSearchChange={onWebSearchChange}
                   voiceInput
-                  footerExtra={sidebarProps.onNewProject ? (
-                    <div className="hero-studio-switch" role="group" aria-label="Studio" data-tour="studios">
-                      {/* The selected key's tint, one pill that slides between
-                          the keys (wide screens; phones use the cycle key). */}
-                      <span
-                        className="hero-studio-indicator"
-                        data-studio={studioMode}
-                        aria-hidden="true"
-                        style={{
-                          '--studio-index': Math.max(0, studioSwitch.findIndex((s) => s.key === studioMode)),
-                          '--studio-a': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[0],
-                          '--studio-b': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[1],
-                        }}
-                      />
-                      {studioSwitch.map(({ key, Icon, label }) => (
-                        <button
-                          key={key}
-                          type="button"
-                          aria-pressed={studioMode === key}
-                          aria-label={label}
-                          title={label}
-                          onClick={() => {
-                            if (studioMode !== key) sidebarProps.onNewProject(key);
-                            else if (key === 'agent') onAgentCheck?.();
-                            else if (key === 'android') onAndroidCheck?.();
-                          }}
-                          className="hero-studio-switch-btn hero-studio-key"
-                          style={{ '--studio-a': SWITCH_TINT[key][0], '--studio-b': SWITCH_TINT[key][1] }}
-                        >
-                          <Icon size={18} aria-hidden="true" />
-                        </button>
-                      ))}
-                      {(() => {
-                        // Phones use one key to cycle through studios in Build mode.
-                        const index = Math.max(0, studioSwitch.findIndex((s) => s.key === studioMode));
-                        const { key, Icon, label } = studioSwitch[index];
-                        const next = studioSwitch[(index + 1) % studioSwitch.length];
-                        return (
-                          <button
-                            type="button"
-                            aria-label={isAsk ? label : `${label}. Tap to switch to ${next.label}`}
-                            title={isAsk ? `${label}. Switch to Build to change studios.` : label}
-                            disabled={isAsk}
-                            onClick={() => sidebarProps.onNewProject({ cycleStudio: next.key })}
-                            className="hero-studio-switch-btn hero-studio-cycle"
-                            style={{ '--studio-a': SWITCH_TINT[key][0], '--studio-b': SWITCH_TINT[key][1] }}
-                          >
-                            <Icon size={18} aria-hidden="true" />
-                          </button>
-                        );
-                      })()}
-                    </div>
-                  ) : null}
+                  condensedTools
+                  studioOptions={sidebarProps.onNewProject ? studioSwitch.map(({ key, Icon, label, shortLabel }) => ({
+                    key,
+                    Icon,
+                    label,
+                    shortLabel,
+                    active: studioMode === key,
+                    tint: SWITCH_TINT[key] || SWITCH_TINT.auto,
+                    onSelect: () => {
+                      if (studioMode !== key) sidebarProps.onNewProject(key);
+                      else if (key === 'agent') onAgentCheck?.();
+                      else if (key === 'android') onAndroidCheck?.();
+                    },
+                  })) : null}
                 />
               </div>
 

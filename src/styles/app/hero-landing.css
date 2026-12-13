@@ -538,7 +538,7 @@
     --composer-key-size: 44px;
     --hero-controls-row: 1;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px 4px;
 
@@ -554,6 +554,20 @@
        key took more room and made neighbouring keys look like they touch. */
     .chat-mode-cycle {
       display: inline-flex;
+    }
+
+    .prompt-tools-trigger {
+      grid-area: var(--hero-controls-row) / 1;
+      padding: 0 0.5rem;
+      gap: 0.25rem;
+      font-size: 0.75rem;
+      max-width: 5.25rem;
+    }
+
+    .prompt-tools-trigger-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .prompt-input-mode {
@@ -576,6 +590,7 @@
 
     .prompt-input-actions > button {
       grid-area: var(--hero-controls-row) / 3;
+      justify-self: end;
     }
 
     .prompt-input-actions > .prompt-input-send {

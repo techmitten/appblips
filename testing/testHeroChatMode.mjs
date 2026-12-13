@@ -50,16 +50,9 @@ try {
     await prompt.fill(question);
     if (mobile) {
       await expect(hero.getByRole('radiogroup', { name: 'Message mode' })).toBeHidden();
-      const search = hero.locator('.prompt-web-search');
-      const tools = [hero.getByRole('button', { name: 'Attach an image from your device' })];
-      if (webSearch) {
-        await expect(search).toBeVisible();
-        tools.push(search);
-      } else {
-        await expect(search).toBeHidden();
-      }
-      const studio = hero.locator('.hero-studio-cycle');
-      const selectors = [buildIcon, studio];
+      const toolsTrigger = hero.locator('.prompt-tools-trigger');
+      await expect(toolsTrigger).toBeVisible();
+      const selectors = [toolsTrigger, buildIcon];
       const actions = [
         hero.getByRole('button', { name: 'Start voice input' }),
         hero.locator('.prompt-input-send'),
@@ -70,7 +63,7 @@ try {
           .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
           .map((animation) => animation.finished.catch(() => {})));
       });
-      const rows = width < 370 && webSearch ? [selectors, [...tools, ...actions]] : [[...tools, ...selectors, ...actions]];
+      const rows = [[...selectors, ...actions]];
       const footer = await hero.locator('.prompt-input-footer').boundingBox();
       let previousRowBottom = footer.y;
       for (const row of rows) {
@@ -87,36 +80,30 @@ try {
         }
         previousRowBottom = Math.max(...bounds.map((button) => button.y + button.height));
       }
+      await toolsTrigger.tap();
+      const tray = page.locator('#prompt-tools-tray');
+      await expect(tray).toBeVisible();
+      await expect(tray.getByRole('button', { name: 'Attach an image from your device' })).toContainText('Attach');
+      if (webSearch) {
+        await expect(tray.locator('.prompt-web-search')).toContainText('Search');
+      } else {
+        await expect(tray.locator('.prompt-web-search')).toBeHidden();
+      }
+      await tray.getByRole('button', { name: 'Website studio', exact: true }).tap();
+      await expect(tray).toBeHidden();
+      await expect(toolsTrigger).toContainText('Website');
+      await expect(prompt).toHaveValue(question);
+      await toolsTrigger.tap();
+      await tray.getByRole('button', { name: 'Smart studio (auto-pick)', exact: true }).tap();
+      await expect(toolsTrigger).toContainText('Smart');
+
       await buildIcon.tap();
       await expect(page.getByRole('heading', { name: 'Ask anything' })).toBeVisible();
-      await expect(studio).toBeVisible();
-      await expect(studio).toBeDisabled();
-      const askStudioBounds = await studio.boundingBox();
-      await page.touchscreen.tap(askStudioBounds.x + askStudioBounds.width / 2, askStudioBounds.y + askStudioBounds.height / 2);
-      await expect(studio).toHaveAccessibleName('Smart studio (auto-pick)');
       await askIcon.tap();
       await expect(hero.getByRole('button', { name: 'Build Project', exact: true })).toBeEnabled();
-      await expect(studio).toBeEnabled();
-      const studioBounds = await studio.boundingBox();
-      const x = studioBounds.x + studioBounds.width / 2;
-      const y = studioBounds.y + studioBounds.height / 2;
-      for (const name of ['App studio', 'Website studio', 'Game studio', 'Agent', 'Smart studio']) {
-        await page.touchscreen.tap(x, y);
-        await expect(studio).toHaveAttribute('aria-label', new RegExp(`^${name}`));
-        await expect(prompt).toHaveValue(question);
-        await expect(prompt).not.toBeFocused();
-        if (name === 'Agent') {
-          const unavailable = hero.getByRole('button', { name: 'Build and Ask don’t apply to the Live Agent' });
-          await expect(unavailable).toBeVisible();
-          await expect(unavailable).toBeDisabled();
-        } else {
-          await expect(buildIcon).toBeVisible();
-        }
-      }
       expect(agentStatusChecks).toBe(0);
       await buildIcon.tap();
       await expect(askIcon).toBeInViewport({ ratio: 1 });
-      await expect(studio).toBeDisabled();
     } else {
       await expect(buildIcon).toBeHidden();
       await expect(build).toBeChecked();
@@ -127,7 +114,13 @@ try {
       await expect(hero.getByRole('button', { name: 'Build Project', exact: true })).toBeEnabled();
       await build.press('ArrowRight');
       await expect(ask).toBeChecked();
-      await hero.getByRole('button', { name: 'Website studio', exact: true }).click();
+      const toolsTrigger = hero.locator('.prompt-tools-trigger');
+      await toolsTrigger.click();
+      const tray = page.locator('#prompt-tools-tray');
+      await expect(tray).toBeVisible();
+      await tray.getByRole('button', { name: 'Website studio', exact: true }).click();
+      await expect(tray).toBeHidden();
+      await expect(toolsTrigger).toContainText('Website');
     }
     await expect(prompt).toHaveValue(question);
     await expect(prompt).toHaveAttribute('placeholder', 'Ask a question…');
@@ -135,7 +128,7 @@ try {
     else await prompt.press('Enter');
     await expect(page.getByText(answer, { exact: true })).toBeVisible();
     expect(askRequests).toEqual([question]);
-    await expect(page.locator('.build-panel').getByRole('radio', { name: 'Ask' })).toBeChecked();
+    await expect(page.locator('.build-panel').getByRole('button', { name: 'Ask mode. Switch to Build' })).toBeVisible();
     await page.close();
   }
   console.log('Hero mode switching, mobile studio cycling, and first Ask replies passed.');
