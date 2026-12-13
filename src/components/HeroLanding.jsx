@@ -2,8 +2,8 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github } from 'lucide-react';
-import { GITHUB_URL, DISCORD_URL } from '../lib/constants';
+import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Package, FileArchive } from 'lucide-react';
+import { GITHUB_URL, DISCORD_URL, normalizeStudioMode } from '../lib/constants';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import DiscordIcon from './DiscordIcon';
@@ -24,6 +24,7 @@ const AURORA_COLORS = {
   website: ['#5ea8ff', '#7dd3fc', '#8b8cff'],
   game: ['#a78bfa', '#f472b6', '#5eead4'],
   agent: ['#34d399', '#22d3ee', '#a3e635'],
+  android: ['#22c55e', '#10b981', '#84cc16'],
 };
 
 // The selected studio key's tint: [icon and edge, second wash stop], taken
@@ -36,6 +37,7 @@ const SWITCH_TINT = {
   website: [AURORA_COLORS.website[0], AURORA_COLORS.website[1]],
   game: [AURORA_COLORS.game[1], AURORA_COLORS.game[0]],
   agent: [AURORA_COLORS.agent[0], AURORA_COLORS.agent[1]],
+  android: [AURORA_COLORS.android[0], AURORA_COLORS.android[1]],
 };
 
 // The light theme's moving backdrop: React Bits' Aurora drawn as soft pastel
@@ -67,6 +69,8 @@ const STUDIO_SWITCH = [
   { key: 'game', Icon: Gamepad2, label: 'Game studio' },
   // Runs on the user's own Pollinations sign-in (AgentWorkspace.jsx).
   { key: 'agent', Icon: Bot, label: 'Agent (its own computer)' },
+  // Turns an AppBlips project into a signed Android APK / AAB (AndroidWorkspace.jsx).
+  { key: 'android', Icon: Package, label: 'Android studio (APK & Play Store AAB)' },
 ];
 
 // Switching studio fades the aurora from one studio's colours to the next
@@ -150,6 +154,12 @@ const COPY = {
     titleNoun: 'Agent',
     subtitle: 'Runs code, installs packages, edits files.',
   },
+  android: {
+    eyebrow: 'Android Studio',
+    titleLead: 'Ship to ',
+    titleNoun: 'Android',
+    subtitle: 'Turn a project into a signed APK or Play Store AAB.',
+  },
 };
 
 // The studio shell and the app's home page: a side rail plus a rounded,
@@ -192,6 +202,8 @@ export default function HeroLanding({
   workspace = null,
   isResuming = false,
   onAgentCheck,
+  androidProjects = [],
+  onOpenAndroidStudio = null,
   ...sidebarProps
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
@@ -199,7 +211,9 @@ export default function HeroLanding({
   const studioKey = COPY[studioMode] ? studioMode : 'auto';
   const copy = COPY[studioKey];
   const isAgent = studioKey === 'agent';
-  const isAsk = !isAgent && chatMode === 'ask';
+  const isAndroidStudio = studioKey === 'android';
+  const isAsk = !isAgent && !isAndroidStudio && chatMode === 'ask';
+  const androidUploadInputRef = useRef(null);
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
   const [titleStudio, setTitleStudio] = useState(studioKey);
@@ -312,6 +326,57 @@ export default function HeroLanding({
                 <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
               </div>
 
+              {isAndroidStudio && onOpenAndroidStudio && (
+                <div className="w-full space-y-2 animate-stagger-2">
+                  <input
+                    ref={androidUploadInputRef}
+                    type="file"
+                    accept=".zip,.html,.htm"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (!file) return;
+                      const name = file.name.replace(/\.(zip|html?)$/i, '').replace(/[-_]+/g, ' ').trim() || 'My App';
+                      onOpenAndroidStudio({
+                        project: { id: null, name, uploadedFile: file, uploadedKind: 'html', studioMode: 'uploaded' },
+                        step: 'build',
+                      });
+                    }}
+                  />
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {androidProjects
+                      .filter((p) => normalizeStudioMode(p.studioMode) !== 'agent')
+                      .slice(0, 5)
+                      .map((proj) => (
+                        <button
+                          key={proj.id}
+                          type="button"
+                          onClick={() => onOpenAndroidStudio({ project: proj, step: 'build' })}
+                          className="flex flex-col items-start rounded-xl border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/5 px-3 py-2.5 text-left backdrop-blur-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/15"
+                        >
+                          <span className="w-full truncate text-xs font-semibold text-slate-900 dark:text-white">
+                            {proj.name || 'Untitled'}
+                          </span>
+                          <span className="mt-0.5 text-[11px] capitalize text-slate-500 dark:text-slate-400">
+                            {normalizeStudioMode(proj.studioMode)}
+                          </span>
+                        </button>
+                      ))}
+                    <button
+                      type="button"
+                      onClick={() => androidUploadInputRef.current?.click()}
+                      className="flex flex-col items-start justify-center rounded-xl border border-dashed border-slate-300 dark:border-white/25 bg-white/60 dark:bg-white/5 px-3 py-2.5 text-left transition-colors hover:border-emerald-500 hover:bg-emerald-50/60 dark:hover:bg-emerald-500/15"
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        <FileArchive size={13} /> Upload my own
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">.zip or .html</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="hero-composer w-full animate-stagger-2">
                 <PromptInput
                   prompt={prompt}
@@ -391,6 +456,27 @@ export default function HeroLanding({
                   ) : null}
                 />
               </div>
+
+              {isAndroidStudio && onOpenAndroidStudio && (
+                <div className="flex flex-wrap items-center justify-center gap-2 animate-stagger-3" role="group" aria-label="Android studio steps">
+                  {[
+                    { id: 'build', label: 'Build APK / AAB', soon: false },
+                    { id: 'preview', label: 'Preview', soon: true },
+                    { id: 'listing', label: 'Listing', soon: true },
+                    { id: 'publish', label: 'Publish', soon: true },
+                  ].map((step) => (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => onOpenAndroidStudio({ project: null, step: step.id })}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 backdrop-blur-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-500/15"
+                    >
+                      {step.label}
+                      {step.soon && <span className="rounded bg-slate-200/80 dark:bg-white/10 px-1 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">Soon</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {interruptedJob && (
                 <div role="alert" className="w-full rounded-2xl border border-amber-300 bg-amber-50/90 dark:border-amber-300/30 dark:bg-amber-500/15 p-3.5 backdrop-blur-sm animate-fade-in">

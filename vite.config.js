@@ -18,6 +18,7 @@ import { handleSeoScanApi } from './electron/server/seoScanApi.js'
 import { createRemixApi } from './electron/server/remixApi.js'
 const handleRemixApi = createRemixApi()
 import { createAppStoreApi } from './electron/server/storeApi.js'
+import { createAndroidBuildForwardApi } from './electron/server/androidBuildApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
 import { hostAllowed } from './electron/server/hosts.js'
@@ -236,6 +237,15 @@ function llmProxyDevMiddleware(mode) {
         const request = await toFetchRequest(req, res)
         const votes = await localVotes
         const response = votes ? await votes.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
+        sendWebResponse(res, response, {}, '[dev-proxy]')
+      }))
+      // Android studio builds: forward to local `wrangler dev` (via
+      // AICODEZERO_ANDROID_BUILD_URL / AICODEZERO_STORE_URL) or web.appblips.com.
+      const forwardAndroidBuildApi = createAndroidBuildForwardApi({
+        base: env.AICODEZERO_ANDROID_BUILD_URL || env.AICODEZERO_STORE_URL || undefined,
+      })
+      server.middlewares.use('/api/android-build', guarded(async (req, res) => {
+        const response = await forwardAndroidBuildApi(await toFetchRequest(req, res), env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The SEO connector's one-time read of the user's own website.

@@ -65,6 +65,7 @@ export default function PreviewPane({
   onOpenNewTab,
   onExportHtml,
   onExportReactProject = null,
+  onBuildAndroid = null,
   onPublish = null,
   isPublished = false,
   containerRef,
@@ -409,6 +410,7 @@ export default function PreviewPane({
             <ExportButton
               onExportHtml={onExportHtml}
               onExportReactProject={onExportReactProject}
+              onBuildAndroid={onBuildAndroid}
               showLabel={!onPublish}
               tip={exportTip}
             />

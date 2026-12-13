@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Download, FileCode2, FolderDown } from 'lucide-react';
+import { Download, FileCode2, FolderDown, Smartphone } from 'lucide-react';
 
 // The preview toolbar's single download key. With one format (websites,
 // games, plain apps, imported codebases) it downloads straight away; React
@@ -8,13 +8,13 @@ import { Download, FileCode2, FolderDown } from 'lucide-react';
 // beside it; `showLabel` (no Publish key in the row) adds the "Export" label. The menu is
 // position: fixed under the key because the toolbar row clips overflow on
 // narrow widths.
-export default function ExportButton({ onExportHtml, onExportReactProject = null, disabled = false, showLabel = false, tip }) {
+export default function ExportButton({ onExportHtml, onExportReactProject = null, onBuildAndroid = null, disabled = false, showLabel = false, tip }) {
   const [menuOpen, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
   const menuId = useId();
-  const hasChoice = Boolean(onExportReactProject);
+  const hasChoice = Boolean(onExportReactProject || onBuildAndroid);
   // The menu closes by itself once the app stops being a React app (undo).
   const open = menuOpen && hasChoice;
 
@@ -109,13 +109,24 @@ export default function ExportButton({ onExportHtml, onExportReactProject = null
               <span className="export-menu-detail">Opens in any browser. Ready to upload or share.</span>
             </span>
           </button>
-          <button type="button" role="menuitem" className="insert-menu-item export-menu-item" onClick={() => pick(onExportReactProject)}>
-            <FolderDown size={16} />
-            <span>
-              <span className="export-menu-title">React project (.zip)</span>
-              <span className="export-menu-detail">For developers. Needs Node.js and npm install to run.</span>
-            </span>
-          </button>
+          {onExportReactProject && (
+            <button type="button" role="menuitem" className="insert-menu-item export-menu-item" onClick={() => pick(onExportReactProject)}>
+              <FolderDown size={16} />
+              <span>
+                <span className="export-menu-title">React project (.zip)</span>
+                <span className="export-menu-detail">For developers. Needs Node.js and npm install to run.</span>
+              </span>
+            </button>
+          )}
+          {onBuildAndroid && (
+            <button type="button" role="menuitem" className="insert-menu-item export-menu-item" onClick={() => pick(onBuildAndroid)}>
+              <Smartphone size={16} />
+              <span>
+                <span className="export-menu-title">Android app (.apk / .aab)</span>
+                <span className="export-menu-detail">Build a signed Android app in Android Studio.</span>
+              </span>
+            </button>
+          )}
         </div>
       )}
     </>

@@ -62,6 +62,16 @@ export const STUDIO_MODES = {
     defaultPreviewMode: 'fill',
     description: 'A React + Vite app with editable files, a live preview and a source ZIP export.',
   },
+  // Turns an AppBlips project (or uploaded zip/HTML) into a signed Android
+  // APK and Play Store AAB (components/AndroidWorkspace.jsx).
+  android: {
+    key: 'android',
+    label: 'Android',
+    article: 'Android app',
+    untitledName: 'Android App',
+    defaultPreviewMode: 'mobile',
+    description: 'Turn your project into a signed Android APK to test and an AAB for Google Play.',
+  },
 };
 
 // A saved or interrupted job's studioMode, defaulting unknown values to 'app'.

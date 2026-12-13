@@ -40,6 +40,7 @@
               "features/showcase",
               "features/importing-sites",
               "features/agent",
+              "features/android-studio",
               "features/cancel-or-delete"
             ]
           },

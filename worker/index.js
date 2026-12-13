@@ -34,6 +34,7 @@ import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createStoreApi } from '../electron/server/storeApi.js';
+import { createAndroidBuildApi, MAX_ANDROID_BUILD_BODY_BYTES } from '../electron/server/androidBuildApi.js';
 import { appUrl, publishedEntries } from '../src/lib/store/catalog.js';
 import { MAX_MCP_BODY_BYTES, createDraftLoadApi, createMcpApi } from '../electron/server/mcpApi.js';
 import { DEFAULT_PREVIEW_ORIGIN, createD1DraftStore } from '../electron/server/mcpDrafts.js';
@@ -47,6 +48,7 @@ import { MAX_CHAT_BODY_BYTES, MAX_BODY_BYTES } from '../electron/server/nodeHttp
 export { UnsplashLimits } from './unsplashLimitsObject.js';
 export { ModerationLimits } from './moderationLimitsObject.js';
 export { AgentAbuseLimits } from './agentAbuseLimitsObject.js';
+export { AndroidBuildLimits } from './androidBuildLimitsObject.js';
 
 const withKeys = createBrowserKeys();
 
@@ -147,6 +149,25 @@ const agentAbuseLimiterFor = (env) => {
   return agentAbuseLimiters.get(env.AGENT_ABUSE_LIMITS);
 };
 
+const androidBuildLimiters = new WeakMap();
+const androidBuildLimiterFor = (env) => {
+  if (!env.ANDROID_BUILD_LIMITS) return null;
+  if (!androidBuildLimiters.has(env.ANDROID_BUILD_LIMITS)) {
+    const stub = () => env.ANDROID_BUILD_LIMITS.get(env.ANDROID_BUILD_LIMITS.idFromName('site'));
+    androidBuildLimiters.set(env.ANDROID_BUILD_LIMITS, async (userId, visitor) => {
+      try {
+        return await stub().check(userId, visitor);
+      } catch (err) {
+        console.error('[android-build-limits] the counter could not be reached:', err);
+        return { allowed: false, reason: 'cooldown', retryAfterSeconds: 15 };
+      }
+    });
+  }
+  return androidBuildLimiters.get(env.ANDROID_BUILD_LIMITS);
+};
+
+const handleAndroidBuildApi = createAndroidBuildApi();
+
 // App Store votes in the D1 database, for the apps published in
 // store/catalog.json (deployed with this Worker on every push).
 const storeEntries = publishedEntries(storeCatalog);
@@ -204,8 +225,10 @@ async function handleApi(request, env, path) {
   // The Agent (agentApi.js, through pollinationsApi.js) takes conversations
   // with images, attachments and whole files, so it gets its own body limit.
   const agent = startsWithPath(path, '/api/pollinations/agent');
+  const androidBuild = startsWithPath(path, '/api/android-build');
   if (agent && tooLarge(request, MAX_AGENT_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
-  if (!agent && tooLarge(request, MAX_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
+  if (androidBuild && tooLarge(request, MAX_ANDROID_BUILD_BODY_BYTES)) return Response.json({ error: 'The build upload is larger than 60 MB.' }, { status: 413 });
+  if (!agent && !androidBuild && tooLarge(request, MAX_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
   if (startsWithPath(path, '/api/provider')) return withKeys('provider', request, (keys) => handleProviderApi(request, env, keys));
   if (startsWithPath(path, '/api/surge')) return withKeys('surge', request, (keys) => handleSurgeApi(request, env, keys));
   if (startsWithPath(path, '/api/vercel')) return withKeys('vercel', request, (keys) => handleVercelApi(request, env, keys));
@@ -225,6 +248,15 @@ async function handleApi(request, env, path) {
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
   if (path === '/api/remix') return handleRemixApi(request);
   if (startsWithPath(path, '/api/store')) return handleStoreApi(request, env, { db: env.DB, visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
+  if (androidBuild) {
+    return handleAndroidBuildApi(request, env, {
+      db: env.DB,
+      buildsR2: env.ANDROID_BUILDS_R2,
+      keystoresR2: env.ANDROID_KEYSTORES_R2,
+      allowBuild: androidBuildLimiterFor(env),
+      visitor: visitorKey(request.headers.get('cf-connecting-ip') || ''),
+    });
+  }
   return null;
 }
 

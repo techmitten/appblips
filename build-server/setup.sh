@@ -72,17 +72,33 @@ say "Settings (.env)"
 if [ ! -f .env ]; then
   cp .env.example .env
   chmod 600 .env
+fi
+env_val() { grep -E "^${1}=" .env | head -1 | cut -d= -f2-; }
+set_env() {
+  if grep -q "^${1}=" .env; then
+    sed -i "s|^${1}=.*|${1}=${2}|" .env
+  else
+    echo "${1}=${2}" >> .env
+  fi
+}
+if [ -z "$(env_val BUILD_API_SECRET)" ]; then
   secret="$(openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-48)"
-  sed -i "s|^BUILD_API_SECRET=.*|BUILD_API_SECRET=${secret}|" .env
+  set_env BUILD_API_SECRET "$secret"
   echo "Made a new BUILD_API_SECRET. Put the same value in the Worker:"
-  echo "  npx wrangler secret put ANDROID_BUILD_SECRET   (phase 2)"
-  read -r -p "Cloudflare Tunnel token (leave empty to fill in later): " token
-  [ -n "$token" ] && sed -i "s|^TUNNEL_TOKEN=.*|TUNNEL_TOKEN=${token}|" .env
-  read -r -p "R2 account ID: " v && [ -n "$v" ] && sed -i "s|^R2_ACCOUNT_ID=.*|R2_ACCOUNT_ID=${v}|" .env
-  read -r -p "R2 access key ID: " v && [ -n "$v" ] && sed -i "s|^R2_ACCESS_KEY_ID=.*|R2_ACCESS_KEY_ID=${v}|" .env
-  read -r -s -p "R2 secret access key: " v && echo && [ -n "$v" ] && sed -i "s|^R2_SECRET_ACCESS_KEY=.*|R2_SECRET_ACCESS_KEY=${v}|" .env
-else
-  echo ".env exists; leaving it as it is."
+  echo "  npx wrangler secret put ANDROID_BUILD_SECRET"
+fi
+if [ -z "$(env_val TUNNEL_TOKEN)" ]; then
+  read -r -p "Cloudflare Tunnel token (leave empty to fill in later): " v
+  [ -n "$v" ] && set_env TUNNEL_TOKEN "$v"
+fi
+if [ -z "$(env_val R2_ACCOUNT_ID)" ]; then
+  read -r -p "R2 account ID: " v && [ -n "$v" ] && set_env R2_ACCOUNT_ID "$v"
+fi
+if [ -z "$(env_val R2_ACCESS_KEY_ID)" ]; then
+  read -r -p "R2 access key ID: " v && [ -n "$v" ] && set_env R2_ACCESS_KEY_ID "$v"
+fi
+if [ -z "$(env_val R2_SECRET_ACCESS_KEY)" ]; then
+  read -r -s -p "R2 secret access key: " v && echo && [ -n "$v" ] && set_env R2_SECRET_ACCESS_KEY "$v"
 fi
 chmod 600 .env
 grep -q '^TUNNEL_TOKEN=.\+' .env || warn "TUNNEL_TOKEN is empty in .env: the tunnel won't start until you add it."

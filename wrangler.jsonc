@@ -36,9 +36,16 @@
     "bindings": [
       { "name": "UNSPLASH_LIMITS", "class_name": "UnsplashLimits" },
       { "name": "MODERATION_LIMITS", "class_name": "ModerationLimits" },
-      { "name": "AGENT_ABUSE_LIMITS", "class_name": "AgentAbuseLimits" }
+      { "name": "AGENT_ABUSE_LIMITS", "class_name": "AgentAbuseLimits" },
+      { "name": "ANDROID_BUILD_LIMITS", "class_name": "AndroidBuildLimits" }
     ]
   },
+  // Android studio builds (uploaded by build-server, 7-day expiry) and
+  // encrypted upload keystore backups (written only by this Worker).
+  "r2_buckets": [
+    { "binding": "ANDROID_BUILDS_R2", "bucket_name": "appblips-android-builds" },
+    { "binding": "ANDROID_KEYSTORES_R2", "bucket_name": "appblips-android-keystores" }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
@@ -63,7 +70,8 @@
     { "tag": "v6", "deleted_classes": ["AgentLimits"] },
     { "tag": "v7", "new_sqlite_classes": ["AgentRunner"] },
     { "tag": "v8", "new_sqlite_classes": ["AgentAbuseLimits"] },
-    { "tag": "v9", "deleted_classes": ["AgentRunner"] }
+    { "tag": "v9", "deleted_classes": ["AgentRunner"] },
+    { "tag": "v10", "new_sqlite_classes": ["AndroidBuildLimits"] }
   ],
   // No cron triggers. Kept explicitly empty so a deploy also removes the
   // Agent's old 10-minute clean-up from the dashboard.

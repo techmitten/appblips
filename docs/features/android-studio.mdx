@@ -1,0 +1,35 @@
+---
+title: Android Studio
+description: Turn any AppBlips app, website, game, or imported React project into a signed Android APK and Play Store AAB.
+---
+
+**Android Studio** packages your AppBlips project (or a `.zip` / `.html` project you upload) into a signed Android **APK** for testing on a phone and a signed **AAB** ready for Google Play.
+
+## Sign in (Android Studio only)
+
+AppBlips stays account-free everywhere else. Android Studio asks you to sign in with **Google** or **GitHub** so your app's Android signing key can be encrypted and reused for every future update.
+
+## Building an Android app
+
+1. Open **Android Studio** from the studio switcher on the home screen, or open **Export → Android app (.apk / .aab)** from any finished App, Website, Game, or Multi-file project.
+2. Pick a saved project or choose **Upload my own** (`.zip` or `.html`).
+   - *Website projects* are allowed, with a heads-up that Google Play sometimes rejects apps that look like plain website wrappers.
+3. Fill in your app details:
+   - **App name** (up to 50 characters).
+   - **Package ID** (for example `com.yourname.myapp`). You can edit it until your first successful build; after that it is **locked**, because Google Play never lets a package ID change.
+   - **App icon** (PNG, JPEG, or WebP, at least 512 × 512 px). Adaptive launcher icons and a splash screen are generated automatically.
+   - **Bundle CDN libraries** (on by default) downloads libraries like Tailwind, Three.js, GSAP, and Google Fonts into your app so it works offline.
+4. Click **Build APK** to build a testable APK, or **Build AAB** when you are ready for Google Play.
+
+Finished builds stay downloadable for **7 days** before being automatically deleted.
+
+## Signing keys & Google Play App Signing
+
+On your app's first build, AppBlips generates a dedicated PKCS12 upload keystore with a strong random password, encrypts it, and reuses it on every update.
+
+- Click **Download keystore** after your first build (or open **Signing key** any time) to save a copy of your `.p12` file and password in your password manager.
+- When you publish on Google Play, enroll in **Google Play App Signing**. Google holds the real release key and your keystore acts as an upload key that Google can reset if it is ever lost.
+
+## Limits
+
+Android builds are free during the beta, with a daily limit of **10 builds per user** (20 per network) so the build queue stays responsive for everyone.

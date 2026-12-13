@@ -43,6 +43,7 @@
     "@capacitor/core": "^8.6.3",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/share": "^8.0.3",
+    "@clerk/clerk-js": "^6.50.4",
     "@huggingface/transformers": "^3.8.1",
     "@modelcontextprotocol/client": "^2.5.0",
     "acorn": "^8.18.0",

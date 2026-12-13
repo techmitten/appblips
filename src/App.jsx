@@ -14,6 +14,7 @@ const HomeTourInvitation = lazy(() => import('./components/GuidedTour').then((m)
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
+const AndroidWorkspace = lazy(() => import('./components/AndroidWorkspace'));
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 import { createMcpToolRun, runMcp } from './lib/mcp';
@@ -269,6 +270,7 @@ export default function App({ coldStart = false }) {
   // saveAgentChat). It runs on the user's own Pollinations sign-in, which is
   // asked for here when it's missing or lacks the Machines permission.
   const [agentSession, setAgentSession] = useState(null);
+  const [androidSession, setAndroidSession] = useState(null);
   const [agentSignIn, setAgentSignIn] = useState(null);
   const promptAgentSignInIfNeeded = useCallback(async () => {
     const status = await agentStatus();
@@ -1985,7 +1987,7 @@ export default function App({ coldStart = false }) {
   // The studio shell (HeroLanding) shows its centered composer until the first
   // prompt is submitted (which flips isChatActive), then the same shell's stage
   // holds the build/preview workspace for good.
-  const showHero = !isChatActive && !agentSession;
+  const showHero = !isChatActive && !agentSession && !androidSession;
 
   // Opening a saved project mounts the transcript after this effect would have
   // run on an unchanged `versions.length`, so the pane stayed at the top.
@@ -2181,6 +2183,11 @@ export default function App({ coldStart = false }) {
       if (!currentPrompt.trim() && !attachments.length) return;
       setAgentSession({ key: Date.now(), prompt: currentPrompt, attachments });
       setAgentFiles({ items: [], error: '' });
+      setPrompt('');
+      return;
+    }
+    if (studioMode === 'android') {
+      setAndroidSession({ key: Date.now(), project: null, step: 'build' });
       setPrompt('');
       return;
     }
@@ -3364,6 +3371,7 @@ export default function App({ coldStart = false }) {
 
   const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
     setAgentSession(null);
+    setAndroidSession(null);
     setAgentSignIn(null);
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
@@ -3949,12 +3957,30 @@ export default function App({ coldStart = false }) {
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}
-        onToggleBuildPane={!agentSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
+        onToggleBuildPane={!agentSession && !androidSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
         mobileView={mobileView}
         onMobileViewChange={setMobileView}
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
-        workspace={agentSession ? (
+        androidProjects={myProjects}
+        onOpenAndroidStudio={({ project = null, step = 'build' } = {}) => {
+          setStudioMode('android');
+          studioModeRef.current = 'android';
+          setAndroidSession({ key: Date.now(), project, step });
+        }}
+        workspace={androidSession ? (
+          <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
+            <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading Android Studio…</div>}>
+              <AndroidWorkspace
+                key={androidSession.key}
+                initialProject={androidSession.project || null}
+                initialStep={androidSession.step || 'build'}
+                projects={myProjects}
+                onClose={() => setAndroidSession(null)}
+              />
+            </Suspense>
+          </div>
+        ) : agentSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <AgentWorkspace
               key={agentSession.key}
@@ -4078,6 +4104,17 @@ export default function App({ coldStart = false }) {
                 onExportHtml={isCodebase ? handleExportCodebase : handleExportHtml}
                 exportTip={isCodebase ? 'Download the project source as a .zip' : undefined}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}
+                onBuildAndroid={studioMode !== 'agent' ? () => {
+                  const currentProj = myProjects.find((p) => p.id === currentProjectId) || {
+                    id: currentProjectId || null,
+                    name: projectName || 'My App',
+                    studioMode,
+                    versions,
+                    currentVersionIndex,
+                    galleryImages,
+                  };
+                  setAndroidSession({ key: Date.now(), project: currentProj, step: 'build' });
+                } : null}
                 onPublish={isCodebase ? null : () => setIsPublishOpen(true)}
                 isPublished={Boolean(loadPublishedName(currentProjectId))}
                 containerRef={previewContainerRef}
