@@ -103,8 +103,13 @@ async function provisionKeystore(appName, env, fetchImpl) {
     body: JSON.stringify({ commonName: appName }),
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
+  const mitigated = res.headers?.get?.('cf-mitigated') || '';
   const data = safeJsonParse(await res.text(), null);
   if (!res.ok || !data?.keystore || !data?.storePassword) {
+    console.error('[android-build] keystore provision failed:', { status: res.status, cfMitigated: mitigated || undefined, error: data?.error });
+    if (mitigated === 'challenge') {
+      throw new Error('The build server request was blocked by a Cloudflare challenge (disable Bot Fight Mode on the zone).');
+    }
     throw new Error(data?.error || `Could not create a signing key (HTTP ${res.status}).`);
   }
   return data;
@@ -474,8 +479,13 @@ export function createAndroidBuildApi({
         return json(502, { error: 'The build server could not be reached right now. Try again in a moment.' });
       }
 
+      const mitigated = upstreamRes.headers?.get?.('cf-mitigated') || '';
       const upstreamData = safeJsonParse(await upstreamRes.text(), null);
       if (!upstreamRes.ok || !upstreamData?.jobId) {
+        console.error('[android-build] upstream submit rejected:', { status: upstreamRes.status, cfMitigated: mitigated || undefined, error: upstreamData?.error });
+        if (mitigated === 'challenge') {
+          return json(502, { error: 'The build server request was blocked by a Cloudflare challenge (disable Bot Fight Mode on the zone).' });
+        }
         const status = upstreamRes.status === 400 || upstreamRes.status === 503 ? upstreamRes.status : 502;
         return json(status, {
           error: upstreamData?.error || 'The build server could not start this build.',

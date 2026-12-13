@@ -368,7 +368,7 @@ export default function HeroLanding({
                       onClick={() => androidUploadInputRef.current?.click()}
                       className="flex flex-col items-start justify-center rounded-xl border border-dashed border-slate-300 dark:border-white/25 bg-white/60 dark:bg-white/5 px-3 py-2.5 text-left transition-colors hover:border-emerald-500 hover:bg-emerald-50/60 dark:hover:bg-emerald-500/15"
                     >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                         <FileArchive size={13} /> Upload my own
                       </span>
                       <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">.zip or .html</span>
@@ -469,7 +469,7 @@ export default function HeroLanding({
                       key={step.id}
                       type="button"
                       onClick={() => onOpenAndroidStudio({ project: null, step: step.id })}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 backdrop-blur-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-500/15"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-800 backdrop-blur-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-500/15"
                     >
                       {step.label}
                       {step.soon && <span className="rounded bg-slate-200/80 dark:bg-white/10 px-1 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">Soon</span>}
