@@ -55,7 +55,7 @@ export default function BuildStepSetting() {
     <LimitSetting
       id="set-build-steps"
       title="AI steps per build"
-      description="Each step is one AI request while building or editing: reading code, writing a file or making a change. In the Agent studio, it is one step of the Agent's work on a message. A build stops when it reaches this many steps. Leave empty for no limit."
+      description="Each AI request (reading code, writing a file, an Agent step) is one step. A build stops at this many. Empty means no limit."
       load={loadBuildStepLimit}
       save={saveBuildStepLimit}
     />
@@ -69,7 +69,7 @@ export function AgentCommandSetting() {
     <LimitSetting
       id="set-agent-command-minutes"
       title="Agent command time (minutes)"
-      description="The longest one command may run on the Agent's computer before it is stopped. Without a limit, a command runs for as long as the Agent asks, 30 minutes if it doesn't say. The computer is kept for as long as a command runs, and Pollinations charges for that time."
+      description="Longest one command may run on the Agent's computer. With no limit, it runs as long as the Agent asks (30 min default). Pollinations charges for this time."
       load={loadAgentCommandMinutes}
       save={saveAgentCommandMinutes}
     />

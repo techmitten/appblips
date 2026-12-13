@@ -10,6 +10,8 @@ import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
 
 const FIELD = 'w-full rounded-lg border border-slate-200 bg-surface px-3 py-2 text-sm text-slate-900';
 const TRANSPORTS = { http: 'Streamable HTTP', sse: 'Legacy SSE', stdio: 'Local command (stdio)' };
+// The preset Set up button: raised like a key so it reads as a button.
+const RAISED_BUTTON = `${SECONDARY_BUTTON} bg-surface shadow-sm hover:shadow active:translate-y-px active:shadow-none dark:border-white/15 dark:bg-white/10 dark:shadow-black/40 dark:hover:bg-white/15 disabled:shadow-none disabled:active:translate-y-0`;
 const MCP_TABS = [
   { id: 'mine', label: 'My MCP' },
   { id: 'presets', label: 'Presets' },
@@ -245,13 +247,15 @@ export default function McpSettings() {
         </button>}
       </div>
       <div role="tablist" aria-label="MCP server lists" onKeyDown={handleTabKey}
-        className="inline-flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-black/30 dark:ring-1 dark:ring-white/10">
+        className="inline-flex gap-1 rounded-lg bg-slate-100 p-1 shadow-inner ring-1 ring-slate-200 dark:bg-black/30 dark:ring-white/10">
         {MCP_TABS.map(({ id, label }) => (
           <button key={id} ref={(node) => { tabButtons.current[id] = node; }}
             type="button" role="tab" id={`${tabsId}-tab-${id}`} aria-controls={`${tabsId}-panel-${id}`}
             aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}
-            className={`rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${
-              tab === id ? 'bg-surface text-slate-900 shadow-sm dark:bg-white/12' : 'text-slate-600 hover:text-slate-900'
+            className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${
+              tab === id
+                ? 'border-slate-200 bg-surface text-slate-900 shadow-md dark:border-white/15 dark:bg-white/15 dark:shadow-black/40'
+                : 'border-slate-200/70 bg-surface/60 text-slate-600 shadow-sm hover:bg-surface hover:text-slate-900 dark:border-white/8 dark:bg-white/5 dark:hover:bg-white/10'
             }`}>
             {label}
           </button>
@@ -303,7 +307,7 @@ export default function McpSettings() {
                 <p className="text-xs text-slate-600">{preset.description}</p>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs text-slate-600">{preset.authLabel}</span>
-                  <button type="button" className={SECONDARY_BUTTON} disabled={added || !servers || Boolean(working)}
+                  <button type="button" className={RAISED_BUTTON} disabled={added || !servers || Boolean(working)}
                     aria-label={added ? `${preset.name} already added` : `Set up ${preset.name}`}
                     onClick={() => showForm(null, preset)}>
                     {added ? 'Added' : 'Set up'}

@@ -27,6 +27,13 @@ import { galleryNameForms } from '../lib/galleryImages';
 import { forgetTavilyKey, saveTavilyKey, tavilyStatus } from '../lib/tavily';
 import { brandMonoIcon, colourIcon, tinted, PROVIDER_LOGOS } from './providerLogos';
 import { GoogleAnalyticsLogo, SheetsLogo, SquareLogo } from './serviceLogos';
+// Inlined as data URLs (`?inline`) so the logos draw with the page instead of
+// each one being fetched when Settings → Extensions opens.
+import web3formsLogo from '../assets/logos/web3forms-logo.png?inline';
+import surgeLogo from '../assets/logos/surge-logo.svg?inline';
+import umamiLogo from '../assets/logos/umami-logo.png?inline';
+import plausibleLogo from '../assets/logos/plausible-logo.svg?inline';
+import pollinationsLogo from '../assets/logos/pollinations-logo.svg?inline';
 
 // Settings → Extensions: a grid of services the AI can wire into new projects.
 // Settings → Tools is the same component with `kind="tools"`: the native
@@ -57,8 +64,8 @@ import { GoogleAnalyticsLogo, SheetsLogo, SquareLogo } from './serviceLogos';
 // Web3Forms' cube relies on its shaded faces, which a mask would flatten, so it
 // keeps its own colours (a blue close to the indigo of the others). Surge's
 // multi-coloured mascot is the same.
-const Web3FormsIcon = colourIcon('/web3forms-logo.png');
-const SurgeIcon = colourIcon('/surge-logo.svg');
+const Web3FormsIcon = colourIcon(web3formsLogo);
+const SurgeIcon = colourIcon(surgeLogo);
 
 const TAVILY_API = { status: tavilyStatus, save: saveTavilyKey, forget: forgetTavilyKey };
 
@@ -70,10 +77,10 @@ const ICONS = {
   web3forms: Web3FormsIcon,
   // Umami and Pollinations are single-colour marks (black on light, white on
   // dark); Plausible keeps its own indigo gradient.
-  umami: brandMonoIcon('/umami-logo.png'),
-  plausible: colourIcon('/plausible-logo.svg'),
+  umami: brandMonoIcon(umamiLogo),
+  plausible: colourIcon(plausibleLogo),
   googleAnalytics: GoogleAnalyticsLogo,
-  pollinations: brandMonoIcon('/pollinations-logo.svg'),
+  pollinations: brandMonoIcon(pollinationsLogo),
   // No logo files for these, so each gets its brand colour: tawk.to green,
   // Pixabay green, Tavily blue.
   tawkto: tinted(MessagesSquare, 'text-[#03a84e]'),
