@@ -1,0 +1,77 @@
+/* @section: base */
+html, body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  letter-spacing: -0.006em;
+}
+
+/* @section: surfaces */
+.card-surface {
+  background: #fff;
+  border: 1px solid rgb(226 232 240 / .9);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 1px 3px rgba(15, 23, 42, .03);
+}
+.card-hover { transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease; }
+.card-hover:hover {
+  border-color: rgb(191 219 254);
+  box-shadow: 0 4px 16px -4px rgba(15, 35, 71, .10), 0 2px 4px rgba(15, 23, 42, .04);
+}
+.dropzone-surface {
+  background-color: #fff;
+  background-image: radial-gradient(rgb(203 213 225 / .55) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* @section: safe-area */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.pb-tabbar { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) {
+  .pb-tabbar { padding-bottom: 2rem; }
+}
+
+
+/* @section: animations */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes pop-in {
+  from { transform: translateY(12px) scale(.98); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.anim-sheet { animation: sheet-up .32s cubic-bezier(.2,.8,.2,1); }
+@media (min-width: 768px) {
+  .anim-sheet { animation: pop-in .25s cubic-bezier(.2,.8,.2,1); }
+}
+.anim-fade { animation: fade-in .2s ease-out; }
+.anim-card { animation: pop-in .3s ease-out; }
+
+/* @section: checkerboard */
+.checker {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #eef2f7 25%, transparent 25%),
+    linear-gradient(-45deg, #eef2f7 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eef2f7 75%),
+    linear-gradient(-45deg, transparent 75%, #eef2f7 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* @section: progress */
+@keyframes indet {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+.indet-bar { animation: indet 1.1s ease-in-out infinite; }

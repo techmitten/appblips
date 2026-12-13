@@ -46,6 +46,7 @@
     { "pattern": "operation.apps.appblips.com", "custom_domain": true },
     { "pattern": "shooter.apps.appblips.com", "custom_domain": true },
     { "pattern": "retro-tape-deck.apps.appblips.com", "custom_domain": true },
+    { "pattern": "webp-press.apps.appblips.com", "custom_domain": true },
     // store:add inserts app domains above this line
   ],
   "workers_dev": false,

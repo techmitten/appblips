@@ -111,5 +111,30 @@
     "themeColor": "#1c1713",
     "version": "1.0",
     "updatedAt": "2026-12-07"
+  },
+  {
+    "slug": "webp-press",
+    "status": "approved",
+    "name": "WebP Press",
+    "author": "AppBlips",
+    "kind": "app",
+    "category": "Image converter",
+    "description": "Convert JPG and PNG images to compressed WebP files privately in your browser, with batch ZIP download and a before/after comparison.",
+    "longDescription": "Drop in JPG, JPEG or PNG images and get lightweight WebP files back, with good settings picked automatically for each image. Everything runs on your device, so nothing is uploaded. Convert a whole batch at once, download them together as a ZIP, compare each image before and after, and see how much space you saved. Past conversions stay in your history.",
+    "features": [
+      "JPG, JPEG and PNG to WebP",
+      "Runs privately in your browser",
+      "Batch convert and ZIP download",
+      "Before/after comparison",
+      "Conversion history"
+    ],
+    "screenshots": [
+      "screenshot-1.png"
+    ],
+    "background": "#0b1a36",
+    "themeColor": "#0b1a36",
+    "version": "1.0",
+    "updatedAt": "2026-12-13",
+    "sourceUrl": "https://webp-press-31mk.surge.sh/"
   }
 ]
