@@ -644,7 +644,7 @@ export default function AndroidWorkspace({
                   {userInitials(user.name)}
                 </span>
               )}
-              <span className="max-w-[130px] truncate font-medium text-slate-800 dark:text-slate-100">{user.name}</span>
+              <span className="max-w-32.5 truncate font-medium text-slate-800 dark:text-slate-100">{user.name}</span>
             </div>
           )}
 
@@ -799,7 +799,7 @@ export default function AndroidWorkspace({
                               <div
                                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                                   picked
-                                    ? 'bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-xs'
+                                    ? 'bg-linear-to-br from-emerald-500 to-teal-700 text-white shadow-xs'
                                     : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300'
                                 }`}
                               >
@@ -1292,19 +1292,19 @@ export default function AndroidWorkspace({
         {/* Right panel: App Preview & Build Summary */}
         <aside
           aria-label="App Preview & Build Summary"
-          className="hidden xl:flex w-[320px] shrink-0 flex-col border-l border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900/95 overflow-y-auto chat-scrollbar p-5"
+          className="hidden xl:flex w-80 shrink-0 flex-col border-l border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900/95 overflow-y-auto chat-scrollbar p-5"
         >
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">App Preview &amp; Build Summary</h2>
 
           {/* Live App Preview card */}
-          <div className="mt-4 rounded-2xl border border-slate-200/85 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] p-4">
+          <div className="mt-4 rounded-2xl border border-slate-200/85 dark:border-white/10 bg-slate-50/70 dark:bg-white/3 p-4">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
               <MonitorSmartphone size={14} className="text-slate-500 dark:text-slate-400" aria-hidden="true" />
               <span>Live App Preview</span>
             </div>
 
             {/* Phone bezel */}
-            <div className="relative mx-auto mt-3.5 flex h-[288px] w-[156px] flex-col items-center justify-center overflow-hidden rounded-[28px] border-[4px] border-slate-900 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 shadow-md">
+            <div className="relative mx-auto mt-3.5 flex h-72 w-39 flex-col items-center justify-center overflow-hidden rounded-[28px] border-4 border-slate-900 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 shadow-md">
               {/* Dynamic Island pill */}
               <div className="absolute top-2.5 left-1/2 h-3.5 w-14 -translate-x-1/2 rounded-full bg-slate-900 dark:bg-slate-800" aria-hidden="true" />
 
@@ -1314,7 +1314,7 @@ export default function AndroidWorkspace({
                   className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl shadow-sm ${
                     iconPreviewUrl
                       ? 'border border-slate-200/80 dark:border-white/15'
-                      : 'bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white'
+                      : 'bg-linear-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white'
                   }`}
                   style={iconPreviewUrl && adaptiveBgEnabled ? { backgroundColor: iconBackground } : undefined}
                 >
