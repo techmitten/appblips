@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, AppWindow, Bell, Check, CheckCircle2, ChevronDown, ChevronRight,
-  Circle, Clock, Copy, Download, ExternalLink, FileArchive, Gamepad2, KeyRound,
+  Circle, Clock, Copy, Download, ExternalLink, Gamepad2, KeyRound,
   Loader2, Lock, LogOut, MonitorSmartphone, Package, Play, RefreshCw, Search,
   Settings, ShieldCheck, Smartphone, SquarePen, Store, Upload, Wrench, X, XCircle, Zap,
 } from 'lucide-react';
@@ -186,7 +186,6 @@ export default function AndroidWorkspace({
   const [signInError, setSignInError] = useState('');
 
   const [selectedProject, setSelectedProject] = useState(initialProject);
-  const [uploadedKind, setUploadedKind] = useState('html');
   const [apps, setApps] = useState([]);
   const [selectedAppId, setSelectedAppId] = useState('');
 
@@ -215,7 +214,6 @@ export default function AndroidWorkspace({
   const [keystoreError, setKeystoreError] = useState('');
 
   const iconInputRef = useRef(null);
-  const uploadInputRef = useRef(null);
   const appNameInputRef = useRef(null);
   const pollTimerRef = useRef(0);
   const restoredProjectRef = useRef(Boolean(initialProject));
@@ -277,7 +275,6 @@ export default function AndroidWorkspace({
 
   const isWebsiteProject = Boolean(
     selectedProject
-    && !selectedProject.uploadedFile
     && normalizeStudioMode(selectedProject.studioMode) === 'website',
   );
 
@@ -425,21 +422,6 @@ export default function AndroidWorkspace({
     }
   };
 
-  const handleUploadProjectFile = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    restoredProjectRef.current = true;
-    const baseName = file.name.replace(/\.(zip|html?)$/i, '').replace(/[-_]+/g, ' ').trim() || 'My App';
-    handlePickProject({
-      id: null,
-      name: baseName,
-      uploadedFile: file,
-      uploadedKind,
-      studioMode: 'uploaded',
-    });
-  };
-
   const handleIconPick = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -466,7 +448,7 @@ export default function AndroidWorkspace({
   const startBuild = async ({ outputs = ['apk'], reuseVersionCode = 0 } = {}) => {
     setFormError('');
     if (!selectedProject) {
-      setFormError('Pick a project or upload a .zip / .html file first.');
+      setFormError('Pick a project first.');
       return;
     }
     if (!appName.trim()) {
@@ -485,10 +467,7 @@ export default function AndroidWorkspace({
     setSubmitting(true);
     setShowLogs(false);
     try {
-      const projectToPack = selectedProject.uploadedFile
-        ? { ...selectedProject, uploadedKind }
-        : selectedProject;
-      const packed = await packageProjectForAndroid(projectToPack);
+      const packed = await packageProjectForAndroid(selectedProject);
       const res = await submitAndroidBuild({
         meta: {
           kind: packed.kind,
@@ -755,25 +734,8 @@ export default function AndroidWorkspace({
                     <div>
                       <h2 className="text-sm font-bold text-slate-900 dark:text-white">1. Project</h2>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        Pick a saved AppBlips project or upload a web/React zip.
+                        Pick a saved AppBlips project.
                       </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        ref={uploadInputRef}
-                        type="file"
-                        accept=".zip,.html,.htm"
-                        className="hidden"
-                        onChange={handleUploadProjectFile}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => uploadInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-surface dark:bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 dark:hover:bg-white/10"
-                      >
-                        <Upload size={14} aria-hidden="true" />
-                        Upload my own (.zip / .html)
-                      </button>
                     </div>
                   </div>
 
@@ -839,27 +801,10 @@ export default function AndroidWorkspace({
                     </p>
                   )}
 
-                  {selectedProject?.uploadedFile && (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs">
-                      <div className="flex items-center gap-2">
-                        <FileArchive size={15} className="text-emerald-600" />
-                        <span className="font-semibold">{selectedProject.uploadedFile.name}</span>
-                        <span className="text-slate-500 dark:text-slate-400">({formatBytes(selectedProject.uploadedFile.size)})</span>
-                      </div>
-                      {selectedProject.uploadedFile.name.toLowerCase().endsWith('.zip') && (
-                        <div className="flex items-center gap-2">
-                          <label className="text-[11px] font-medium text-slate-600">Project type:</label>
-                          <select
-                            value={uploadedKind}
-                            onChange={(e) => setUploadedKind(e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-white/15 bg-surface dark:bg-slate-50 px-2 py-1 text-xs text-slate-900"
-                          >
-                            <option value="html">HTML / CSS / JS (has index.html)</option>
-                            <option value="codebase">React + Vite (runs npm build)</option>
-                          </select>
-                        </div>
-                      )}
-                    </div>
+                  {buildableProjects.length === 0 && (
+                    <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                      You have no saved projects yet. Build an app, website, or game in another studio first, then come back here to turn it into an Android app.
+                    </p>
                   )}
 
                   {isWebsiteProject && (

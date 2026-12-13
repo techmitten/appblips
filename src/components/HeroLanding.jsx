@@ -2,7 +2,7 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Package, FileArchive } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Package } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL, normalizeStudioMode } from '../lib/constants';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -213,7 +213,6 @@ export default function HeroLanding({
   const isAgent = studioKey === 'agent';
   const isAndroidStudio = studioKey === 'android';
   const isAsk = !isAgent && !isAndroidStudio && chatMode === 'ask';
-  const androidUploadInputRef = useRef(null);
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
   const [titleStudio, setTitleStudio] = useState(studioKey);
@@ -328,22 +327,6 @@ export default function HeroLanding({
 
               {isAndroidStudio && onOpenAndroidStudio && (
                 <div className="w-full space-y-2 animate-stagger-2">
-                  <input
-                    ref={androidUploadInputRef}
-                    type="file"
-                    accept=".zip,.html,.htm"
-                    className="hidden"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = '';
-                      if (!file) return;
-                      const name = file.name.replace(/\.(zip|html?)$/i, '').replace(/[-_]+/g, ' ').trim() || 'My App';
-                      onOpenAndroidStudio({
-                        project: { id: null, name, uploadedFile: file, uploadedKind: 'html', studioMode: 'uploaded' },
-                        step: 'build',
-                      });
-                    }}
-                  />
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {androidProjects
                       .filter((p) => normalizeStudioMode(p.studioMode) !== 'agent')
@@ -363,16 +346,6 @@ export default function HeroLanding({
                           </span>
                         </button>
                       ))}
-                    <button
-                      type="button"
-                      onClick={() => androidUploadInputRef.current?.click()}
-                      className="android-glass-btn flex flex-col items-start justify-center rounded-2xl px-3.5 py-3 text-left"
-                    >
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                        <FileArchive size={14} /> Upload my own
-                      </span>
-                      <span className="android-glass-sub mt-0.5 text-[11px]">.zip or .html</span>
-                    </button>
                   </div>
                 </div>
               )}

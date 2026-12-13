@@ -42,28 +42,8 @@ export function latestProjectVersion(project) {
 export async function packageProjectForAndroid(project) {
   if (!project) throw new Error('Pick a project to build.');
 
-  // User-uploaded file (from "Upload my own").
-  if (project.uploadedFile) {
-    const file = project.uploadedFile;
-    const lower = (file.name || '').toLowerCase();
-    if (lower.endsWith('.zip')) {
-      return {
-        kind: project.uploadedKind === 'codebase' ? 'codebase' : 'html',
-        zip: file,
-        fileName: file.name || 'project.zip',
-      };
-    }
-    if (lower.endsWith('.html') || lower.endsWith('.htm')) {
-      const html = await file.text();
-      const zipBytes = buildHtmlProjectZip({ 'index.html': html });
-      return {
-        kind: 'html',
-        zip: new Blob([zipBytes], { type: 'application/zip' }),
-        fileName: 'project.zip',
-      };
-    }
-    throw new Error('Upload a .zip project or a single .html file.');
-  }
+  // Imported or uploaded files are not supported in Android Studio yet.
+  if (project.uploadedFile) throw new Error('Uploading a project is not supported in Android Studio yet. Pick a saved AppBlips project.');
 
   const [{ normalizeStudioMode }, { blobBytes, ensureBlobs }] = await Promise.all([
     import('./constants.js'),
