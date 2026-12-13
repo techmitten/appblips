@@ -4040,6 +4040,7 @@ export default function App({ coldStart = false }) {
                 initialProjectId={androidSession.projectId || null}
                 initialStep={androidSession.step || 'build'}
                 projects={myProjects}
+                onOpenSettings={() => setIsSettingsOpen(true)}
                 onClose={() => {
                   clearPendingAndroidAuth();
                   setAndroidSession(null);

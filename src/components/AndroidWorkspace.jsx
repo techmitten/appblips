@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, Download,
-  FileArchive, KeyRound, Loader2, Lock, LogOut, Package, Play, RefreshCw, ShieldCheck,
-  Smartphone, Store, Upload, X, XCircle,
+  AlertTriangle, AppWindow, Bell, Check, CheckCircle2, ChevronDown, ChevronRight,
+  Circle, Clock, Copy, Download, ExternalLink, FileArchive, Gamepad2, KeyRound,
+  Loader2, Lock, LogOut, MonitorSmartphone, Package, Play, RefreshCw, Search,
+  Settings, ShieldCheck, Smartphone, SquarePen, Store, Upload, Wrench, X, XCircle, Zap,
 } from 'lucide-react';
 import { suggestPackageId, packageIdError } from '../../build-server/lib/packageId.js';
 import { APP_NAME_MAX } from '../../build-server/lib/meta.js';
-import { normalizeStudioMode } from '../lib/constants.js';
+import { DOCS_URL, normalizeStudioMode } from '../lib/constants.js';
 import {
   loadAndroidClerk, getAndroidClerkUser, subscribeAndroidClerk,
   openAndroidSignIn, signOutAndroid, clearPendingAndroidAuth,
@@ -18,7 +19,7 @@ import {
 import { packageProjectForAndroid } from '../lib/androidProjectZip.js';
 
 const STEPS = [
-  { id: 'build', label: 'Build', icon: Package, phase: 2 },
+  { id: 'build', label: 'Build', icon: Wrench, phase: 2 },
   { id: 'preview', label: 'Preview', icon: Play, phase: 3 },
   { id: 'listing', label: 'Listing', icon: Store, phase: 4 },
   { id: 'publish', label: 'Publish', icon: Upload, phase: 5 },
@@ -41,6 +42,59 @@ const formatBytes = (bytes) => {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 };
+
+const formatRelativeTime = (value) => {
+  if (!value) return 'Recently';
+  const ts = typeof value === 'number' ? value : Date.parse(value);
+  if (!Number.isFinite(ts)) return 'Recently';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return 'Yesterday';
+  if (diffDay < 7) return `${diffDay}d ago`;
+  const diffWk = Math.floor(diffDay / 7);
+  if (diffWk < 5) return `${diffWk}w ago`;
+  return `${Math.floor(diffDay / 30)}mo ago`;
+};
+
+const studioDisplayLabel = (studioMode) => {
+  const mode = normalizeStudioMode(studioMode);
+  if (mode === 'website') return 'Website';
+  if (mode === 'game') return 'Game';
+  return 'App';
+};
+
+const studioSelectedTag = (studioMode) => {
+  const mode = normalizeStudioMode(studioMode);
+  if (mode === 'website') return 'Web App';
+  if (mode === 'game') return 'Game';
+  return 'App';
+};
+
+function AndroidBotIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M17.523 15.341a.96.96 0 1 1 0-1.92.96.96 0 0 1 0 1.92m-11.046 0a.96.96 0 1 1 0-1.92.96.96 0 0 1 0 1.92m11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95C15.61 8.25 13.86 7.86 12 7.86s-3.61.39-5.137 1.09L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.118-9.44" />
+    </svg>
+  );
+}
+
+function ProjectStudioIcon({ studioMode, size = 17 }) {
+  const mode = normalizeStudioMode(studioMode);
+  if (mode === 'game') return <Gamepad2 size={size} aria-hidden="true" />;
+  if (mode === 'website') return <AppWindow size={size} aria-hidden="true" />;
+  return <Smartphone size={size} aria-hidden="true" />;
+}
+
+function userInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'U';
+  return parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+}
 
 function readImageDimensions(file) {
   return new Promise((resolve, reject) => {
@@ -119,9 +173,11 @@ export default function AndroidWorkspace({
   initialProjectId = null,
   initialStep = 'build',
   projects = [],
+  onOpenSettings = null,
   onClose,
 }) {
   const [activeStep, setActiveStep] = useState(initialStep);
+  const [searchQuery, setSearchQuery] = useState('');
   const [config, setConfig] = useState(null);
   const [configError, setConfigError] = useState('');
   const [user, setUser] = useState(null);
@@ -140,7 +196,8 @@ export default function AndroidWorkspace({
   const [packageIdTouched, setPackageIdTouched] = useState(false);
   const [versionName, setVersionName] = useState('1.0');
   const [bundleCdn, setBundleCdn] = useState(true);
-  const [iconBackground, setIconBackground] = useState('');
+  const [adaptiveBgEnabled, setAdaptiveBgEnabled] = useState(false);
+  const [iconBackground, setIconBackground] = useState('#ffffff');
   const [iconFile, setIconFile] = useState(null);
   const [iconPreviewUrl, setIconPreviewUrl] = useState('');
   const [iconError, setIconError] = useState('');
@@ -159,6 +216,7 @@ export default function AndroidWorkspace({
 
   const iconInputRef = useRef(null);
   const uploadInputRef = useRef(null);
+  const appNameInputRef = useRef(null);
   const pollTimerRef = useRef(0);
   const restoredProjectRef = useRef(Boolean(initialProject));
 
@@ -167,10 +225,55 @@ export default function AndroidWorkspace({
     [projects],
   );
 
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return buildableProjects;
+    return buildableProjects.filter((p) => (
+      String(p.name || '').toLowerCase().includes(q)
+      || studioDisplayLabel(p.studioMode).toLowerCase().includes(q)
+    ));
+  }, [buildableProjects, searchQuery]);
+
   const selectedApp = useMemo(
     () => apps.find((a) => a.id === selectedAppId) || null,
     [apps, selectedAppId],
   );
+
+  const recentBuilds = useMemo(() => {
+    const items = [];
+    if (job?.jobId) {
+      const outputType = (job.artifacts?.[0]?.type || job.outputs?.[0] || 'apk').toUpperCase();
+      items.push({
+        id: `job-${job.jobId}`,
+        number: job.versionCode || selectedApp?.nextVersionCode || 1,
+        type: outputType,
+        status: job.status === 'done' ? 'Success' : job.status === 'failed' ? 'Failed' : job.status === 'cancelled' ? 'Cancelled' : 'Running',
+        ok: job.status === 'done',
+        failed: job.status === 'failed' || job.status === 'cancelled',
+        time: 'Just now',
+      });
+    }
+    const sourceApps = selectedApp ? [selectedApp] : apps;
+    for (const app of sourceApps) {
+      for (const b of app.builds || []) {
+        if (job?.jobId && b.id === job.jobId) continue;
+        const type = (b.artifacts?.[0]?.type || b.outputs?.[0] || 'apk').toUpperCase();
+        const statusRaw = String(b.status || 'done').toLowerCase();
+        const ok = statusRaw === 'done' || statusRaw === 'success';
+        const failed = statusRaw === 'failed' || statusRaw === 'cancelled';
+        items.push({
+          id: b.id || `${app.id}-${b.versionCode}`,
+          number: b.versionCode || b.buildNumber || 1,
+          type,
+          status: ok ? 'Success' : failed ? 'Failed' : 'Running',
+          ok,
+          failed,
+          time: formatRelativeTime(b.finishedAt || b.createdAt || b.updatedAt),
+        });
+      }
+    }
+    return items.slice(0, 4);
+  }, [apps, selectedApp, job]);
 
   const isWebsiteProject = Boolean(
     selectedProject
@@ -180,6 +283,9 @@ export default function AndroidWorkspace({
 
   const packageIdValidation = useMemo(() => packageIdError(packageId.trim()), [packageId]);
   const isPackageLocked = Boolean(selectedApp?.locked);
+  const isAppDetailsReady = Boolean(appName.trim());
+  const isPackageIdReady = Boolean(packageId.trim() && !packageIdValidation);
+  const isProjectReady = Boolean(selectedProject);
 
   // Load config + lazy-load Clerk.
   useEffect(() => {
@@ -391,7 +497,7 @@ export default function AndroidWorkspace({
           versionName: versionName.trim() || '1.0',
           outputs,
           bundleCdn,
-          iconBackground: iconBackground || null,
+          iconBackground: adaptiveBgEnabled && iconBackground ? iconBackground : null,
         },
         projectZip: packed.zip,
         projectFileName: packed.fileName,
@@ -448,21 +554,29 @@ export default function AndroidWorkspace({
 
   const currentStageIndex = STAGES.findIndex((s) => s.id === job?.status);
 
+  const previewAppName = appName.trim() || selectedProject?.name || 'My App';
+
   return (
-    <div className="flex flex-1 min-h-0 min-w-0 flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="android-studio-workspace flex flex-1 min-h-0 min-w-0 flex-col bg-[#f5f7fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Top header + step bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/90 px-4 py-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-            <Smartphone size={18} />
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900/95 px-4 sm:px-5 py-2.5">
+        {/* Left: Android Studio identity + Production Environment pill */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <AndroidBotIcon size={20} />
           </div>
-          <div>
-            <h1 className="text-sm font-bold leading-tight">Android Studio</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Signed APK &amp; Play Store AAB</p>
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold leading-tight text-slate-900 dark:text-white">Android Studio</h1>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">Signed APK &amp; Play Store AAB</p>
           </div>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            Production Environment
+          </span>
         </div>
 
-        <nav className="flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-white/5 p-1" aria-label="Android studio steps">
+        {/* Center: Step segmented navigation */}
+        <nav className="flex items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-white/5 p-1" aria-label="Android studio steps">
           {STEPS.map(({ id, label, icon: Icon, phase }) => {
             const active = activeStep === id;
             const locked = phase > 2;
@@ -471,16 +585,20 @@ export default function AndroidWorkspace({
                 key={id}
                 type="button"
                 onClick={() => setActiveStep(id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   active
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                    ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Icon size={13} />
+                <Icon size={13} aria-hidden="true" />
                 {label}
                 {locked && (
-                  <span className="rounded bg-slate-200/80 dark:bg-white/10 px-1 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-200/80 dark:bg-white/10 text-slate-500 dark:text-slate-400'
+                  }`}>
                     Soon
                   </span>
                 )}
@@ -489,351 +607,489 @@ export default function AndroidWorkspace({
           })}
         </nav>
 
+        {/* Right: Notifications, Search, User chip, Settings, Sign out / Exit */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => refreshApps()}
+            title="Refresh build status"
+            aria-label="Refresh build status"
+            className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+          >
+            <Bell size={15} aria-hidden="true" />
+          </button>
+
+          <label className="hidden md:flex items-center gap-2 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-500 focus-within:border-indigo-400 focus-within:bg-white dark:focus-within:bg-slate-900 transition-colors">
+            <Search size={13} className="shrink-0 text-slate-400" aria-hidden="true" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search"
+              aria-label="Search projects"
+              className="w-32 lg:w-36 bg-transparent text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+            />
+          </label>
+
           {user && (
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 py-1 pl-2.5 pr-1.5 text-xs">
-              <span className="max-w-[140px] truncate font-medium">{user.name}</span>
-              <button
-                type="button"
-                onClick={() => signOutAndroid()}
-                title="Sign out"
-                aria-label="Sign out"
-                className="rounded-full p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-              >
-                <LogOut size={13} />
-              </button>
+            <div className="flex items-center gap-2 rounded-full border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/5 py-1 pl-1.5 pr-3 text-xs">
+              {user.imageUrl ? (
+                <img
+                  src={user.imageUrl}
+                  alt=""
+                  className="h-6 w-6 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
+                  {userInitials(user.name)}
+                </span>
+              )}
+              <span className="max-w-[130px] truncate font-medium text-slate-800 dark:text-slate-100">{user.name}</span>
             </div>
           )}
-          {onClose && (
+
+          {onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="Settings"
+              aria-label="Settings"
+              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+            >
+              <Settings size={15} aria-hidden="true" />
+            </button>
+          )}
+
+          {user ? (
+            <button
+              type="button"
+              onClick={() => signOutAndroid()}
+              title="Sign out"
+              aria-label="Sign out"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+            >
+              <LogOut size={15} aria-hidden="true" />
+            </button>
+          ) : onClose ? (
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
               aria-label="Close Android Studio"
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
-          )}
+          ) : null}
         </div>
       </header>
 
-      {/* Main body */}
-      <div className="flex-1 overflow-y-auto chat-scrollbar p-4 sm:p-6">
-        <div className="mx-auto max-w-4xl space-y-5">
-          {activeStep !== 'build' ? (
-            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 p-8 text-center">
-              <p className="text-base font-bold capitalize">{activeStep} is coming next</p>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                {activeStep === 'preview' && 'Live Android emulator streaming in the browser is planned for Phase 3.'}
-                {activeStep === 'listing' && 'AI screenshots, Play Store copy, and feature graphics are planned for Phase 4.'}
-                {activeStep === 'publish' && 'Direct Google Play Publishing API uploads are planned for Phase 5.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveStep('build')}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-              >
-                Back to Build
-              </button>
-            </div>
-          ) : authLoading ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-              <Loader2 size={16} className="animate-spin" />
-              Loading Android Studio…
-            </div>
-          ) : configError ? (
-            <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-5 text-sm text-rose-900 dark:text-rose-200">
-              <p className="font-semibold">Android Studio is unavailable right now</p>
-              <p className="mt-1 text-xs opacity-90">{configError}</p>
-              <button
-                type="button"
-                onClick={retryAuthLoad}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-current px-3 py-1.5 text-xs font-semibold"
-              >
-                <RefreshCw size={13} /> Try again
-              </button>
-            </div>
-          ) : !user ? (
-            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 p-8 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <ShieldCheck size={24} />
-              </div>
-              <h2 className="mt-4 text-lg font-bold">Sign in to build Android apps</h2>
-              <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
-                Only Android Studio needs an account. We store your app&apos;s encrypted signing key so every future update is signed with the same key for Google Play.
-              </p>
-              <button
-                type="button"
-                disabled={!config?.clerkPublishableKey}
-                onClick={handleSignIn}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
-              >
-                Sign in with Google or GitHub
-              </button>
-              {signInError && (
-                <p role="alert" className="mt-3 text-xs text-rose-600 dark:text-rose-400">{signInError}</p>
-              )}
-              {!config?.enabled && (
-                <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">
-                  Note: the server is not fully configured for Android builds yet.
+      {/* Main two-column workspace */}
+      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+        {/* Left/Center scrollable build studio */}
+        <div className="flex-1 min-w-0 overflow-y-auto chat-scrollbar p-4 sm:p-6 lg:p-7">
+          <div className="mx-auto max-w-3xl space-y-5">
+            {activeStep !== 'build' ? (
+              <div className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900 p-8 text-center shadow-2xs">
+                <p className="text-base font-bold capitalize">{activeStep} is coming next</p>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                  {activeStep === 'preview' && 'Live Android emulator streaming in the browser is planned for Phase 3.'}
+                  {activeStep === 'listing' && 'AI screenshots, Play Store copy, and feature graphics are planned for Phase 4.'}
+                  {activeStep === 'publish' && 'Direct Google Play Publishing API uploads are planned for Phase 5.'}
                 </p>
-              )}
-            </div>
-          ) : (
-            <>
-              {/* Project selector */}
-              <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold">1. Project</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Pick a saved AppBlips project or upload a web/React zip.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      ref={uploadInputRef}
-                      type="file"
-                      accept=".zip,.html,.htm"
-                      className="hidden"
-                      onChange={handleUploadProjectFile}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => uploadInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
-                    >
-                      <FileArchive size={14} />
-                      Upload my own (.zip / .html)
-                    </button>
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveStep('build')}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                >
+                  Back to Build
+                </button>
+              </div>
+            ) : authLoading ? (
+              <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+                <Loader2 size={16} className="animate-spin" />
+                Loading Android Studio…
+              </div>
+            ) : configError ? (
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-5 text-sm text-rose-900 dark:text-rose-200">
+                <p className="font-semibold">Android Studio is unavailable right now</p>
+                <p className="mt-1 text-xs opacity-90">{configError}</p>
+                <button
+                  type="button"
+                  onClick={retryAuthLoad}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-current px-3 py-1.5 text-xs font-semibold"
+                >
+                  <RefreshCw size={13} /> Try again
+                </button>
+              </div>
+            ) : !user ? (
+              <div className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900 p-8 text-center shadow-2xs">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <ShieldCheck size={24} />
                 </div>
-
-                {buildableProjects.length > 0 && (
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {buildableProjects.slice(0, 9).map((proj) => {
-                      const picked = selectedProject?.id && selectedProject.id === proj.id;
-                      const studio = normalizeStudioMode(proj.studioMode);
-                      return (
-                        <button
-                          key={proj.id}
-                          type="button"
-                          onClick={() => handlePickProject(proj)}
-                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                            picked
-                              ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10'
-                              : 'border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-xs font-semibold">{proj.name || 'Untitled'}</p>
-                            <p className="text-[11px] capitalize text-slate-500 dark:text-slate-400">{studio}</p>
-                          </div>
-                          {picked && <CheckCircle2 size={15} className="shrink-0 text-emerald-600 dark:text-emerald-400" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                <h2 className="mt-4 text-lg font-bold">Sign in to build Android apps</h2>
+                <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
+                  Only Android Studio needs an account. We store your app&apos;s encrypted signing key so every future update is signed with the same key for Google Play.
+                </p>
+                <button
+                  type="button"
+                  disabled={!config?.clerkPublishableKey}
+                  onClick={handleSignIn}
+                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  Sign in with Google or GitHub
+                </button>
+                {signInError && (
+                  <p role="alert" className="mt-3 text-xs text-rose-600 dark:text-rose-400">{signInError}</p>
                 )}
-
-                {selectedProject?.uploadedFile && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs">
-                    <div className="flex items-center gap-2">
-                      <FileArchive size={15} className="text-emerald-600 dark:text-emerald-400" />
-                      <span className="font-semibold">{selectedProject.uploadedFile.name}</span>
-                      <span className="text-slate-500 dark:text-slate-400">({formatBytes(selectedProject.uploadedFile.size)})</span>
-                    </div>
-                    {selectedProject.uploadedFile.name.toLowerCase().endsWith('.zip') && (
-                      <div className="flex items-center gap-2">
-                        <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Project type:</label>
-                        <select
-                          value={uploadedKind}
-                          onChange={(e) => setUploadedKind(e.target.value)}
-                          className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-800 px-2 py-1 text-xs"
-                        >
-                          <option value="html">HTML / CSS / JS (has index.html)</option>
-                          <option value="codebase">React + Vite (runs npm build)</option>
-                        </select>
-                      </div>
-                    )}
-                  </div>
+                {!config?.enabled && (
+                  <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">
+                    Note: the server is not fully configured for Android builds yet.
+                  </p>
                 )}
-
-                {isWebsiteProject && (
-                  <div role="note" className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-300/70 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
-                    <AlertTriangle size={15} className="mt-0.5 shrink-0" />
-                    <p>
-                      <strong>Heads up for Website projects:</strong> Google Play sometimes rejects apps that look like a plain website wrapper. You can still build and test this APK freely.
-                    </p>
-                  </div>
-                )}
-              </section>
-
-              {/* App details & icon */}
-              <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-bold">2. App details &amp; icon</h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Set your app&apos;s display name, Android package ID, and launcher icon.
-                    </p>
-                  </div>
-                  {selectedApp?.hasKeystore && (
-                    <button
-                      type="button"
-                      onClick={() => openKeystoreModal(selectedApp.id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
-                    >
-                      <KeyRound size={13} />
-                      Signing key
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold mb-1" htmlFor="android-app-name">App name</label>
-                    <input
-                      id="android-app-name"
-                      type="text"
-                      maxLength={APP_NAME_MAX}
-                      value={appName}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setAppName(val);
-                        if (!packageIdTouched && !isPackageLocked) {
-                          setPackageId(suggestPackageId({ appName: val, ownerName: user?.name }));
-                        }
-                      }}
-                      placeholder="My App"
-                      className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="flex items-center gap-1.5 text-xs font-semibold mb-1" htmlFor="android-package-id">
-                      Package ID
-                      {isPackageLocked && (
-                        <span className="inline-flex items-center gap-1 rounded bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
-                          <Lock size={10} /> Locked
-                        </span>
-                      )}
-                    </label>
-                    <input
-                      id="android-package-id"
-                      type="text"
-                      value={packageId}
-                      disabled={isPackageLocked}
-                      onChange={(e) => {
-                        setPackageId(e.target.value);
-                        setPackageIdTouched(true);
-                      }}
-                      placeholder="com.yourname.myapp"
-                      className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-60"
-                    />
-                    {packageIdValidation ? (
-                      <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{packageIdValidation}</p>
-                    ) : (
-                      <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        {isPackageLocked
-                          ? 'Locked after first successful build — Google Play never allows changing a package ID.'
-                          : 'Editable until your first successful build, then locked for Google Play.'}
+              </div>
+            ) : (
+              <>
+                {/* 1. Project selector */}
+                <section className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900 dark:text-white">1. Project</h2>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        Pick a saved AppBlips project or upload a web/React zip.
                       </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={uploadInputRef}
+                        type="file"
+                        accept=".zip,.html,.htm"
+                        className="hidden"
+                        onChange={handleUploadProjectFile}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => uploadInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition-colors hover:bg-slate-50 dark:hover:bg-white/10"
+                      >
+                        <Upload size={14} aria-hidden="true" />
+                        Upload my own (.zip / .html)
+                      </button>
+                    </div>
+                  </div>
+
+                  {filteredProjects.length > 0 && (
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredProjects.slice(0, 9).map((proj) => {
+                        const picked = selectedProject?.id && selectedProject.id === proj.id;
+                        const studioLabel = studioDisplayLabel(proj.studioMode);
+                        const selectedTag = studioSelectedTag(proj.studioMode);
+                        const updatedLabel = formatRelativeTime(proj.updatedAt || proj.createdAt);
+                        return (
+                          <button
+                            key={proj.id}
+                            type="button"
+                            onClick={() => handlePickProject(proj)}
+                            className={`flex flex-col rounded-xl p-3.5 text-left transition-all ${
+                              picked
+                                ? 'border-[1.5px] border-emerald-500 bg-emerald-50/50 dark:bg-emerald-500/10 shadow-xs'
+                                : 'border border-slate-200/90 dark:border-white/10 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-white/20 hover:shadow-2xs'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                                  picked
+                                    ? 'bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-xs'
+                                    : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                                }`}
+                              >
+                                <ProjectStudioIcon studioMode={proj.studioMode} size={17} />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{proj.name || 'Untitled'}</p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">{studioLabel}</p>
+                              </div>
+                            </div>
+                            <div className={`mt-3 flex items-center gap-1.5 border-t pt-2.5 text-[11px] ${
+                              picked
+                                ? 'border-emerald-200/70 dark:border-emerald-500/20 font-semibold text-emerald-600 dark:text-emerald-400'
+                                : 'border-slate-100 dark:border-white/5 text-slate-400 dark:text-slate-500'
+                            }`}>
+                              {picked ? (
+                                <>
+                                  <CheckCircle2 size={13} className="shrink-0" aria-hidden="true" />
+                                  <span className="truncate">Selected · {selectedTag}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Clock size={12} className="shrink-0" aria-hidden="true" />
+                                  <span className="truncate">Last modified {updatedLabel}</span>
+                                </>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {searchQuery.trim() && filteredProjects.length === 0 && (
+                    <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                      No saved projects match &ldquo;{searchQuery.trim()}&rdquo;.
+                    </p>
+                  )}
+
+                  {selectedProject?.uploadedFile && (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10 px-3.5 py-2.5 text-xs">
+                      <div className="flex items-center gap-2">
+                        <FileArchive size={15} className="text-emerald-600 dark:text-emerald-400" />
+                        <span className="font-semibold">{selectedProject.uploadedFile.name}</span>
+                        <span className="text-slate-500 dark:text-slate-400">({formatBytes(selectedProject.uploadedFile.size)})</span>
+                      </div>
+                      {selectedProject.uploadedFile.name.toLowerCase().endsWith('.zip') && (
+                        <div className="flex items-center gap-2">
+                          <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Project type:</label>
+                          <select
+                            value={uploadedKind}
+                            onChange={(e) => setUploadedKind(e.target.value)}
+                            className="rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-800 px-2 py-1 text-xs"
+                          >
+                            <option value="html">HTML / CSS / JS (has index.html)</option>
+                            <option value="codebase">React + Vite (runs npm build)</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {isWebsiteProject && (
+                    <div role="note" className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200/90 bg-amber-50/90 dark:border-amber-400/25 dark:bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+                      <AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      <div className="space-y-1">
+                        <p className="leading-relaxed">
+                          <strong className="font-semibold">Heads up for Website projects:</strong> Google Play sometimes rejects apps that look like a plain website wrapper. You can still build and test this APK freely.
+                        </p>
+                        <a
+                          href={DOCS_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:underline"
+                        >
+                          Learn more
+                          <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* 2. App details & icon */}
+                <section className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-bold text-slate-900 dark:text-white">2. App details &amp; icon</h2>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        Set your app&apos;s display name, Android package ID, and launcher icon.
+                      </p>
+                    </div>
+                    {selectedApp?.hasKeystore && (
+                      <button
+                        type="button"
+                        onClick={() => openKeystoreModal(selectedApp.id)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+                      >
+                        <KeyRound size={13} />
+                        Signing key
+                      </button>
                     )}
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold mb-1" htmlFor="android-version-name">Version name</label>
-                    <input
-                      id="android-version-name"
-                      type="text"
-                      value={versionName}
-                      onChange={(e) => setVersionName(e.target.value)}
-                      placeholder="1.0"
-                      className="w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-slate-950 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-                    />
-                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      Next Play version code: <span className="font-mono font-semibold">{selectedApp?.nextVersionCode || 1}</span>
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">App icon (≥ 512×512 PNG/JPEG/WebP)</label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        ref={iconInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        onChange={handleIconPick}
-                      />
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 dark:border-white/15 bg-slate-100 dark:bg-white/5">
-                        {iconPreviewUrl
-                          ? <img src={iconPreviewUrl} alt="App icon preview" className="h-full w-full object-cover" />
-                          : <Smartphone size={18} className="text-slate-400" />}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5" htmlFor="android-app-name">App name</label>
+                      <div className="relative">
+                        <input
+                          ref={appNameInputRef}
+                          id="android-app-name"
+                          type="text"
+                          maxLength={APP_NAME_MAX}
+                          value={appName}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setAppName(val);
+                            if (!packageIdTouched && !isPackageLocked) {
+                              setPackageId(suggestPackageId({ appName: val, ownerName: user?.name }));
+                            }
+                          }}
+                          placeholder="My App"
+                          className="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-950 py-2 pl-3 pr-9 text-sm text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                        />
                         <button
                           type="button"
-                          onClick={() => iconInputRef.current?.click()}
-                          className="rounded-xl border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+                          onClick={() => appNameInputRef.current?.focus()}
+                          tabIndex={-1}
+                          aria-label="Edit app name"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                         >
-                          {iconFile ? 'Change icon' : 'Upload icon'}
+                          <SquarePen size={14} aria-hidden="true" />
                         </button>
-                        <label className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                          Adaptive bg
-                          <input
-                            type="color"
-                            value={iconBackground || '#ffffff'}
-                            onChange={(e) => setIconBackground(e.target.value)}
-                            className="h-6 w-6 cursor-pointer rounded border border-slate-300 dark:border-white/15 bg-transparent"
-                          />
-                        </label>
                       </div>
                     </div>
-                    {iconError && <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{iconError}</p>}
+
+                    <div>
+                      <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5" htmlFor="android-package-id">
+                        Package ID
+                        {isPackageLocked && (
+                          <span className="inline-flex items-center gap-1 rounded bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                            <Lock size={10} /> Locked
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        id="android-package-id"
+                        type="text"
+                        value={packageId}
+                        disabled={isPackageLocked}
+                        onChange={(e) => {
+                          setPackageId(e.target.value);
+                          setPackageIdTouched(true);
+                        }}
+                        placeholder="com.yourname.myapp"
+                        className="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-sm text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                      />
+                      {packageIdValidation ? (
+                        <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{packageIdValidation}</p>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                          {isPackageLocked
+                            ? 'Locked after first successful build — Google Play never allows changing a package ID.'
+                            : 'Editable until your first successful build, then locked for Google Play.'}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5" htmlFor="android-version-name">Version name</label>
+                      <input
+                        id="android-version-name"
+                        type="text"
+                        value={versionName}
+                        onChange={(e) => setVersionName(e.target.value)}
+                        placeholder="1.0"
+                        className="w-full rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                      <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                        Next Play version code: <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">{selectedApp?.nextVersionCode || 1}</span>
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">App icon (≥ 512×512 PNG/JPEG/WebP)</label>
+                      <div className="flex items-center gap-2.5">
+                        <input
+                          ref={iconInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={handleIconPick}
+                        />
+                        <div
+                          className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5"
+                          style={adaptiveBgEnabled ? { backgroundColor: iconBackground } : undefined}
+                        >
+                          {iconPreviewUrl
+                            ? <img src={iconPreviewUrl} alt="App icon preview" className="h-full w-full object-cover" />
+                            : <Smartphone size={18} className="text-slate-400" />}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => iconInputRef.current?.click()}
+                            className="rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-white/10"
+                          >
+                            {iconFile ? 'Change icon' : 'Upload icon'}
+                          </button>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            <span>Adaptive bg</span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={adaptiveBgEnabled}
+                              aria-label="Toggle adaptive icon background"
+                              onClick={() => setAdaptiveBgEnabled((v) => !v)}
+                              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                                adaptiveBgEnabled ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-white/15'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform ${
+                                  adaptiveBgEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
+                            {adaptiveBgEnabled && (
+                              <input
+                                type="color"
+                                value={iconBackground || '#ffffff'}
+                                onChange={(e) => setIconBackground(e.target.value)}
+                                aria-label="Adaptive icon background color"
+                                className="h-6 w-6 cursor-pointer rounded border border-slate-300 dark:border-white/15 bg-transparent"
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {iconError && <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">{iconError}</p>}
+                    </div>
                   </div>
-                </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={bundleCdn}
-                    onChange={(e) => setBundleCdn(e.target.checked)}
-                    className="h-4 w-4 rounded accent-emerald-600"
-                  />
-                  Bundle CDN libraries (Tailwind, Three.js, GSAP, Google Fonts) so the app works offline
-                </label>
-
-                {formError && (
-                  <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200">
-                    {formError}
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bundleCdn}
+                        onChange={(e) => setBundleCdn(e.target.checked)}
+                        className="h-4 w-4 rounded accent-emerald-600"
+                      />
+                      Bundle CDN libraries (Tailwind, Three.js, GSAP, Google Fonts) so the app works offline
+                    </label>
+                    {bundleCdn && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                        <Zap size={11} className="text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                        Offline Capable
+                      </span>
+                    )}
                   </div>
-                )}
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    disabled={submitting || ACTIVE_STATUSES.has(job?.status)}
-                    onClick={() => startBuild({ outputs: ['apk'] })}
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    {submitting ? <Loader2 size={14} className="animate-spin" /> : <Package size={14} />}
-                    Build APK (for testing)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submitting || ACTIVE_STATUSES.has(job?.status)}
-                    onClick={() => startBuild({ outputs: ['aab'] })}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-white/15 px-4 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-50"
-                  >
-                    Build AAB (for Google Play)
-                  </button>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Builds run one at a time (~1–2 min). Files stay downloadable for 7 days.
-                  </span>
-                </div>
-              </section>
+                  {formError && (
+                    <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-800 dark:text-rose-200">
+                      {formError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={submitting || ACTIVE_STATUSES.has(job?.status)}
+                      onClick={() => startBuild({ outputs: ['apk'] })}
+                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      {submitting ? <Loader2 size={14} className="animate-spin" /> : <Package size={14} aria-hidden="true" />}
+                      Build APK (for testing)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting || ACTIVE_STATUSES.has(job?.status)}
+                      onClick={() => startBuild({ outputs: ['aab'] })}
+                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-50"
+                    >
+                      Build AAB (for Google Play)
+                    </button>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      Builds run one at a time (~1–2 min). Files stay downloadable for 7 days.
+                    </span>
+                  </div>
+                </section>
 
               {/* Active / latest build status */}
               {job && (
@@ -1030,7 +1286,135 @@ export default function AndroidWorkspace({
               )}
             </>
           )}
+          </div>
         </div>
+
+        {/* Right panel: App Preview & Build Summary */}
+        <aside
+          aria-label="App Preview & Build Summary"
+          className="hidden xl:flex w-[320px] shrink-0 flex-col border-l border-slate-200/85 dark:border-white/10 bg-white dark:bg-slate-900/95 overflow-y-auto chat-scrollbar p-5"
+        >
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">App Preview &amp; Build Summary</h2>
+
+          {/* Live App Preview card */}
+          <div className="mt-4 rounded-2xl border border-slate-200/85 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] p-4">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <MonitorSmartphone size={14} className="text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              <span>Live App Preview</span>
+            </div>
+
+            {/* Phone bezel */}
+            <div className="relative mx-auto mt-3.5 flex h-[288px] w-[156px] flex-col items-center justify-center overflow-hidden rounded-[28px] border-[4px] border-slate-900 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 shadow-md">
+              {/* Dynamic Island pill */}
+              <div className="absolute top-2.5 left-1/2 h-3.5 w-14 -translate-x-1/2 rounded-full bg-slate-900 dark:bg-slate-800" aria-hidden="true" />
+
+              {/* Centered splash launcher preview */}
+              <div className="flex flex-col items-center text-center">
+                <div
+                  className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl shadow-sm ${
+                    iconPreviewUrl
+                      ? 'border border-slate-200/80 dark:border-white/15'
+                      : 'bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white'
+                  }`}
+                  style={iconPreviewUrl && adaptiveBgEnabled ? { backgroundColor: iconBackground } : undefined}
+                >
+                  {iconPreviewUrl ? (
+                    <img src={iconPreviewUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <ProjectStudioIcon studioMode={selectedProject?.studioMode} size={26} />
+                  )}
+                </div>
+                <p className="mt-3 line-clamp-2 text-xs font-bold leading-snug text-slate-900 dark:text-white">
+                  {previewAppName}
+                </p>
+              </div>
+
+              {/* Bottom home indicator */}
+              <div className="absolute bottom-2 left-1/2 h-1 w-14 -translate-x-1/2 rounded-full bg-slate-900/80 dark:bg-white/30" aria-hidden="true" />
+            </div>
+          </div>
+
+          {/* Build Target Summary */}
+          <div className="mt-5 border-t border-slate-100 dark:border-white/10 pt-4">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Build Target Summary</h3>
+            <dl className="mt-2.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Package</dt>
+                <dd className="truncate font-mono text-[11px] font-semibold text-slate-800 dark:text-slate-200" title={packageId || ''}>
+                  {packageId.trim() || '—'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Version</dt>
+                <dd className="font-semibold text-slate-800 dark:text-slate-200">
+                  {versionName.trim() || '1.0'} (Code {selectedApp?.nextVersionCode || 1})
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500 dark:text-slate-400">Target</dt>
+                <dd className="font-semibold text-slate-800 dark:text-slate-200">Android 13+ (API 33)</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Recent Builds */}
+          <div className="mt-5 border-t border-slate-100 dark:border-white/10 pt-4">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Recent Builds</h3>
+            {recentBuilds.length > 0 ? (
+              <ul className="mt-2.5 space-y-2.5">
+                {recentBuilds.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${
+                          item.ok ? 'bg-emerald-500' : item.failed ? 'bg-rose-500' : 'bg-amber-500'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate text-slate-700 dark:text-slate-300">
+                        <strong className="font-semibold text-slate-900 dark:text-white">Build #{item.number}</strong>
+                        {' · '}
+                        {item.type}
+                        {' · '}
+                        <span className={item.ok ? 'font-semibold text-emerald-600 dark:text-emerald-400' : item.failed ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-semibold text-amber-600 dark:text-amber-400'}>
+                          {item.status}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">{item.time}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+                No builds yet. Start an APK or AAB build to see history here.
+              </p>
+            )}
+          </div>
+
+          {/* Environment Checklist */}
+          <div className="mt-5 border-t border-slate-100 dark:border-white/10 pt-4">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">Environment Checklist</h3>
+            <ul className="mt-2.5 space-y-2 text-xs">
+              {[
+                { label: 'App Details', ready: isAppDetailsReady },
+                { label: 'Package ID', ready: isPackageIdReady },
+                { label: 'Project Ready', ready: isProjectReady },
+              ].map((item) => (
+                <li key={item.label} className="flex items-center gap-2">
+                  {item.ready ? (
+                    <CheckCircle2 size={15} className="shrink-0 text-emerald-500" aria-hidden="true" />
+                  ) : (
+                    <Circle size={15} className="shrink-0 text-slate-300 dark:text-slate-600" aria-hidden="true" />
+                  )}
+                  <span className={item.ready ? 'font-medium text-slate-800 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}>
+                    {item.label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
       </div>
 
       {/* Keystore download & backup modal */}

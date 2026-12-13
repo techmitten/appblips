@@ -117,6 +117,24 @@ export const savePromptSuggestionsCollapsed = (collapsed) => {
   }
 };
 
+// Boolean: whether the desktop side rail is collapsed to an icon strip.
+// Expanded by default; an explicit 'true' collapses it.
+export const HERO_RAIL_COLLAPSED_KEY = 'appblips-hero-rail-collapsed';
+export const loadHeroRailCollapsed = () => {
+  try {
+    return safeStorage('local')?.getItem(HERO_RAIL_COLLAPSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+export const saveHeroRailCollapsed = (collapsed) => {
+  try {
+    safeStorage('local')?.setItem(HERO_RAIL_COLLAPSED_KEY, collapsed ? 'true' : 'false');
+  } catch {
+    // Storage unavailable: the choice lasts only for this session.
+  }
+};
+
 // Boolean: whether the AI may search the web through the AI provider's own
 // search (lib/providerWeb.js), switched with the globe under the chat box.
 // On by default: the AI searches only when a request needs real facts, and

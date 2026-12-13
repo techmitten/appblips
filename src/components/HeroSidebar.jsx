@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  FolderOpen, Settings,
+  FolderOpen, Settings, PanelLeftClose, PanelLeftOpen, Plus,
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
   Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
@@ -10,10 +10,20 @@ import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
 import { isDesktop, desktopBridge } from '../lib/desktop';
+import { loadHeroRailCollapsed, saveHeroRailCollapsed } from '../lib/config';
 import { displayBuildPrompt } from '../lib/buildMessages';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
+
+const STUDIO_SUBTITLES = {
+  auto: 'Smart Studio',
+  app: 'App Studio',
+  website: 'Website Studio',
+  game: 'Game Studio',
+  agent: 'Live Agent',
+  android: 'Android Studio',
+};
 
 // Saved projects shown in the mobile menu; All projects opens the Saved
 // projects window with the rest.
@@ -38,27 +48,42 @@ const historyGroups = (versions, chatSessions) => {
 };
 
 // Side rail of the studio shell (HeroLanding), shown from the home page
-// through the whole build. On desktop it is one fixed strip, never wider:
-// each key is an icon over a short caption, so it reads without opening
-// anything over the workspace. Keys with a list (Import & Export, History,
-// Help) open a small menu beside the key; Projects opens the Saved projects
-// window. Below `lg` it folds into a compact top bar with a slide-out menu.
-// Top to bottom it groups:
-//   Create      New, Import & Export, App Store
-//   Library     Projects and, once a build exists (`workspaceActive`),
-//               History (the project's versions; pick one to restore it)
-//   Settings    Extensions, Settings, the theme switch
-//   Help        one key with a menu: docs, tour, What's New, feedback
-//   Leave       Hide chat, Exit and (desktop) Quit, with a build open
-// The mobile top bar also carries the Chat/Preview switch and Build/Ask.
+// through the whole build. On desktop it starts expanded (icon + label) and
+// can be collapsed to a compact icon strip; the choice persists in localStorage.
+// Keys with a list (Import & Export, History, Help) open a small menu beside
+// the key; Projects opens the Saved projects window. Below `lg` it folds into
+// a compact top bar with a slide-out menu.
 //
-// `caption` is the short word under the icon; `label` names the key for
-// screen readers; `tip` is a longer hover hint, shown only when it says more
-// than the caption.
-function RailItem({ ref, icon: Icon, iconNode = null, caption, label = caption, tip, onClick, onMouseEnter, onMouseLeave, primary = false, active = false, tour, tipKey, ariaPressed, ariaExpanded, ariaCurrent, ariaHaspopup }) {
-  const className = `hero-rail-item${primary ? ' hero-rail-item-primary' : ''}${active ? ' hero-rail-item-active' : ''}`;
-  const tipProps = tip && tip !== caption
-    ? { 'data-tip': tip, 'data-tip-side': 'right', 'data-tip-key': tipKey }
+// `caption` is the short word shown under the icon when collapsed (and as the
+// fallback label); `expandedLabel` is the full row label when expanded; `label`
+// names the key for screen readers; `tip` is a hover hint shown when collapsed
+// or when it adds context beyond the label.
+function RailItem({
+  ref,
+  icon: Icon,
+  iconNode = null,
+  caption,
+  expandedLabel = caption,
+  label = caption,
+  tip,
+  badge = null,
+  collapsed = false,
+  onClick,
+  onMouseEnter,
+  onMouseLeave,
+  primary = false,
+  active = false,
+  tour,
+  tipKey,
+  ariaPressed,
+  ariaExpanded,
+  ariaCurrent,
+  ariaHaspopup,
+}) {
+  const className = `hero-rail-item${primary ? ' hero-rail-item-primary' : ''}${active ? ' hero-rail-item-active' : ''}${collapsed ? ' is-collapsed' : ''}`;
+  const showTip = collapsed ? (tip || expandedLabel || caption) : (tip && tip !== expandedLabel && tip !== caption ? tip : null);
+  const tipProps = showTip
+    ? { 'data-tip': showTip, 'data-tip-side': 'right', 'data-tip-key': tipKey }
     : {};
   return (
     <button
@@ -76,8 +101,10 @@ function RailItem({ ref, icon: Icon, iconNode = null, caption, label = caption, 
       data-tour={tour}
       {...tipProps}
     >
-      {iconNode || <Icon size={19} aria-hidden="true" className="shrink-0" />}
+      {iconNode || <Icon size={collapsed ? 19 : 17} aria-hidden="true" className="shrink-0" />}
+      <span className="hero-rail-label" aria-hidden="true">{expandedLabel}</span>
       <span className="hero-rail-caption" aria-hidden="true">{caption}</span>
+      {badge}
     </button>
   );
 }
@@ -118,10 +145,25 @@ export default function HeroSidebar({
 }) {
   const recentProjects = recents.slice(0, MAX_RECENTS);
 
+  // Desktop rail starts expanded and persists the user's collapse choice.
+  const [collapsed, setCollapsed] = useState(() => loadHeroRailCollapsed());
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      saveHeroRailCollapsed(next);
+      return next;
+    });
+  };
+
+  const isAndroidWorkspace = workspaceActive && studioMode === 'android';
   const showHistory = workspaceActive && studioMode !== 'agent';
   const groups = showHistory ? historyGroups(versions, chatSessions) : [];
   const showGroupLabels = groups.length > 1;
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
+  const brandTitle = isAndroidWorkspace ? 'AppBlips / Android Studio' : 'AppBlips';
+  const brandSubtitle = isAndroidWorkspace
+    ? 'Personal Workspace'
+    : (STUDIO_SUBTITLES[studioMode] || 'Smart Studio');
 
   // On the home page the studio you are in is the current one.
   const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
@@ -196,16 +238,21 @@ export default function HeroSidebar({
   return (
     <>
     <aside
-      className="hero-rail shrink-0 flex flex-row lg:flex-col items-center lg:items-stretch gap-1 px-2 py-2 lg:px-1.5 lg:py-0"
+      className={`hero-rail shrink-0 flex flex-row lg:flex-col items-center lg:items-stretch gap-1 px-2 py-2 lg:px-2.5 lg:py-0${collapsed ? ' is-collapsed' : ' is-expanded'}`}
+      data-collapsed={collapsed ? 'true' : 'false'}
       aria-label="Studio navigation"
     >
-      <div className="hero-rail-brand flex items-center gap-2 px-1.5">
-        {/* The brand: the wave mark alone, on every width. */}
+      <div className="hero-rail-brand flex items-center gap-2 px-1">
+        {/* Brand emblem + title/subtitle when expanded on desktop. */}
         {(() => {
           const brandContent = (
             <>
               <span className="hero-rail-brand-badge" aria-hidden="true">
                 <img src="/favicon.svg" alt="" width={512} height={512} className="hero-rail-logo-mark" draggable={false} />
+              </span>
+              <span className="hero-rail-brand-text hidden lg:flex flex-col min-w-0">
+                <span className="hero-rail-brand-title truncate">{brandTitle}</span>
+                <span className="hero-rail-brand-sub truncate">{brandSubtitle}</span>
               </span>
             </>
           );
@@ -213,17 +260,28 @@ export default function HeroSidebar({
             <button
               type="button"
               onClick={() => onNewProject('auto')}
-              className="hero-rail-brand-mark flex items-center min-w-0"
+              className="hero-rail-brand-mark flex items-center min-w-0 flex-1"
               aria-label="AppBlips — New project"
             >
               {brandContent}
             </button>
           ) : (
-            <span className="hero-rail-brand-mark flex items-center min-w-0" role="img" aria-label="AppBlips">
+            <span className="hero-rail-brand-mark flex items-center min-w-0 flex-1" role="img" aria-label="AppBlips">
               {brandContent}
             </span>
           );
         })()}
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          className="hero-rail-collapse-btn hidden lg:inline-flex"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          data-tip={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          data-tip-side="right"
+        >
+          {collapsed ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}
+        </button>
       </div>
 
       {/* Below lg the workspace shows one pane at a time; the Chat/Preview
@@ -270,12 +328,14 @@ export default function HeroSidebar({
       <nav className="hero-rail-nav hidden lg:flex flex-col items-stretch lg:flex-1 min-h-0" aria-label="Studio actions">
         {/* Create: the ways to begin, one block so the home tour can point
             at it, then the App Store to find something to start from. */}
-        <div className="flex flex-col items-stretch gap-0.5" data-tour="start">
+        <div className="flex flex-col items-stretch gap-1" data-tour="start">
           <RailItem
-            icon={Sparkles}
+            icon={isAndroidWorkspace ? Plus : Sparkles}
             caption="New"
+            expandedLabel={isAndroidWorkspace ? 'New Build' : 'New project'}
             label="New project"
             tip="Start a new project (auto-picks App, Website or Game)"
+            collapsed={collapsed}
             primary
             onClick={() => onNewProject?.('auto')}
             active={currentStudio === 'auto'}
@@ -287,7 +347,9 @@ export default function HeroSidebar({
                 ref={transferRef}
                 icon={ArrowDownUp}
                 caption="Import & Export"
+                expandedLabel="Import & Export"
                 tip="Import a site or export this project"
+                collapsed={collapsed}
                 onClick={() => setTransferOpen((open) => !open)}
                 ariaHaspopup="menu"
                 ariaExpanded={transferOpen}
@@ -321,7 +383,15 @@ export default function HeroSidebar({
           )}
         </div>
         {onOpenStore && (
-          <RailItem icon={Store} caption="App Store" tip="Find and install apps built with AppBlips" tour="explore" onClick={onOpenStore} />
+          <RailItem
+            icon={Store}
+            caption="App Store"
+            expandedLabel={isAndroidWorkspace ? 'App Store Connect' : 'App Store'}
+            tip="Find and install apps built with AppBlips"
+            collapsed={collapsed}
+            tour="explore"
+            onClick={onOpenStore}
+          />
         )}
 
         {/* Library: saved projects, and this project's versions. */}
@@ -329,9 +399,12 @@ export default function HeroSidebar({
         <RailItem
           icon={FolderOpen}
           caption="Projects"
+          expandedLabel="Projects"
           label={savedAppsCount > 0 ? `Saved projects (${savedAppsCount})` : 'Saved projects'}
           tip="My saved projects"
           tipKey={SHORTCUT_HINTS.apps}
+          collapsed={collapsed}
+          badge={savedAppsCount > 0 ? <span className="hero-rail-count" aria-hidden="true">{savedAppsCount}</span> : null}
           tour="apps"
           onClick={onOpenApps}
           ariaHaspopup="dialog"
@@ -342,8 +415,11 @@ export default function HeroSidebar({
               ref={historyRef}
               icon={History}
               caption="History"
+              expandedLabel={isAndroidWorkspace ? 'Build History' : 'History'}
               label={versions.length > 0 ? `History (${versions.length} versions)` : 'History'}
               tip="Versions of this project"
+              collapsed={collapsed}
+              badge={versions.length > 0 ? <span className="hero-rail-count" aria-hidden="true">{versions.length}</span> : null}
               onClick={() => setHistoryOpen((open) => !open)}
               ariaHaspopup="menu"
               ariaExpanded={historyOpen}
@@ -382,9 +458,17 @@ export default function HeroSidebar({
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
         {/* Settings */}
-        <RailItem icon={Plug} caption="Extensions" tip="Connect services like forms, payments and analytics" tour="extensions" onClick={onOpenExtensions} />
-        <RailItem icon={Settings} caption="Settings" tour="settings" onClick={onOpenSettings} />
-        <RailItem icon={ThemeIcon} caption={resolvedTheme === 'dark' ? 'Light' : 'Dark'} label={themeTip} tip={themeTip} onClick={onToggleTheme} />
+        <RailItem icon={Plug} caption="Extensions" expandedLabel="Extensions" tip="Connect services like forms, payments and analytics" collapsed={collapsed} tour="extensions" onClick={onOpenExtensions} />
+        <RailItem icon={Settings} caption="Settings" expandedLabel="Settings" collapsed={collapsed} tour="settings" onClick={onOpenSettings} />
+        <RailItem
+          icon={ThemeIcon}
+          caption={resolvedTheme === 'dark' ? 'Light' : 'Dark'}
+          expandedLabel={resolvedTheme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          label={themeTip}
+          tip={themeTip}
+          collapsed={collapsed}
+          onClick={onToggleTheme}
+        />
 
         {/* Help: one key, one menu. Lit while What's New is open, since
             that panel is opened from here. */}
@@ -392,7 +476,10 @@ export default function HeroSidebar({
           ref={helpRef}
           icon={CircleHelp}
           caption="Help"
+          expandedLabel="Help & Docs"
+          label="Help"
           tip={helpOpen ? undefined : 'Docs, tour, updates and feedback'}
+          collapsed={collapsed}
           tour="help"
           onClick={() => {
             clearHelpCloseTimer();
@@ -447,7 +534,9 @@ export default function HeroSidebar({
           <RailItem
             icon={buildPaneCollapsed ? MessageSquare : MessageSquareOff}
             caption={buildPaneCollapsed ? 'Show chat' : 'Hide chat'}
+            expandedLabel={buildPaneCollapsed ? 'Show chat' : 'Hide chat'}
             tip={buildPaneCollapsed ? 'Show the build/chat pane' : 'Hide the build/chat pane'}
+            collapsed={collapsed}
             onClick={onToggleBuildPane}
             ariaPressed={buildPaneCollapsed}
             active={buildPaneCollapsed}
@@ -456,9 +545,17 @@ export default function HeroSidebar({
         {workspaceActive && (
           <>
             <span className="hero-rail-sep" role="separator" />
-            <RailItem icon={DoorOpen} caption="Exit" tip="Close this project and go to the home page" onClick={onExit} />
+            <RailItem
+              icon={DoorOpen}
+              caption="Exit"
+              expandedLabel="Exit Workspace"
+              label="Exit"
+              tip="Close this project and go to the home page"
+              collapsed={collapsed}
+              onClick={onExit}
+            />
             {isDesktop && (
-              <RailItem icon={Power} caption="Quit" tip="Quit AppBlips" onClick={() => desktopBridge.app.quit()} />
+              <RailItem icon={Power} caption="Quit" expandedLabel="Quit App" label="Quit" tip="Quit AppBlips" collapsed={collapsed} onClick={() => desktopBridge.app.quit()} />
             )}
           </>
         )}
