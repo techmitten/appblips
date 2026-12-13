@@ -19,7 +19,7 @@ const {
 const { buildHtmlSystemPrompt, buildConnectorDirective, buildAskConnectorNote, WEBSITE_HTML_SYSTEM_PROMPT } = await import('../src/lib/prompts.js');
 
 const KEY = '3f2b8c1e-9a4d-4e6b-8c7a-1d2e3f4a5b6c';
-const NOTHING = { web3forms: { enabled: false, key: '' }, umami: { enabled: false, key: '' }, plausible: { enabled: false, key: '' }, googleAnalytics: { enabled: false, key: '' }, tawkto: { enabled: false, key: '' }, square: { enabled: false, key: '' }, pollinations: { enabled: false, key: '', account: '', aiPayer: 'visitors', siteKey: '', siteKeyAccepted: false }, sheets: { enabled: false, key: '' }, puter: { enabled: false, key: '' }, pixabay: { enabled: false, key: '', keyHint: '' }, tavily: { enabled: false, key: '', keyHint: '' }, 'ai-images': { enabled: false, key: '', keys: { gemini: '', openai: '', openrouter: '' }, defaultProvider: '' }, deepseekSearch: { enabled: true, key: '' }, claudeSearch: { enabled: true, key: '' }, openaiSearch: { enabled: true, key: '' }, geminiSearch: { enabled: true, key: '' }, grokSearch: { enabled: true, key: '' }, openrouterSearch: { enabled: true, key: '' }, seo: { enabled: false, key: '' }, images: { enabled: false, key: '' } };
+const NOTHING = { web3forms: { enabled: false, key: '' }, umami: { enabled: false, key: '' }, plausible: { enabled: false, key: '' }, googleAnalytics: { enabled: false, key: '' }, tawkto: { enabled: false, key: '' }, square: { enabled: false, key: '' }, pollinations: { enabled: false, key: '', account: '', aiPayer: 'visitors', siteKey: '', siteKeyAccepted: false }, sheets: { enabled: false, key: '' }, puter: { enabled: false, key: '' }, pixabay: { enabled: false, key: '', keyHint: '' }, tavily: { enabled: false, key: '', keyHint: '' }, 'ai-images': { enabled: false, key: '', keys: { gemini: '', openai: '', openrouter: '' }, defaultProvider: '' }, deepseekSearch: { enabled: true, key: '' }, claudeSearch: { enabled: true, key: '' }, openaiSearch: { enabled: true, key: '' }, geminiSearch: { enabled: true, key: '' }, grokSearch: { enabled: true, key: '' }, openrouterSearch: { enabled: true, key: '' }, obfuscator: { enabled: false, key: '' }, seo: { enabled: false, key: '' }, images: { enabled: false, key: '' } };
 
 // Nothing saved: everything off, nothing active.
 assert.deepEqual(loadConnectors(), NOTHING);
@@ -246,7 +246,9 @@ assert.equal(buildHtmlSystemPrompt('game', chat), buildHtmlSystemPrompt('game'))
 // Pixabay and AI Images, which the AI never uses directly.
 for (const id of CONNECTOR_IDS) {
   const { about, page, prompts = [] } = CONNECTOR_DEFINITIONS[id];
-  if (id === 'pixabay' || id === 'ai-images') assert.equal(CONNECTOR_DEFINITIONS[id].prompts, undefined, `${id}: no prompts`);
+  // Pixabay and AI Images the AI never uses directly; Obfuscator acts at
+  // publish, not build, so none of them has prompts to copy into the chat.
+  if (id === 'pixabay' || id === 'ai-images' || id === 'obfuscator') assert.equal(CONNECTOR_DEFINITIONS[id].prompts, undefined, `${id}: no prompts`);
   else assert.ok(Array.isArray(prompts) && prompts.length > 0, `${id}: prompts`);
   for (const prompt of prompts) assert.ok(typeof prompt === 'string' && prompt.trim(), `${id}: prompt text`);
   assert.equal(new Set(prompts).size, prompts.length, `${id}: prompts are unique (they are React keys)`);

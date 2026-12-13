@@ -357,6 +357,11 @@ export default defineConfig(({ mode }) => {
             const pkg = packageOf(id);
             if (pkg === 'motion' || pkg === 'framer-motion' || pkg.startsWith('motion-')) return undefined;
             if (pkg === 'acorn' || pkg === 'acorn-jsx' || pkg === 'sucrase') return undefined;
+            // Only a publish with the Obfuscator extension on loads this, via
+            // dynamic import() (lib/obfuscate.js). Its browser build is one
+            // self-contained bundle, so keeping that package out of the eager
+            // vendor chunk leaves it in its own lazy chunk.
+            if (pkg === 'javascript-obfuscator') return undefined;
             // Only imported codebases use these, through dynamic import(), so
             // keep them out of the eager vendor chunk.
             if (id.includes('esbuild-wasm') || id.includes('fflate')) return 'vendor_codebase';

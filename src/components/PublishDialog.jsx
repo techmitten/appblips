@@ -8,6 +8,9 @@ import {
   surgeLogin, surgePublish, surgeSignOut, surgeStatus, surgeUnpublish,
 } from '../lib/surge';
 import { addNoIndex } from '../lib/seo';
+import { isObfuscationEnabled } from '../lib/connectors';
+import { obfuscatePublishPages } from '../lib/obfuscate';
+import { logError } from '../lib/errorLog';
 import { inlineTailwind } from '../lib/tailwindBuild';
 import { assemblePages } from '../lib/pages';
 import { buildPwaManifest, buildServiceWorker, defaultPwaIconBase64, injectPwaPrompt } from '../lib/pwa';
@@ -400,7 +403,22 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
       return;
     }
     // Swap the Tailwind CDN for the CSS it generates (lib/tailwindBuild.js).
-    const pages = await inlineTailwind(rawPages);
+    let pages = await inlineTailwind(rawPages);
+    // Obfuscator extension (lib/obfuscate.js): scramble the site's JavaScript
+    // just before upload, when the switch is on. The JSX is already compiled to
+    // real JS by now (buildSite/buildFiles run the export transform), so inline
+    // module scripts and .js files are ready to obfuscate. Done before the
+    // snapshot below so a Remix widget never embeds the readable source.
+    if (isObfuscationEnabled()) {
+      try {
+        const result = await obfuscatePublishPages(pages);
+        pages = result.pages;
+      } catch (err) {
+        // Obfuscation is best-effort: a failure here must not block the
+        // publish, so fall back to the readable pages.
+        logError('Could not obfuscate the site; publishing readable code', err);
+      }
+    }
     // Snapshot clean pages before injecting noindex, PWA prompt, or Remix widget.
     const cleanPages = { ...pages };
     if (!searchable || locked) {

@@ -825,6 +825,39 @@ export const CONNECTOR_DEFINITIONS = {
       ],
     },
   },
+  // Native like SEO: no service, no key, nothing sent anywhere. The switch is
+  // global and acts at publish time (PublishDialog + lib/obfuscate.js), not at
+  // build time, so the AI never hears about it: native connectors are left out
+  // of getActiveConnectors. Starts off.
+  obfuscator: {
+    id: 'obfuscator',
+    name: 'Obfuscator',
+    tagline: 'Scramble your code when you publish',
+    description: 'Make the JavaScript on your published site hard to read, so your work is not just there in plain view. Your own project files stay the readable original. Nothing is sent to any other service.',
+    native: true,
+    homeUrl: 'https://obfuscator.io/',
+    homeLinkLabel: 'About obfuscator.io',
+    page: {
+      enableDescription: 'When you publish, AppBlips scrambles the JavaScript in your site. It runs here in your browser; your saved project is untouched.',
+      connected: 'On. Your next publish will scramble its JavaScript.',
+    },
+    about: {
+      what: 'Obfuscator rewrites the JavaScript of your published site into a working but hard-to-read form, using the open-source engine behind obfuscator.io. It runs in your browser the moment you publish, so nothing extra is sent anywhere, and it changes only what AppBlips uploads — your project keeps its clean, original code.',
+      steps: [
+        'Turn Obfuscator on.',
+        'Publish your project as usual (the Publish button).',
+        'Just before upload, AppBlips scrambles the JavaScript in your pages and script files. Names are replaced and text is packed away, so the served code is hard to follow.',
+        'Your site works the same for visitors. To change it, edit your project in AppBlips as always and publish again.',
+      ],
+      notes: [
+        'This makes code harder to read, not impossible. A determined person with the right tools can still work it out, and anything in the browser can be seen — treat it as a deterrent, never as a place to hide secrets or keys.',
+        'Only your published site is affected. Exporting, the preview, and your saved project all keep the readable code.',
+        'Scrambled code is a little larger and can run a touch slower. The extension keeps the heavier, riskier transforms off so sites stay reliable.',
+        'If a piece of code can’t be scrambled it is published readable rather than broken, so the site keeps working.',
+        'Imported codebases are published through their own build and aren’t affected by this.',
+      ],
+    },
+  },
   // Native like SEO: no service, no key. The switch is global; the images are
   // per project (lib/galleryImages.js) and each can also be switched off. Like
   // the others it starts off. The AI hears about the images through the gallery note in prompts.js,
@@ -977,6 +1010,10 @@ export const getSheetsScriptUrl = (connectors = loadConnectors()) => (
 // Whether pages may use Puter (puterHelper.js): adds its script to exports
 // and its stand-in to the preview.
 export const isPuterEnabled = (connectors = loadConnectors()) => connectorStatus('puter', connectors) === 'connected';
+
+// Whether a publish should scramble its JavaScript (the Obfuscator extension,
+// lib/obfuscate.js). Read by PublishDialog, nothing else.
+export const isObfuscationEnabled = (connectors = loadConnectors()) => connectorStatus('obfuscator', connectors) === 'connected';
 
 export const getPollinationsSiteKey = (connectors = loadConnectors()) => {
   const { enabled, aiPayer, siteKey = '', siteKeyAccepted } = connectors.pollinations || {};

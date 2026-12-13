@@ -9,6 +9,7 @@ Tools are features built into AppBlips that the AI uses in your projects. Unlike
 - **[SEO](#seo):** helps search engines find your site.
 - **[My images](#my-images-beta) (beta):** lets the AI use your own photos and logos.
 - **[Web search](#web-search-with-your-ai-provider):** lets the AI look up facts using your AI provider's search.
+- **[Obfuscator](#obfuscator):** scrambles your site's code when you publish.
 
 ## Turn on a tool
 
@@ -107,6 +108,19 @@ Each AI provider has its own web search tool: **DeepSeek Web Search**, **Claude 
 - If the [Tavily](/features/connectors#tavily) extension is connected, the AI uses Tavily instead.
 - It doesn't work with a custom endpoint.
 
+## Obfuscator
+
+Obfuscator rewrites the JavaScript on your published site into a working but hard-to-read form, so your work isn't sitting there in plain view for anyone who opens the browser tools. It uses the open-source engine behind [obfuscator.io](https://obfuscator.io/), running in your browser the moment you publish — nothing is sent anywhere.
+
+1. Open **Settings → Tools** and click the **Obfuscator** card.
+2. Click **Enable Obfuscator**.
+3. Publish your project as usual. Just before upload, AppBlips scrambles the JavaScript in your pages and script files.
+
+- **Your project stays readable.** Only the published site is scrambled; your saved project, the preview and anything you export keep the clean, original code. Edit as always and publish again to update the live site.
+- **It's a deterrent, not a vault.** Obfuscation makes code harder to read, not impossible, and everything in a browser can still be seen. Never rely on it to hide secrets or keys.
+- **Sites stay reliable.** The heavier, riskier transforms are left off, so your site keeps working. Scrambled code is a little larger and can run a touch slower. If a piece of code can't be scrambled, it's published readable rather than broken.
+- **Imported codebases** are published through their own build and aren't affected.
+
 ## Privacy
 
-SEO uses no outside service. It only reads your website after you say yes. Your answers are saved with the project and go only to your AI provider. My images keeps your pictures with the project on your device. For everything AppBlips connects to, see [the FAQ](/reference/faq).
+SEO uses no outside service. It only reads your website after you say yes. Your answers are saved with the project and go only to your AI provider. My images keeps your pictures with the project on your device. Obfuscator runs entirely in your browser and sends nothing to any service. For everything AppBlips connects to, see [the FAQ](/reference/faq).

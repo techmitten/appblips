@@ -2,7 +2,7 @@ import { ConfirmedLink } from './ExternalLinkConfirm';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, Camera, Check, Cloud, CircleCheck, CircleAlert, Copy, ExternalLink, Globe, Images, ImageUp, Info, MessagesSquare, Plus, Search, PackagePlus,
+  ArrowLeft, Camera, Check, Cloud, CircleCheck, CircleAlert, Copy, ExternalLink, Globe, Images, ImageUp, Info, MessagesSquare, Plus, Search, PackagePlus, ShieldHalf,
 } from 'lucide-react';
 import { SettingRow, Switch, FIELD_CLASS } from './SettingControls';
 import ConnectorInfoModal from './ConnectorInfoModal';
@@ -17,6 +17,7 @@ import SheetsConnector from './SheetsConnector';
 import PuterConnector from './PuterConnector';
 import ImagesConnector from './ImagesConnector';
 import AiImagesConnector from './AiImagesConnector';
+import ObfuscatorConnector from './ObfuscatorConnector';
 import PublishDialog from './PublishDialog';
 import {
   CONNECTOR_DEFINITIONS, CONNECTOR_IDS, PROVIDER_SEARCH_CONNECTORS, connectorStatus, loadConnectors, saveConnectors,
@@ -84,6 +85,7 @@ const ICONS = {
   square: SquareLogo,
   sheets: SheetsLogo,
   seo: Search, images: Images,
+  obfuscator: tinted(ShieldHalf, 'text-[#6366f1]'),
   ...PROVIDER_SEARCH_ICONS,
 };
 
@@ -410,6 +412,8 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
                 onOpenAiImages={() => openPage('ai-images')}
               />
             )
+            : openId === 'obfuscator'
+            ? <ObfuscatorConnector key={openId} state={connectors[openId]} onChange={(fields) => update(openId, fields)} />
             : CONNECTOR_DEFINITIONS[openId].native
             ? <SeoConnector key={openId} seoProject={seoProject} />
             : CONNECTOR_DEFINITIONS[openId].signIn
