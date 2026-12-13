@@ -353,12 +353,12 @@ export default function HeroLanding({
                           key={proj.id}
                           type="button"
                           onClick={() => onOpenAndroidStudio({ project: proj, step: 'build' })}
-                          className="flex flex-col items-start rounded-xl border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/5 px-3 py-2.5 text-left backdrop-blur-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/70 dark:hover:bg-emerald-500/15"
+                          className="android-glass-btn flex flex-col items-start rounded-2xl px-3.5 py-3 text-left"
                         >
-                          <span className="w-full truncate text-xs font-semibold text-slate-900 dark:text-white">
+                          <span className="w-full truncate text-sm font-semibold">
                             {proj.name || 'Untitled'}
                           </span>
-                          <span className="mt-0.5 text-[11px] capitalize text-slate-500 dark:text-slate-400">
+                          <span className="android-glass-sub mt-0.5 text-[11px] capitalize">
                             {normalizeStudioMode(proj.studioMode)}
                           </span>
                         </button>
@@ -366,12 +366,12 @@ export default function HeroLanding({
                     <button
                       type="button"
                       onClick={() => androidUploadInputRef.current?.click()}
-                      className="flex flex-col items-start justify-center rounded-xl border border-dashed border-slate-300 dark:border-white/25 bg-white/60 dark:bg-white/5 px-3 py-2.5 text-left transition-colors hover:border-emerald-500 hover:bg-emerald-50/60 dark:hover:bg-emerald-500/15"
+                      className="android-glass-btn flex flex-col items-start justify-center rounded-2xl px-3.5 py-3 text-left"
                     >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                        <FileArchive size={13} /> Upload my own
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                        <FileArchive size={14} /> Upload my own
                       </span>
-                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">.zip or .html</span>
+                      <span className="android-glass-sub mt-0.5 text-[11px]">.zip or .html</span>
                     </button>
                   </div>
                 </div>
@@ -469,10 +469,10 @@ export default function HeroLanding({
                       key={step.id}
                       type="button"
                       onClick={() => onOpenAndroidStudio({ project: null, step: step.id })}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-800 backdrop-blur-xs transition-colors hover:border-emerald-400 hover:bg-emerald-50/80 dark:hover:bg-emerald-500/15"
+                      className="android-glass-btn inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-semibold"
                     >
                       {step.label}
-                      {step.soon && <span className="rounded bg-slate-200/80 dark:bg-white/10 px-1 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">Soon</span>}
+                      {step.soon && <span className="android-glass-sub rounded bg-white/10 px-1 py-0.5 text-[10px] font-medium">Soon</span>}
                     </button>
                   ))}
                 </div>

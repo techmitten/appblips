@@ -175,7 +175,7 @@
   border: 1px solid rgb(from var(--color-accent) r g b / 0.4);
   color: var(--color-brand);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -209,7 +209,7 @@
   padding: 0.1rem 0.35rem;
   border-radius: 9999px;
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-slate-600);
   white-space: nowrap;
   cursor: pointer;
@@ -221,7 +221,7 @@
 }
 .element-bar-crumb-current {
   color: var(--color-slate-900);
-  font-weight: 700;
+  font-weight: 600;
   cursor: default;
 }
 .element-bar-crumb-current:hover {
@@ -297,7 +297,7 @@
   gap: 0.4rem;
   padding: 0 0.25rem;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--color-slate-700);
 }
@@ -305,7 +305,7 @@
 .element-bar-label {
   flex: none;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-slate-500);
@@ -400,7 +400,7 @@
   padding: 0.4rem 0.7rem;
   font-family: var(--font-control);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .element-bar-ready {
@@ -414,7 +414,7 @@
   background: var(--seg-track-bg);
   color: var(--color-slate-700);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 .element-bar-ready-clear {
   display: inline-flex;
@@ -552,7 +552,7 @@
   border-radius: 0.75rem;
   color: var(--color-slate-700);
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.15s, color 0.15s;
@@ -580,7 +580,7 @@
   white-space: nowrap;
 }
 .phone-tools-tab[aria-expanded="true"] .phone-tools-icon { color: inherit; }
-.phone-tools-icon-num { font-family: var(--font-mono); font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.phone-tools-icon-num { font-family: var(--font-mono); font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .phone-tools-icon-color {
   width: 1.25rem;
   height: 1.25rem;
@@ -610,7 +610,7 @@
   padding: 0.5rem 0.5rem 0.25rem 1rem;
   background: inherit;
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-slate-900);
 }
 .phone-tools-sheet-head small { font-weight: 500; color: var(--color-slate-500); margin-left: 0.4rem; }
@@ -632,7 +632,7 @@
   border: 1px solid var(--seg-track-border);
   color: var(--color-slate-800);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   -webkit-tap-highlight-color: transparent;
 }
 .phone-tools-tile[aria-pressed="true"] {
@@ -657,7 +657,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .phone-tools-step:disabled { opacity: 0.4; }
-.phone-tools-size { min-width: 5rem; text-align: center; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 700; color: var(--color-slate-900); font-variant-numeric: tabular-nums; }
+.phone-tools-size { min-width: 5rem; text-align: center; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 600; color: var(--color-slate-900); font-variant-numeric: tabular-nums; }
 .phone-tools-size small { font-size: 0.75rem; font-weight: 500; color: var(--color-slate-500); margin-left: 0.15rem; }
 
 .phone-tools-sheet .element-bar-font { min-height: 2.75rem; font-size: 1rem; }
@@ -686,7 +686,7 @@
   gap: 0.35rem;
   min-width: 0;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-slate-600);
 }
 .phone-input { width: 100%; height: 2.75rem; font-size: 16px; }
@@ -766,7 +766,7 @@
   color: var(--color-slate-900);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .element-bar-size:focus { outline: none; background: rgb(from var(--color-accent) r g b / 0.14); border-radius: var(--radius-control-inner); }
@@ -862,7 +862,7 @@
 .element-bar-pop-heading {
   padding: 0.5rem 0.6rem 0.25rem;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-slate-500);
@@ -1115,7 +1115,7 @@
 .insert-menu-heading {
   padding: 0.4rem 0.6rem 0.2rem;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-slate-500);
@@ -1132,7 +1132,7 @@
 
 .insert-menu-label {
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-slate-500);
@@ -1262,7 +1262,7 @@
   position: absolute;
   left: 0.5rem;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--color-slate-500);
   pointer-events: none;

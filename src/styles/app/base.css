@@ -89,11 +89,11 @@ textarea,
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.3s ease-out forwards;
+  animation: fadeIn 0.3s ease-out backwards;
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.2s ease-out forwards;
+  animation: scaleIn 0.2s ease-out backwards;
 }
 
 .animate-scale-out {
@@ -195,17 +195,20 @@ textarea,
   overflow: hidden;
 }
 
-/* Staggered fade-in for lists */
+/* Staggered fade-in for lists. Entrance animations use `backwards`, not
+   `both`/`forwards`: their last frame is the element's normal state, and a
+   held transform keeps the element on its own GPU layer, where Chrome draws
+   its text with grayscale smoothing and it looks soft. */
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-stagger-1 { animation: fadeInUp 0.35s 0.05s ease-out both; }
-.animate-stagger-2 { animation: fadeInUp 0.35s 0.10s ease-out both; }
-.animate-stagger-3 { animation: fadeInUp 0.35s 0.15s ease-out both; }
-.animate-stagger-4 { animation: fadeInUp 0.35s 0.20s ease-out both; }
-.animate-stagger-5 { animation: fadeInUp 0.35s 0.25s ease-out both; }
-.animate-fade-in-up { animation: fadeInUp 0.35s ease-out both; }
+.animate-stagger-1 { animation: fadeInUp 0.35s 0.05s ease-out backwards; }
+.animate-stagger-2 { animation: fadeInUp 0.35s 0.10s ease-out backwards; }
+.animate-stagger-3 { animation: fadeInUp 0.35s 0.15s ease-out backwards; }
+.animate-stagger-4 { animation: fadeInUp 0.35s 0.20s ease-out backwards; }
+.animate-stagger-5 { animation: fadeInUp 0.35s 0.25s ease-out backwards; }
+.animate-fade-in-up { animation: fadeInUp 0.35s ease-out backwards; }
 
 /* Vertical panel separator. A 1px border alone vanishes against the canvas on
    dark, so panels also carry a faint lit edge on their leading side. */

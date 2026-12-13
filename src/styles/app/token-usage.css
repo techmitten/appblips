@@ -48,7 +48,7 @@
 .token-usage-scope {
   margin: 0;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-slate-500);
@@ -67,7 +67,7 @@
 }
 .token-usage-total-value {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   color: var(--color-slate-900);
@@ -131,7 +131,7 @@
   border-radius: 2px;
 }
 .token-usage-label {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-slate-800);
 }
 :is(html.dark, .force-dark) .token-usage-label { color: rgb(255 255 255 / 0.9); }
@@ -149,7 +149,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.token-usage-value { font-weight: 600; }
+.token-usage-value { font-weight: 500; }
 .token-usage-percent,
 .token-usage-muted {
   font-size: 11px;
@@ -173,7 +173,7 @@
 :is(html.dark, .force-dark) .token-usage-facts dt { color: rgb(255 255 255 / 0.65); }
 .token-usage-facts dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 

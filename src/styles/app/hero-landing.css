@@ -144,7 +144,7 @@
 
 .hero-crumbs-current {
   color: var(--hero-title);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 
@@ -327,7 +327,7 @@
 .hero-title {
   color: var(--hero-title);
   font-size: clamp(1.875rem, 1.2rem + 2.4vw, 2.75rem);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.08;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -618,7 +618,7 @@
   background: var(--hero-kbd-bg);
   font-family: var(--font-control);
   font-size: 0.65625rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
 }
 
@@ -771,7 +771,7 @@
   overflow: hidden;
   max-width: 100%;
   font-size: 0.65625rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
@@ -806,7 +806,7 @@
   padding: 0 0.375rem;
   border-radius: 9999px;
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--hero-rail-muted);
   background: var(--hero-rail-hover);
@@ -829,7 +829,7 @@
   background: var(--hero-rail-primary);
   box-shadow: inset 0 0 0 1px var(--hero-rail-primary-edge);
   color: var(--hero-rail-fg-strong);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .hero-rail-item-primary:hover {
@@ -849,7 +849,7 @@
 
 .hero-rail-brand-title {
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 550;
   letter-spacing: -0.01em;
   color: var(--hero-rail-fg-strong);
 }
@@ -908,7 +908,7 @@
 .rail-menu-group {
   padding: 0.5rem 0.625rem 0.25rem;
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-slate-500);
 }
 
@@ -916,13 +916,13 @@
   flex: none;
   min-width: 1.75rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--color-slate-500);
 }
 
 .rail-menu-version.is-current {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-slate-950);
 }
 
@@ -1220,7 +1220,7 @@
 /* A bolder, tighter headline, set a size up: the page's one loud element. */
 .hero-landing:not(.dark) .hero-title {
   font-size: clamp(2rem, 1.25rem + 2.8vw, 3.1rem);
-  font-weight: 750;
+  font-weight: 650;
   letter-spacing: -0.045em;
 }
 
@@ -1604,4 +1604,39 @@
     0 0 0 3px rgb(30 89 143 / 0.16),
     0 1px 2px rgb(15 23 42 / 0.12),
     0 12px 28px -14px rgb(15 23 42 / 0.42);
+}
+
+/* Android studio hero buttons: dark glass with a soft rim and inner highlight. */
+.android-glass-btn {
+  color: #fff;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(180deg, rgba(48, 46, 56, 0.92) 0%, rgba(24, 23, 30, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.android-glass-btn:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: linear-gradient(180deg, rgba(58, 56, 68, 0.94) 0%, rgba(30, 29, 37, 0.96) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 10px 24px -10px rgba(0, 0, 0, 0.65);
+}
+
+.android-glass-btn:active {
+  transform: translateY(1px);
+}
+
+.android-glass-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
+}
+
+.android-glass-btn .android-glass-sub {
+  color: rgba(255, 255, 255, 0.6);
 }

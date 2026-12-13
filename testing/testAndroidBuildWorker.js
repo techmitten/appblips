@@ -32,6 +32,46 @@ test('the dev proxy forwards Android configuration and authenticated requests to
   ]);
 });
 
+test('the dev proxy swaps pk_live for local pk_test on localhost and handles dev sessions locally', async () => {
+  const upstreamCalls = [];
+  const livePk = `pk_live_${Buffer.from('clerk.appblips.com$').toString('base64')}`;
+  const forward = createAndroidBuildForwardApi({
+    fetch: async (url) => {
+      upstreamCalls.push(url);
+      return Response.json({ enabled: true, clerkPublishableKey: livePk, limits: { perUserDay: 10, perVisitorDay: 20 } });
+    },
+    verifyToken: async (token) => (token === 'dev-jwt' ? { userId: 'user_dev', sessionId: 'sess_dev' } : null),
+  });
+  const env = { CLERK_PUBLISHABLE_KEY: TEST_PK };
+
+  const cfgRes = await forward(new Request('http://localhost:5173/api/android-build/config'), env);
+  assert.equal(cfgRes.status, 200);
+  assert.deepEqual(await cfgRes.json(), {
+    enabled: true,
+    clerkPublishableKey: TEST_PK,
+    limits: { perUserDay: 10, perVisitorDay: 20 },
+  });
+
+  const appsRes = await forward(new Request('http://localhost:5173/api/android-build/apps', {
+    headers: { authorization: 'Bearer dev-jwt' },
+  }), env);
+  assert.equal(appsRes.status, 200);
+  assert.deepEqual(await appsRes.json(), { apps: [] });
+
+  const jobRes = await forward(new Request('http://localhost:5173/api/android-build/jobs', {
+    method: 'POST',
+    headers: { authorization: 'Bearer dev-jwt' },
+  }), env);
+  assert.equal(jobRes.status, 503);
+
+  // Only /config hit the production Worker; verified dev sessions did not 401 against prod.
+  assert.deepEqual(upstreamCalls, ['https://app-blips.islandapps.workers.dev/api/android-build/config']);
+
+  // Non-localhost hosts keep the production key untouched.
+  const prodHostRes = await forward(new Request('https://web.appblips.com/api/android-build/config'), env);
+  assert.equal((await prodHostRes.json()).clerkPublishableKey, livePk);
+});
+
 const b64url = (input) => Buffer.from(input).toString('base64')
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -360,4 +400,66 @@ test('createAndroidBuildApi handles keystore provisioning, ownership, locking, v
   assert.equal(ksData.storePassword, 'strong-random-password');
   assert.equal(ksData.keyAlias, 'upload');
   assert.equal(Buffer.from(ksData.keystoreBase64, 'base64').toString('utf8'), 'FAKE-PKCS12-BYTES');
+});
+
+test('the apps list settles builds the build server finished or no longer has', async () => {
+  const db = createTestD1();
+  const clock = 1_700_000_000_000;
+  const upstreamGets = [];
+  const env = {
+    ANDROID_BUILD_URL: 'https://build.appblips.com',
+    ANDROID_KEYSTORE_MASTER_KEY: MASTER_KEY,
+    CLERK_PUBLISHABLE_KEY: TEST_PK,
+  };
+  const api = createAndroidBuildApi({
+    now: () => clock,
+    verifyToken: async (tok) => (tok === 'tok-alice' ? { userId: 'user_alice' } : null),
+    fetch: async (url, init) => {
+      upstreamGets.push(`${init.method} ${url}`);
+      if (url.endsWith('/v1/jobs/job-gone')) return Response.json({ error: 'No such job.' }, { status: 404 });
+      if (url.endsWith('/v1/jobs/job-finished')) {
+        return Response.json({ status: 'done', artifacts: [{ type: 'apk', r2Key: 'builds/job-finished/a.apk', size: 1, uploaded: true }] });
+      }
+      if (url.endsWith('/v1/jobs/job-offline')) throw new Error('network down');
+      return Response.json({ error: 'unexpected' }, { status: 500 });
+    },
+  });
+
+  await db.prepare(
+    `INSERT INTO android_apps (id, user_id, local_project_id, name, package_id, locked, next_version_code, created_at, updated_at)
+     VALUES ('app-1', 'user_alice', NULL, 'Tip', 'com.alice.tip', 0, 4, ?, ?)`,
+  ).bind(clock, clock).run();
+  const insertBuild = (jobId, status, versionCode) => db.prepare(
+    `INSERT INTO android_builds (job_id, app_id, user_id, version_code, version_name, outputs, status, created_at, updated_at)
+     VALUES (?, 'app-1', 'user_alice', ?, '1.0', '["apk"]', ?, ?, ?)`,
+  ).bind(jobId, versionCode, status, clock - versionCode, clock - versionCode).run();
+  await insertBuild('job-done', 'done', 0);
+  await insertBuild('job-gone', 'android', 1);
+  await insertBuild('job-finished', 'queued', 2);
+  await insertBuild('job-offline', 'web', 3);
+
+  const res = await api(
+    new Request('https://web.appblips.com/api/android-build/apps', { headers: { authorization: 'Bearer tok-alice' } }),
+    env,
+    { db },
+  );
+  assert.equal(res.status, 200);
+  const { apps } = await res.json();
+  const byJob = Object.fromEntries(apps[0].builds.map((b) => [b.jobId, b]));
+  assert.equal(byJob['job-gone'].status, 'failed');
+  assert.match(byJob['job-gone'].error, /no longer has this build/);
+  assert.equal(byJob['job-finished'].status, 'done');
+  assert.equal(byJob['job-finished'].artifacts.length, 1);
+  assert.equal(byJob['job-offline'].status, 'web', 'an unreachable build server leaves the row alone');
+  assert.equal(byJob['job-done'].status, 'done');
+  assert.equal(apps[0].locked, true);
+  assert.ok(!upstreamGets.some((u) => u.endsWith('/job-done')), 'finished builds are not re-asked');
+
+  // Polling the forgotten job directly also reports it as failed.
+  const poll = await api(
+    new Request('https://web.appblips.com/api/android-build/jobs/job-gone', { headers: { authorization: 'Bearer tok-alice' } }),
+    env,
+    { db },
+  );
+  assert.equal((await poll.json()).status, 'failed');
 });

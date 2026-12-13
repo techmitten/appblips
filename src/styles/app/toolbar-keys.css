@@ -141,7 +141,7 @@
   background: var(--key-pressed-bg) !important;
   border-color: var(--key-on-rim);
   color: var(--key-on-ink) !important;
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: var(--key-shadow-pressed), 0 0 0 1px var(--key-on-rim);
   transform: translateY(1px);
 }

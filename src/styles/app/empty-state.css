@@ -433,7 +433,7 @@
 .live-code-peek-page {
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--peek-label);
   animation: fadeIn 0.25s ease-out;
 }
@@ -703,7 +703,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 

@@ -19,6 +19,12 @@
    --------------------------------------------------------------------------- */
 @theme {
   --font-sans: 'Poppins', system-ui, -apple-system, sans-serif;
+  /* Poppins reads heavy, so Tailwind's weights sit one step lighter than the
+     defaults: semibold is 500, bold is 600. Raw CSS follows the same scale. */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 800;
   /* Instrument voice: mono labels, version ticks, kbd, chat status. Deliberately
      distinct from Poppins (the human voice) -- the app already speaks mono in
      the code panel, so this formalizes an existing dichotomy. */
@@ -513,7 +519,7 @@
 
   h1, h2, h3 {
     font-family: var(--font-sans);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-slate-900);
     margin: 0;
   }

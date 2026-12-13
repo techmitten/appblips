@@ -396,7 +396,7 @@ button.chat-reaction-user:focus-visible {
   color: var(--alert-icon);
 }
 .build-alert-title {
-  font-weight: 600;
+  font-weight: 500;
 }
 .build-alert-body {
   color: var(--alert-muted);
@@ -415,7 +415,7 @@ button.chat-reaction-user:focus-visible {
   border: 1px solid var(--alert-border);
   background: transparent;
   color: var(--alert-fg);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 120ms;
 }

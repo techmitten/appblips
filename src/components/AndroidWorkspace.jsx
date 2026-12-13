@@ -256,13 +256,13 @@ export default function AndroidWorkspace({
     const sourceApps = selectedApp ? [selectedApp] : apps;
     for (const app of sourceApps) {
       for (const b of app.builds || []) {
-        if (job?.jobId && b.id === job.jobId) continue;
+        if (job?.jobId && (b.jobId || b.id) === job.jobId) continue;
         const type = (b.artifacts?.[0]?.type || b.outputs?.[0] || 'apk').toUpperCase();
         const statusRaw = String(b.status || 'done').toLowerCase();
         const ok = statusRaw === 'done' || statusRaw === 'success';
         const failed = statusRaw === 'failed' || statusRaw === 'cancelled';
         items.push({
-          id: b.id || `${app.id}-${b.versionCode}`,
+          id: b.jobId || b.id || `${app.id}-${b.versionCode}`,
           number: b.versionCode || b.buildNumber || 1,
           type,
           status: ok ? 'Success' : failed ? 'Failed' : 'Running',

@@ -95,6 +95,76 @@ async function attachDownloadUrls(artifacts, env, { now }) {
   }));
 }
 
+const BUILD_GONE_ERROR = 'The build server no longer has this build. Please start it again.';
+
+// Asks the build server for a job D1 still has as unfinished and saves what it
+// says. D1 rows only move forward when someone asks, so a build whose tab was
+// closed, or one the build server has dropped (it answers 404), would otherwise
+// show as running forever. Returns the fresh fields, or null when the build
+// server could not be asked (the row is left as it was).
+async function syncBuildRow(row, { db, env, fetchImpl, now }) {
+  const base = buildServerUrl(env);
+  if (!base) return null;
+  let res;
+  let data;
+  try {
+    res = await fetchImpl(`${base}/v1/jobs/${encodeURIComponent(row.job_id)}`, {
+      method: 'GET',
+      headers: buildServerHeaders(env, { accept: 'application/json' }),
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+    data = safeJsonParse(await res.text(), null);
+  } catch (err) {
+    console.error('[android-build] upstream poll failed:', err);
+    return null;
+  }
+
+  const ts = now();
+  let fresh;
+  if (res.status === 404) {
+    fresh = {
+      status: 'failed',
+      position: 0,
+      upload: { sentBytes: 0, totalBytes: 0 },
+      artifacts: safeJsonParse(row.artifacts_json, []),
+      warnings: safeJsonParse(row.warnings_json, []),
+      error: BUILD_GONE_ERROR,
+      logTail: [],
+    };
+  } else if (res.ok && data) {
+    fresh = {
+      status: data.status || row.status,
+      position: data.position ?? 0,
+      upload: data.upload || { sentBytes: 0, totalBytes: 0 },
+      artifacts: Array.isArray(data.artifacts) ? data.artifacts : safeJsonParse(row.artifacts_json, []),
+      warnings: Array.isArray(data.warnings) ? data.warnings : safeJsonParse(row.warnings_json, []),
+      error: data.error || null,
+      logTail: Array.isArray(data.logTail) ? data.logTail : [],
+    };
+  } else {
+    return null;
+  }
+
+  await db.prepare(
+    `UPDATE android_builds
+        SET status = ?, artifacts_json = ?, warnings_json = ?, error = ?, updated_at = ?
+      WHERE job_id = ?`,
+  ).bind(
+    fresh.status,
+    JSON.stringify(fresh.artifacts),
+    JSON.stringify(fresh.warnings),
+    fresh.error,
+    ts,
+    row.job_id,
+  ).run();
+
+  if (fresh.status === 'done') {
+    await db.prepare('UPDATE android_apps SET locked = 1, updated_at = ? WHERE id = ? AND locked = 0')
+      .bind(ts, row.app_id).run();
+  }
+  return { ...fresh, updatedAt: ts };
+}
+
 async function provisionKeystore(appName, env, fetchImpl) {
   const base = buildServerUrl(env);
   const res = await fetchImpl(`${base}/v1/keystores`, {
@@ -203,6 +273,18 @@ export function createAndroidBuildApi({
     // 3. List the signed-in user's apps and recent builds.
     if (path === '/api/android-build/apps') {
       if (method !== 'GET') return json(405, { error: 'Method not allowed.' });
+
+      // Bring unfinished builds up to date first, so the list never shows a
+      // build as running that the build server has finished or forgotten.
+      const { results: unfinishedRows = [] } = await db.prepare(
+        `SELECT job_id, app_id, status, artifacts_json, warnings_json
+           FROM android_builds
+          WHERE user_id = ? AND status NOT IN ('done', 'failed', 'cancelled')
+          ORDER BY created_at DESC
+          LIMIT 10`,
+      ).bind(userId).all();
+      await Promise.all(unfinishedRows.map((row) => syncBuildRow(row, { db, env, fetchImpl, now })));
+
       const { results: appRows = [] } = await db.prepare(
         `SELECT id, local_project_id, name, package_id, locked, next_version_code,
                 keystore_sha1, keystore_sha256, keystore_ciphertext IS NOT NULL AS has_keystore,
@@ -562,47 +644,11 @@ export function createAndroidBuildApi({
       let packageIdLocked = Boolean(row.app_locked);
 
       if (!TERMINAL_STATUSES.has(status)) {
-        const base = buildServerUrl(env);
-        if (base) {
-          try {
-            const res = await fetchImpl(`${base}/v1/jobs/${encodeURIComponent(jobId)}`, {
-              method: 'GET',
-              headers: buildServerHeaders(env, { accept: 'application/json' }),
-              signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-            });
-            const data = safeJsonParse(await res.text(), null);
-            if (res.ok && data) {
-              status = data.status || status;
-              position = data.position ?? 0;
-              upload = data.upload || upload;
-              rawArtifacts = Array.isArray(data.artifacts) ? data.artifacts : rawArtifacts;
-              warnings = Array.isArray(data.warnings) ? data.warnings : warnings;
-              error = data.error || null;
-              logTail = Array.isArray(data.logTail) ? data.logTail : [];
-
-              const ts = now();
-              await db.prepare(
-                `UPDATE android_builds
-                    SET status = ?, artifacts_json = ?, warnings_json = ?, error = ?, updated_at = ?
-                  WHERE job_id = ?`,
-              ).bind(
-                status,
-                JSON.stringify(rawArtifacts),
-                JSON.stringify(warnings),
-                error,
-                ts,
-                jobId,
-              ).run();
-
-              if (status === 'done' && !packageIdLocked) {
-                await db.prepare('UPDATE android_apps SET locked = 1, updated_at = ? WHERE id = ?')
-                  .bind(ts, row.app_id).run();
-                packageIdLocked = true;
-              }
-            }
-          } catch (err) {
-            console.error('[android-build] upstream poll failed:', err);
-          }
+        const fresh = await syncBuildRow(row, { db, env, fetchImpl, now });
+        if (fresh) {
+          ({ status, position, upload, warnings, error, logTail } = fresh);
+          rawArtifacts = fresh.artifacts;
+          if (status === 'done') packageIdLocked = true;
         }
       }
 
@@ -634,20 +680,49 @@ export function createAndroidBuildApi({
   };
 }
 
+const isLocalHostname = (hostname) => {
+  const h = String(hostname || '').toLowerCase();
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1';
+};
+
 // Forwarder for Vite dev middleware (and optionally other hosts later):
 // Proxies /api/android-build/* to the deployed Worker or a local `wrangler dev`,
 // preserving authorization and multipart bodies.
+//
+// Clerk production keys (pk_live_*) reject http://localhost with HTTP 400
+// (origin_invalid). When Vite runs on localhost against the default production
+// Worker and local .env provides a pk_test_* key, substitute that dev key on
+// /config and handle verified dev sessions locally so sign-in works cleanly.
 export function createAndroidBuildForwardApi({
   fetch: fetchImpl = globalThis.fetch,
   base = DEFAULT_ANDROID_BUILD_FORWARD_URL,
+  verifyToken = null,
 } = {}) {
   const origin = String(base || DEFAULT_ANDROID_BUILD_FORWARD_URL).replace(/\/+$/, '');
+  const isDefaultProd = origin === DEFAULT_ANDROID_BUILD_FORWARD_URL;
   return async function handleAndroidBuildForwardApi(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/android-build')) return json(404, { error: 'Not found.' });
+    const path = url.pathname.replace(/\/+$/, '');
+    if (!path.startsWith('/api/android-build')) return json(404, { error: 'Not found.' });
     if (request.method !== 'GET' && isForeignOrigin(request, env)) {
       return json(403, { error: 'Requests from other sites are not allowed.' });
     }
+
+    const devPk = String(env?.CLERK_PUBLISHABLE_KEY || '').trim();
+    const useLocalDevClerk = isDefaultProd && isLocalHostname(url.hostname) && devPk.startsWith('pk_test_');
+
+    if (useLocalDevClerk && path !== '/api/android-build/config' && request.headers.get('authorization')) {
+      const user = await requireClerkUser(request, env, { fetch: fetchImpl, verifyToken });
+      if (user) {
+        if (path === '/api/android-build/apps' && request.method === 'GET') {
+          return json(200, { apps: [] });
+        }
+        return json(503, {
+          error: 'Signed in with local dev Clerk. Live Android builds require web.appblips.com or a local Worker (AICODEZERO_ANDROID_BUILD_URL).',
+        });
+      }
+    }
+
     const target = `${origin}${url.pathname}${url.search}`;
     const headers = new Headers();
     const auth = request.headers.get('authorization');
@@ -673,6 +748,13 @@ export function createAndroidBuildForwardApi({
 
     try {
       const upstream = await fetchImpl(target, init);
+      if (useLocalDevClerk && path === '/api/android-build/config' && request.method === 'GET' && upstream.ok) {
+        const data = safeJsonParse(await upstream.text(), null);
+        if (data && typeof data === 'object' && String(data.clerkPublishableKey || '').startsWith('pk_live_')) {
+          return json(200, { ...data, clerkPublishableKey: devPk });
+        }
+        if (data && typeof data === 'object') return json(upstream.status, data);
+      }
       const outHeaders = new Headers();
       for (const h of ['content-type', 'content-disposition', 'content-length', 'cache-control']) {
         const v = upstream.headers.get(h);
