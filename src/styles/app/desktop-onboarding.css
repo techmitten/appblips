@@ -36,7 +36,7 @@
 }
 
 .onboarding-backdrop {
-  overflow: hidden;
+  overflow: clip;
   background:
     linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
@@ -81,7 +81,7 @@
   height: calc(100dvh - 2 * var(--ob-pad-y));
   display: grid;
   grid-template-rows: auto 1fr auto;
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 28px;
   /* A faint glow of the brand red in two corners, on every slide. */
@@ -139,6 +139,7 @@
 
 .onboarding-stage {
   min-height: 0;
+  overflow-x: clip;
   overflow-y: auto;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(450px, 1.1fr);
@@ -171,6 +172,104 @@
   grid-template-columns: minmax(300px, 0.74fr) minmax(500px, 1fr);
   gap: clamp(2rem, 3.6vw, 3.2rem);
   padding: 1.5rem clamp(1.5rem, 3.2vw, 2.75rem) 1.5rem clamp(1.5rem, 4.4vw, 3.75rem);
+}
+
+.desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: clamp(2rem, 5vw, 4rem);
+}
+
+.onboarding-copy.is-staged {
+  opacity: 0;
+  transform: translate(0, 0) scale(0.985);
+  transition: opacity 0.8s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.onboarding-copy.is-staged.is-centered {
+  transform: translate(var(--solo-x, 0px), var(--solo-y, 0px)) scale(0.985);
+}
+
+.onboarding-copy.is-staged.is-visible {
+  opacity: 1;
+  transform: translate(0, 0) scale(1);
+}
+
+.onboarding-copy.is-staged.is-centered.is-visible {
+  transform: translate(var(--solo-x, 0px), var(--solo-y, 0px)) scale(1);
+}
+
+.onboarding-visual-wrap.is-staged {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.985);
+  transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.75s;
+}
+
+.onboarding-visual-wrap.is-staged.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+  transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.onboarding-visual-wrap.is-staged:not(.is-visible) .desktop-onboarding-setup::after {
+  animation: none;
+}
+
+.onboarding-visual-wrap.is-staged:not(.is-visible) .onboarding-theme-choice {
+  opacity: 0;
+}
+
+.onboarding-visual-wrap.is-staged.is-visible .onboarding-theme-choice {
+  animation: onboarding-theme-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.onboarding-visual-wrap.is-staged.is-visible .onboarding-theme-choice:nth-child(1) { animation-delay: 0.25s; }
+.onboarding-visual-wrap.is-staged.is-visible .onboarding-theme-choice:nth-child(2) { animation-delay: 0.67s; }
+.onboarding-visual-wrap.is-staged.is-visible .onboarding-theme-choice:nth-child(3) { animation-delay: 1.09s; }
+
+@keyframes onboarding-theme-in {
+  from { opacity: 0; translate: 0 8px; scale: 0.97; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+.onboarding-intro {
+  width: 100%;
+  max-width: 48rem;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.onboarding-intro-title {
+  margin: 0;
+  color: var(--ob-ink);
+  font-size: clamp(1.9rem, 4.2vw, 3.4rem);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  outline: none;
+  opacity: 0;
+  transform: scale(0.985);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.onboarding-intro-title.is-visible {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.onboarding-intro-title.is-fading-out {
+  opacity: 0;
+  transform: scale(0.985);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.4, 0, 1, 1);
 }
 
 /* The planet rises behind the copy with a white rim light. */
@@ -297,7 +396,7 @@
 
 .desktop-onboarding-setup {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   display: flex;
   flex-direction: column;
   padding-bottom: 4px;
@@ -505,7 +604,8 @@
 .onboarding-footer-start { display: flex; align-items: center; gap: 6px; }
 .onboarding-footer-start .onboarding-skip { display: inline-flex; align-items: center; gap: 6px; }
 
-.onboarding-footer { position: relative; z-index: 2; min-height: 100px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 clamp(1.25rem, 3.2vw, 2.75rem) 0 clamp(1.25rem, 4.4vw, 3.75rem); border-top: 1px solid var(--ob-line); background: rgb(8 8 8 / 0.35); }
+.onboarding-footer { position: relative; z-index: 2; min-height: 100px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 clamp(1.25rem, 3.2vw, 2.75rem) 0 clamp(1.25rem, 4.4vw, 3.75rem); border-top: 1px solid var(--ob-line); background: rgb(8 8 8 / 0.35); transition: opacity 0.35s ease, border-color 0.35s ease, background 0.35s ease; }
+.desktop-onboarding-card.is-footer-hidden .onboarding-footer { opacity: 0; visibility: hidden; pointer-events: none; }
 .onboarding-actions { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
 .onboarding-next { height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; font-size: 1rem; font-weight: 500; letter-spacing: -0.005em; cursor: pointer; transition: transform .18s ease, background .18s ease, opacity .18s ease, box-shadow .18s ease; }
 /* The dark theme's primary key: a white slab with a bright crown, as .nav-btn-primary. */
@@ -547,6 +647,7 @@
      keyboard. Pack the rows at the top instead. */
   .onboarding-stage { overflow-y: visible; align-content: start; }
   .onboarding-stage, .desktop-onboarding-card.is-setup .onboarding-stage { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; }
+  .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { align-content: center; min-height: 100%; }
   .onboarding-copy { text-align: center; }.onboarding-copy h1, .onboarding-copy > p { margin-inline: auto; }
   /* The desktop width cap and size would wrap the plain half of the title
      mid-phrase. Size it so that half fits one line; the accent half already
@@ -652,6 +753,16 @@
 @media (prefers-reduced-motion: reduce) {
   .onboarding-stage { animation: none; }
   .onboarding-stage.is-leaving { display: none; }
+  .onboarding-intro-title,
+  .onboarding-intro-title.is-visible,
+  .onboarding-intro-title.is-fading-out,
+  .onboarding-copy.is-staged,
+  .onboarding-copy.is-staged.is-centered,
+  .onboarding-copy.is-staged.is-visible,
+  .onboarding-copy.is-staged.is-centered.is-visible,
+  .onboarding-visual-wrap.is-staged,
+  .onboarding-visual-wrap.is-staged.is-visible { transform: none; transition: none; }
+  .onboarding-visual-wrap.is-staged.is-visible .onboarding-theme-choice { animation: none; }
   .onboarding-next, .onboarding-next > svg:last-child { transition: none; }
   .onboarding-test-button { transition: none; }
   .desktop-onboarding-setup::after { animation: none; }
@@ -921,7 +1032,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  overflow: hidden;
+  overflow: clip;
   border-radius: inherit;
   pointer-events: none;
 }
@@ -969,6 +1080,18 @@
     inset 0 40px 110px -50px rgb(236 100 82 / 0.3),
     0 -30px 160px -30px rgb(236 100 82 / 0.5);
 }
+/* Intro: planet settles low and centered beneath the title. */
+.desktop-onboarding-card[data-step="intro"] {
+  --planet-x: calc(50cqw - 850px);
+  --planet-y: calc(100cqh - 140px);
+  --planet-scale: calc(1700 / 1180);
+}
+.desktop-onboarding-card.is-setup[data-step="intro"]::before {
+  box-shadow:
+    inset 0 3px 2px -1px rgb(255 255 255 / 0.36),
+    inset 0 36px 90px -50px rgb(236 100 82 / 0.24),
+    0 -24px 140px -30px rgb(236 100 82 / 0.35);
+}
 /* Storage: small and far off on the left, ringed. */
 .desktop-onboarding-card[data-step="storage"] {
   --planet-x: -430px;
@@ -1000,6 +1123,13 @@
     inset 0 50px 110px -50px rgb(255 255 255 / 0.45),
     inset 0 -90px 140px -60px rgb(15 23 42 / 0.28),
     0 -30px 140px -30px rgb(217 71 47 / 0.4);
+}
+:root:not(.dark) .desktop-onboarding-card.is-setup[data-step="intro"]::before {
+  box-shadow:
+    inset 0 3px 2px -1px rgb(255 255 255 / 0.92),
+    inset 0 40px 100px -50px rgb(255 255 255 / 0.45),
+    inset 0 -90px 140px -60px rgb(15 23 42 / 0.24),
+    0 -24px 120px -30px rgb(217 71 47 / 0.28);
 }
 :root:not(.dark) .desktop-onboarding-card.is-setup[data-step="ai"]::before {
   box-shadow:
@@ -1208,6 +1338,19 @@
     padding: 1.75rem var(--m-right) 2rem var(--m-left);
     container-type: normal;
     animation: none;
+  }
+
+  .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
+    align-content: center;
+    justify-items: center;
+    min-height: 100%;
+    padding-block: 2rem;
+  }
+  .desktop-onboarding .onboarding-intro-title {
+    color: var(--m-ink);
+    font-size: clamp(1.5rem, 6vw, 2.35rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
   }
 
   .desktop-onboarding .onboarding-copy,
