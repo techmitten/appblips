@@ -28,4 +28,10 @@ capacitor.config.json
 .wrangler
 
 # The Android build server is deployed separately (build-server/README.md).
-build-server
+# Only its two shared, dependency-free helpers stay: the app imports them
+# (electron/server/androidBuildApi.js, src/components/AndroidWorkspace.jsx).
+build-server/*
+!build-server/lib
+build-server/lib/*
+!build-server/lib/meta.js
+!build-server/lib/packageId.js
