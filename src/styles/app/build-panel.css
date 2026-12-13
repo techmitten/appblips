@@ -78,6 +78,14 @@
   }
 }
 
+/* The workspace composer's controls stay on a single row at every width: the
+   pane is width-capped (--build-pane-w clamps to 300-360px) and the keys are
+   sized so attach/AI, the Build/Ask switch and send fit across without
+   wrapping. The phone breakpoint (responsive.css) shrinks the keys to match. */
+.build-panel-composer .prompt-input-tools {
+  flex-wrap: nowrap;
+}
+
 /* Seam between the build pane and the preview (App.jsx, >=1024px only).
    A recessed channel: crisp borders on both edges, a darker inset ground and
    a solid centre rule that brightens into the brand accent around the middle. */

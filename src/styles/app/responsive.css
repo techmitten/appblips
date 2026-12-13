@@ -205,8 +205,15 @@
     inset: -15px -10px;
   }
   .prompt-input-field { font-size: 16px; max-height: min(176px, 28dvh); }
-  /* Let the workspace composer's left group wrap on narrow screens. */
   .prompt-input-footer { gap: 8px; }
+  /* The workspace composer keeps attach/AI, Build/Ask and send on one row even
+     on a phone: its left group never wraps, and the keys, their gaps and the
+     mode switch are a touch smaller so the row fits across. The home composer
+     (.hero-composer), which also carries the studio switcher, still wraps. */
+  .build-panel-composer { --composer-key-size: 40px; }
+  .build-panel-composer .prompt-input-mode { gap: 6px; }
+  .build-panel-composer .chat-mode-switch { flex: 0 1 auto; min-width: 0; }
+  .build-panel-composer .chat-mode-switch-option { padding: 0 10px; }
   .preview-canvas {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
