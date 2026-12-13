@@ -5,11 +5,32 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { issuerFromPublishableKey, verifyClerkToken, clearClerkJwksCache } from '../electron/server/clerkAuth.js';
 import { encryptKeystore, decryptKeystore, signDownloadToken, verifyDownloadToken } from '../electron/server/keystoreCrypto.js';
-import { createAndroidBuildApi } from '../electron/server/androidBuildApi.js';
+import { createAndroidBuildApi, createAndroidBuildForwardApi } from '../electron/server/androidBuildApi.js';
 import { createAndroidBuildLimitsStore } from '../worker/androidBuildLimitsStore.js';
 
 const MASTER_KEY = Buffer.alloc(32, 7).toString('base64');
 const TEST_PK = `pk_test_${Buffer.from('clerk.example.com$').toString('base64')}`;
+
+test('the dev proxy forwards Android configuration and authenticated requests to the Worker', async () => {
+  const requests = [];
+  const forward = createAndroidBuildForwardApi({
+    fetch: async (url, options) => {
+      requests.push({ url, authorization: options.headers.get('authorization') });
+      return Response.json({ enabled: true });
+    },
+  });
+
+  const config = await forward(new Request('http://localhost:5175/api/android-build/config'));
+  assert.deepEqual(await config.json(), { enabled: true });
+  await forward(new Request('http://localhost:5175/api/android-build/apps', {
+    headers: { authorization: 'Bearer test-session' },
+  }));
+
+  assert.deepEqual(requests, [
+    { url: 'https://app-blips.islandapps.workers.dev/api/android-build/config', authorization: null },
+    { url: 'https://app-blips.islandapps.workers.dev/api/android-build/apps', authorization: 'Bearer test-session' },
+  ]);
+});
 
 const b64url = (input) => Buffer.from(input).toString('base64')
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

@@ -239,8 +239,8 @@ function llmProxyDevMiddleware(mode) {
         const response = votes ? await votes.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
-      // Android studio builds: forward to local `wrangler dev` (via
-      // AICODEZERO_ANDROID_BUILD_URL / AICODEZERO_STORE_URL) or web.appblips.com.
+      // Android studio builds: use the deployed Worker unless a local Worker
+      // is configured with AICODEZERO_ANDROID_BUILD_URL or AICODEZERO_STORE_URL.
       const forwardAndroidBuildApi = createAndroidBuildForwardApi({
         base: env.AICODEZERO_ANDROID_BUILD_URL || env.AICODEZERO_STORE_URL || undefined,
       })
@@ -302,6 +302,8 @@ export default defineConfig(({ mode }) => {
   // file it loads relative to itself, so keep @huggingface/transformers excluded.
   optimizeDeps: {
     include: [
+      '@clerk/clerk-js',
+      '@clerk/ui',
       'motion/react',
       'acorn',
       'acorn-jsx',
@@ -362,6 +364,8 @@ export default defineConfig(({ mode }) => {
             // self-contained bundle, so keeping that package out of the eager
             // vendor chunk leaves it in its own lazy chunk.
             if (pkg === 'javascript-obfuscator') return undefined;
+            // Android Studio lazy-loads Clerk and its sign-in UI.
+            if (pkg.startsWith('@clerk/') || pkg.startsWith('@emotion/') || pkg.startsWith('@floating-ui/')) return undefined;
             // Only imported codebases use these, through dynamic import(), so
             // keep them out of the eager vendor chunk.
             if (id.includes('esbuild-wasm') || id.includes('fflate')) return 'vendor_codebase';

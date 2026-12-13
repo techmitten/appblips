@@ -22,23 +22,29 @@ function summarizeUser(user) {
 export async function loadAndroidClerk(publishableKey) {
   const key = String(publishableKey || '').trim();
   if (!key) throw new Error('Sign-in is not configured on this server.');
-  if (clerkInstance && loadedKey === key) return clerkInstance;
   if (loadPromise && loadedKey === key) return loadPromise;
 
   loadedKey = key;
-  loadPromise = (async () => {
-    const { Clerk } = await import('@clerk/clerk-js');
+  clerkInstance = null;
+  const pending = (async () => {
+    const [{ Clerk }, { ui }] = await Promise.all([
+      import('@clerk/clerk-js'),
+      import('@clerk/ui'),
+    ]);
     const clerk = new Clerk(key);
-    await clerk.load();
-    clerkInstance = clerk;
+    await clerk.load({ ui });
+    if (loadPromise === pending) clerkInstance = clerk;
     return clerk;
   })().catch((err) => {
-    loadPromise = null;
-    loadedKey = '';
+    if (loadPromise === pending) {
+      loadPromise = null;
+      loadedKey = '';
+    }
     throw err;
   });
 
-  return loadPromise;
+  loadPromise = pending;
+  return pending;
 }
 
 export function getAndroidClerkUser() {
@@ -46,9 +52,10 @@ export function getAndroidClerkUser() {
 }
 
 export function subscribeAndroidClerk(listener) {
-  if (!clerkInstance) return () => {};
-  return clerkInstance.addListener(() => {
-    listener(summarizeUser(clerkInstance?.user || null));
+  const clerk = clerkInstance;
+  if (!clerk) return () => {};
+  return clerk.addListener(() => {
+    if (clerkInstance === clerk) listener(summarizeUser(clerk.user || null));
   });
 }
 

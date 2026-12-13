@@ -125,6 +125,8 @@ export default function AndroidWorkspace({
   const [configError, setConfigError] = useState('');
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authLoadAttempt, setAuthLoadAttempt] = useState(0);
+  const [signInError, setSignInError] = useState('');
 
   const [selectedProject, setSelectedProject] = useState(initialProject);
   const [uploadedKind, setUploadedKind] = useState('html');
@@ -204,7 +206,22 @@ export default function AndroidWorkspace({
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [authLoadAttempt]);
+
+  const retryAuthLoad = () => {
+    setConfigError('');
+    setAuthLoading(true);
+    setAuthLoadAttempt((attempt) => attempt + 1);
+  };
+
+  const handleSignIn = async () => {
+    setSignInError('');
+    try {
+      await openAndroidSignIn(config?.clerkPublishableKey);
+    } catch (err) {
+      setSignInError(err?.message || 'Could not open sign-in. Please try again.');
+    }
+  };
 
   const refreshApps = useCallback(async () => {
     if (!user) return;
@@ -502,6 +519,13 @@ export default function AndroidWorkspace({
             <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-5 text-sm text-rose-900 dark:text-rose-200">
               <p className="font-semibold">Android Studio is unavailable right now</p>
               <p className="mt-1 text-xs opacity-90">{configError}</p>
+              <button
+                type="button"
+                onClick={retryAuthLoad}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-current px-3 py-1.5 text-xs font-semibold"
+              >
+                <RefreshCw size={13} /> Try again
+              </button>
             </div>
           ) : !user ? (
             <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 p-8 text-center">
@@ -515,11 +539,14 @@ export default function AndroidWorkspace({
               <button
                 type="button"
                 disabled={!config?.clerkPublishableKey}
-                onClick={() => openAndroidSignIn(config?.clerkPublishableKey)}
+                onClick={handleSignIn}
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
               >
                 Sign in with Google or GitHub
               </button>
+              {signInError && (
+                <p role="alert" className="mt-3 text-xs text-rose-600 dark:text-rose-400">{signInError}</p>
+              )}
               {!config?.enabled && (
                 <p className="mt-3 text-xs text-amber-600 dark:text-amber-400">
                   Note: the server is not fully configured for Android builds yet.

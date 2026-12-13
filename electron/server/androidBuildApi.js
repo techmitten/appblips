@@ -1,6 +1,6 @@
 // /api/android-build/*: Android studio build gateway on the hosted Worker.
 //
-// Only the Worker behind web.appblips.com talks to the home build server
+// Only the hosted app-blips Worker talks to the home build server
 // (https://build.appblips.com, through Cloudflare Access + Tunnel). The build
 // server holds no user identity, no keystores and no version numbers, so this
 // handler owns:
@@ -24,7 +24,9 @@ import {
 } from '../../worker/androidBuildLimitsStore.js';
 
 export const MAX_ANDROID_BUILD_BODY_BYTES = 60 * 1024 * 1024;
-export const DEFAULT_ANDROID_BUILD_FORWARD_URL = 'https://web.appblips.com';
+// Vite sends server-to-server requests to the Worker. The public web
+// hostname can require an interactive Cloudflare challenge.
+export const DEFAULT_ANDROID_BUILD_FORWARD_URL = 'https://app-blips.islandapps.workers.dev';
 
 const DOWNLOAD_TOKEN_TTL_MS = 15 * 60 * 1000;
 const ARTIFACT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -623,8 +625,8 @@ export function createAndroidBuildApi({
 }
 
 // Forwarder for Vite dev middleware (and optionally other hosts later):
-// proxies /api/android-build/* to the Worker (e.g. local `wrangler dev` or
-// https://web.appblips.com), preserving Authorization and multipart bodies.
+// Proxies /api/android-build/* to the deployed Worker or a local `wrangler dev`,
+// preserving authorization and multipart bodies.
 export function createAndroidBuildForwardApi({
   fetch: fetchImpl = globalThis.fetch,
   base = DEFAULT_ANDROID_BUILD_FORWARD_URL,
