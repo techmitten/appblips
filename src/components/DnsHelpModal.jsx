@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ExternalLink, LifeBuoy } from 'lucide-react';
 import Modal, { ModalCloseButton } from './Modal';
-import { PRIMARY_BUTTON } from './SettingControls';
+import { Button } from './ui/Button';
 import { DNS_PROVIDERS, providerGuideUrl } from '../lib/dnsProviders';
 
 // Opened from Publish's custom domain checklist (CustomDomainStatus): links to each popular domain
@@ -77,7 +77,7 @@ export default function DnsHelpModal({ host, records, onClose, zIndex = 80 }) {
       </div>
 
       <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end">
-        <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
+        <Button onClick={onClose} autoFocus>Done</Button>
       </div>
     </Modal>
   );

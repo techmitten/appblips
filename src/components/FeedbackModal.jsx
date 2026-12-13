@@ -3,7 +3,7 @@ import {
   Bug, CircleAlert, Lightbulb, Heart, MessageCircle, MessageSquareHeart, Send,
 } from 'lucide-react';
 import Modal, { ModalCloseButton } from './Modal';
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
+import { Button } from './ui/Button';
 import {
   FEEDBACK_TYPES, MAX_FEEDBACK_LENGTH, sendFeedback, validateFeedback,
 } from '../lib/feedback';
@@ -140,7 +140,7 @@ export default function FeedbackModal({ onClose }) {
             </p>
           </div>
           <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/2 px-6 py-4 flex justify-end">
-            <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
+            <Button onClick={onClose} autoFocus>Done</Button>
           </div>
         </>
       ) : (
@@ -236,11 +236,11 @@ export default function FeedbackModal({ onClose }) {
               Nothing about your projects is included.
             </p>
             <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>Cancel</button>
-            <button type="submit" disabled={sending} className={PRIMARY_BUTTON}>
-              {!sending && <Send size={15} aria-hidden="true" />}
-              {sending ? 'Sending…' : 'Send feedback'}
-            </button>
+              <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+              <Button type="submit" disabled={sending}>
+                {!sending && <Send size={15} aria-hidden="true" />}
+                {sending ? 'Sending…' : 'Send feedback'}
+              </Button>
             </div>
           </div>
         </form>

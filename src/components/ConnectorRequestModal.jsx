@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import Modal, { ModalCloseButton } from './Modal';
-import { FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
+import { Button } from './ui/Button';
+import { FIELD_CLASS } from './SettingControls';
 import {
   MAX_DETAILS_LENGTH, MAX_SERVICE_LENGTH, sendConnectorRequest, validateConnectorRequest,
 } from '../lib/connectorRequest';
@@ -81,7 +82,7 @@ export default function ConnectorRequestModal({ onClose }) {
             </p>
           </div>
           <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end">
-            <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
+            <Button onClick={onClose} autoFocus>Done</Button>
           </div>
         </>
       ) : (
@@ -156,10 +157,10 @@ export default function ConnectorRequestModal({ onClose }) {
             )}
           </div>
           <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-2">
-            <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>Cancel</button>
-            <button type="submit" disabled={sending} className={PRIMARY_BUTTON}>
+            <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={sending}>
               {sending ? 'Sending…' : 'Send request'}
-            </button>
+            </Button>
           </div>
         </form>
       )}

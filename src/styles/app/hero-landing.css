@@ -249,6 +249,11 @@
   pointer-events: none;
 }
 
+.hero-studio-indicator[data-studio="android"] {
+  background: transparent;
+  box-shadow: none;
+}
+
 .hero-studio-switch-btn {
   position: relative;
 }
@@ -1609,7 +1614,7 @@
 /* Android studio hero buttons: dark glass with a soft rim and inner highlight. */
 .android-glass-btn {
   color: #fff;
-  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-control);
   background: linear-gradient(180deg, rgba(48, 46, 56, 0.92) 0%, rgba(24, 23, 30, 0.95) 100%);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:

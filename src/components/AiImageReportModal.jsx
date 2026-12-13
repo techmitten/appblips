@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Flag, Loader2, Send } from 'lucide-react';
 import Modal, { ModalCloseButton } from './Modal';
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
+import { Button } from './ui/Button';
 import { isDesktop } from '../lib/desktop';
 import {
   MAX_REPORT_DETAILS, REPORT_REASONS, onAiImageReportRequest, reportImageFrom, reportImageUrl, sendAiImageReport,
@@ -101,7 +101,7 @@ function AiImageReportModal({ request, onClose }) {
             <p className="mt-1.5 max-w-xs">You can delete the image now; the report keeps its own copy.</p>
           </div>
           <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/2 px-6 py-4 flex justify-end">
-            <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
+            <Button onClick={onClose} autoFocus>Done</Button>
           </div>
         </>
       ) : (
@@ -179,11 +179,11 @@ function AiImageReportModal({ request, onClose }) {
               <a href={WEB3FORMS_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Web3Forms&rsquo; privacy policy</a>.
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>Cancel</button>
-              <button type="submit" disabled={sending || preparing || !reason} className={PRIMARY_BUTTON}>
+              <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
+              <Button type="submit" disabled={sending || preparing || !reason}>
                 {!sending && <Send size={15} aria-hidden="true" />}
                 {sending ? 'Sending…' : 'Send report'}
-              </button>
+              </Button>
             </div>
           </div>
         </form>

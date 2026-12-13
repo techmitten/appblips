@@ -22,7 +22,7 @@ const STUDIO_SUBTITLES = {
   website: 'Website Studio',
   game: 'Game Studio',
   agent: 'Live Agent',
-  android: 'Android Studio',
+  android: 'App Publisher',
 };
 
 // Saved projects shown in the mobile menu; All projects opens the Saved
@@ -160,7 +160,7 @@ export default function HeroSidebar({
   const groups = showHistory ? historyGroups(versions, chatSessions) : [];
   const showGroupLabels = groups.length > 1;
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
-  const brandTitle = isAndroidWorkspace ? 'AppBlips / Android Studio' : 'AppBlips';
+  const brandTitle = isAndroidWorkspace ? 'AppBlips / App Publisher' : 'AppBlips';
   const brandSubtitle = isAndroidWorkspace
     ? 'Personal Workspace'
     : (STUDIO_SUBTITLES[studioMode] || 'Smart Studio');

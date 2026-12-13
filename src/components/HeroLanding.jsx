@@ -2,7 +2,7 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Package } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Store } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL, isImportedProject, normalizeStudioMode } from '../lib/constants';
 import { isWeb } from '../lib/desktop';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
@@ -71,7 +71,7 @@ const STUDIO_SWITCH = [
   // Runs on the user's own Pollinations sign-in (AgentWorkspace.jsx).
   { key: 'agent', Icon: Bot, label: 'Agent (its own computer)' },
   // Turns an AppBlips project into a signed Android APK / AAB (AndroidWorkspace.jsx).
-  { key: 'android', Icon: Package, label: 'Android studio (APK & Play Store AAB)' },
+  { key: 'android', Icon: Store, label: 'App Publisher (APK & Play Store AAB)' },
 ];
 
 // Switching studio fades the aurora from one studio's colours to the next
@@ -156,7 +156,7 @@ const COPY = {
     subtitle: 'Runs code, installs packages, edits files.',
   },
   android: {
-    eyebrow: 'Android Studio',
+    eyebrow: 'App Publisher',
     titleLead: 'Ship to ',
     titleNoun: 'Android',
     subtitle: 'Turn a project into a signed APK or Play Store AAB.',
@@ -203,6 +203,7 @@ export default function HeroLanding({
   workspace = null,
   isResuming = false,
   onAgentCheck,
+  onAndroidCheck,
   androidProjects = [],
   onOpenAndroidStudio = null,
   ...sidebarProps
@@ -327,20 +328,22 @@ export default function HeroLanding({
                 <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
               </div>
 
-              {isAndroidStudio && onOpenAndroidStudio && (
-                <div className="w-full space-y-2 animate-stagger-2">
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {androidProjects
-                      .filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p))
-                      .slice(0, 5)
-                      .map((proj) => (
+              {isAndroidStudio && onOpenAndroidStudio && (() => {
+                const pickableProjects = androidProjects
+                  .filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p))
+                  .slice(0, 5);
+                if (!pickableProjects.length) return null;
+                return (
+                  <div className="w-full space-y-2 animate-stagger-2">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {pickableProjects.map((proj) => (
                         <button
                           key={proj.id}
                           type="button"
                           onClick={() => onOpenAndroidStudio({ project: proj, step: 'build' })}
-                          className="android-glass-btn flex flex-col items-start rounded-2xl px-3.5 py-3 text-left"
+                          className="android-glass-btn flex flex-col items-start rounded-xl px-3 py-2.5 text-left"
                         >
-                          <span className="w-full truncate text-sm font-semibold">
+                          <span className="w-full truncate text-xs font-medium">
                             {proj.name || 'Untitled'}
                           </span>
                           <span className="android-glass-sub mt-0.5 text-[11px] capitalize">
@@ -348,9 +351,10 @@ export default function HeroLanding({
                           </span>
                         </button>
                       ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               <div className="hero-composer w-full animate-stagger-2">
                 <PromptInput
@@ -384,6 +388,7 @@ export default function HeroLanding({
                           the keys (wide screens; phones use the cycle key). */}
                       <span
                         className="hero-studio-indicator"
+                        data-studio={studioMode}
                         aria-hidden="true"
                         style={{
                           '--studio-index': Math.max(0, studioSwitch.findIndex((s) => s.key === studioMode)),
@@ -401,6 +406,7 @@ export default function HeroLanding({
                           onClick={() => {
                             if (studioMode !== key) sidebarProps.onNewProject(key);
                             else if (key === 'agent') onAgentCheck?.();
+                            else if (key === 'android') onAndroidCheck?.();
                           }}
                           className="hero-studio-switch-btn hero-studio-key"
                           style={{ '--studio-a': SWITCH_TINT[key][0], '--studio-b': SWITCH_TINT[key][1] }}
@@ -433,18 +439,18 @@ export default function HeroLanding({
               </div>
 
               {isAndroidStudio && onOpenAndroidStudio && (
-                <div className="flex flex-wrap items-center justify-center gap-2 animate-stagger-3" role="group" aria-label="Android studio steps">
+                <div className="flex flex-wrap items-center justify-center gap-2 animate-stagger-3" role="group" aria-label="App Publisher steps">
                   {[
                     { id: 'build', label: 'Build APK / AAB', soon: false },
                     { id: 'preview', label: 'Preview', soon: true },
                     { id: 'listing', label: 'Listing', soon: true },
-                    { id: 'publish', label: 'Publish', soon: true },
+                    { id: 'publish', label: 'Publish', soon: false },
                   ].map((step) => (
                     <button
                       key={step.id}
                       type="button"
-                      onClick={() => onOpenAndroidStudio({ project: null, step: step.id })}
-                      className="android-glass-btn inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-semibold"
+                      onClick={() => onOpenAndroidStudio({ project: null, step: step.id === 'publish' ? 'build' : step.id })}
+                      className="android-glass-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium tracking-[-0.01em]"
                     >
                       {step.label}
                       {step.soon && <span className="android-glass-sub rounded bg-white/10 px-1 py-0.5 text-[10px] font-medium">Soon</span>}

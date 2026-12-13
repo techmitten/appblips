@@ -1,4 +1,5 @@
 import Modal, { ModalCloseButton } from './Modal';
+import { Button } from './ui/Button';
 
 // Generic header/body/footer confirmation dialog (delete app, start new app).
 // `children` is the message body; `confirmClass` styles the confirm button.
@@ -37,32 +38,30 @@ export default function ConfirmModal({
         {children}
       </div>
       <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={onClose}
-          className="rounded-lg px-4 py-2 font-medium text-slate-600 hover:text-slate-800 transition-colors"
+          className="font-medium hover:bg-transparent"
         >
           {cancelLabel}
-        </button>
+        </Button>
         {secondaryLabel && (
-          <button
-            type="button"
+          <Button
+            variant="ghost-destructive"
             onClick={onSecondary}
             disabled={busy}
-            className="rounded-lg px-4 py-2 font-semibold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
           >
             {secondaryLabel}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
           onClick={onConfirm}
           disabled={busy || confirmDisabled}
           className={confirmClass}
         >
           {Icon && <Icon size={14} />}
           {busy ? busyLabel : confirmLabel}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

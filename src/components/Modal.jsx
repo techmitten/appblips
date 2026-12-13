@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { Button } from './ui/Button';
 
 const DEFAULT_SCRIM_CLASS = 'fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-4';
 const DEFAULT_CARD_CLASS = 'w-full max-w-md xl:max-w-lg 2xl:max-w-xl bg-surface rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-scale-in';
@@ -25,14 +26,15 @@ export default function Modal({
 
 export function ModalCloseButton({ onClick, label = 'Close', disabled = false }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-50 transition-colors ${disabled ? 'disabled:opacity-50 disabled:cursor-not-allowed' : ''}`}
+      className="text-slate-400 hover:text-slate-600 hover:bg-slate-50"
     >
       <X size={18} />
-    </button>
+    </Button>
   );
 }

@@ -22,7 +22,7 @@ const STEPS = [
   { id: 'build', label: 'Build', icon: Wrench, phase: 2 },
   { id: 'preview', label: 'Preview', icon: Play, phase: 3 },
   { id: 'listing', label: 'Listing', icon: Store, phase: 4 },
-  { id: 'publish', label: 'Publish', icon: Upload, phase: 5 },
+  { id: 'publish', label: 'Publish', icon: Upload, phase: 2 },
 ];
 
 const STAGES = [
@@ -74,14 +74,6 @@ const studioSelectedTag = (studioMode) => {
   if (mode === 'game') return 'Game';
   return 'App';
 };
-
-function AndroidBotIcon({ size = 18 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M17.523 15.341a.96.96 0 1 1 0-1.92.96.96 0 0 1 0 1.92m-11.046 0a.96.96 0 1 1 0-1.92.96.96 0 0 1 0 1.92m11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95C15.61 8.25 13.86 7.86 12 7.86s-3.61.39-5.137 1.09L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.118-9.44" />
-    </svg>
-  );
-}
 
 function ProjectStudioIcon({ studioMode, size = 17 }) {
   const mode = normalizeStudioMode(studioMode);
@@ -176,7 +168,7 @@ export default function AndroidWorkspace({
   onOpenSettings = null,
   onClose,
 }) {
-  const [activeStep, setActiveStep] = useState(initialStep);
+  const [activeStep, setActiveStep] = useState(initialStep === 'publish' ? 'build' : initialStep);
   const [searchQuery, setSearchQuery] = useState('');
   const [config, setConfig] = useState(null);
   const [configError, setConfigError] = useState('');
@@ -543,10 +535,10 @@ export default function AndroidWorkspace({
         {/* Left: Android Studio identity + Production Environment pill */}
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600">
-            <AndroidBotIcon size={20} />
+            <Store size={20} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold leading-tight text-slate-900 dark:text-white">Android Studio</h1>
+            <h1 className="text-sm font-bold leading-tight text-slate-900 dark:text-white">App Publisher</h1>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Signed APK &amp; Play Store AAB</p>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
@@ -556,7 +548,7 @@ export default function AndroidWorkspace({
         </div>
 
         {/* Center: Step segmented navigation */}
-        <nav className="flex items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-white/5 p-1" aria-label="Android studio steps">
+        <nav className="flex items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-white/5 p-1" aria-label="App Publisher steps">
           {STEPS.map(({ id, label, icon: Icon, phase }) => {
             const active = activeStep === id;
             const locked = phase > 2;
@@ -564,7 +556,7 @@ export default function AndroidWorkspace({
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveStep(id)}
+                onClick={() => setActiveStep(id === 'publish' ? 'build' : id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   active
                     ? 'bg-indigo-600 dark:bg-indigo-400 text-white shadow-xs'
@@ -655,7 +647,7 @@ export default function AndroidWorkspace({
               type="button"
               onClick={onClose}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
-              aria-label="Close Android Studio"
+              aria-label="Close App Publisher"
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -687,11 +679,11 @@ export default function AndroidWorkspace({
             ) : authLoading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
                 <Loader2 size={16} className="animate-spin" />
-                Loading Android Studio…
+                Loading App Publisher…
               </div>
             ) : configError ? (
               <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-5 text-sm text-rose-900">
-                <p className="font-semibold">Android Studio is unavailable right now</p>
+                <p className="font-semibold">App Publisher is unavailable right now</p>
                 <p className="mt-1 text-xs opacity-90">{configError}</p>
                 <button
                   type="button"
@@ -708,7 +700,7 @@ export default function AndroidWorkspace({
                 </div>
                 <h2 className="mt-4 text-lg font-bold">Sign in to build Android apps</h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
-                  Only Android Studio needs an account. We store your app&apos;s encrypted signing key so every future update is signed with the same key for Google Play.
+                  Only App Publisher needs an account. We store your app&apos;s encrypted signing key so every future update is signed with the same key for Google Play.
                 </p>
                 <button
                   type="button"

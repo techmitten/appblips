@@ -3,7 +3,7 @@ import {
   BookOpen, CircleCheck, CircleX, Info, Lightbulb, ListOrdered, Scale, Server, Sheet,
 } from 'lucide-react';
 import Modal, { ModalCloseButton } from './Modal';
-import { PRIMARY_BUTTON } from './SettingControls';
+import { Button } from './ui/Button';
 import { CONNECTOR_DEFINITIONS } from '../lib/connectors';
 
 // Icons for the optional `about.sections` (connectors.js names them by key,
@@ -101,14 +101,9 @@ export default function ConnectorInfoModal({ id, onClose }) {
         )}
       </div>
       <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end">
-        <button
-          type="button"
-          onClick={onClose}
-          autoFocus
-          className={PRIMARY_BUTTON}
-        >
+        <Button onClick={onClose} autoFocus>
           Got it
-        </button>
+        </Button>
       </div>
     </Modal>
   );

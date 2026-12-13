@@ -15,7 +15,15 @@ const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => 
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
 const AndroidWorkspace = lazy(() => import('./components/AndroidWorkspace'));
-import { isAndroidStudioPath, readPendingAndroidAuth, clearPendingAndroidAuth } from './lib/androidClerk';
+import {
+  isAndroidStudioPath,
+  readPendingAndroidAuth,
+  clearPendingAndroidAuth,
+  loadAndroidClerk,
+  getAndroidClerkUser,
+  openAndroidSignIn,
+} from './lib/androidClerk';
+import { fetchAndroidConfig } from './lib/androidBuildClient';
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 import { createMcpToolRun, runMcp } from './lib/mcp';
@@ -300,6 +308,21 @@ export default function App({ coldStart = false }) {
     if (studioModeRef.current !== 'agent') return;
     if (!status.signedIn || status.machines === false) {
       setAgentSignIn({ machines: Boolean(status.signedIn) });
+    }
+  }, []);
+
+  const promptAndroidSignInIfNeeded = useCallback(async () => {
+    try {
+      const cfg = await fetchAndroidConfig();
+      if (studioModeRef.current !== 'android') return;
+      if (!cfg?.clerkPublishableKey) return;
+      await loadAndroidClerk(cfg.clerkPublishableKey);
+      if (studioModeRef.current !== 'android') return;
+      if (!getAndroidClerkUser()) {
+        await openAndroidSignIn(cfg.clerkPublishableKey, { step: 'build' });
+      }
+    } catch {
+      // AndroidWorkspace surfaces config/auth errors when opened.
     }
   }, []);
 
@@ -3248,6 +3271,7 @@ export default function App({ coldStart = false }) {
     // Cycling keeps the toolbar available. Agent checks sign-in when a prompt is sent.
     if (target?.cycleStudio) return;
     if (nextStudio === 'agent') promptAgentSignInIfNeeded();
+    if (nextStudio === 'android') promptAndroidSignInIfNeeded();
     requestAnimationFrame(() => document.getElementById('prompt')?.focus());
   };
 
@@ -3996,6 +4020,7 @@ export default function App({ coldStart = false }) {
         onDismissInterruptedJob={handleDismissInterruptedJob}
         onNewProject={requestLeave}
         onAgentCheck={promptAgentSignInIfNeeded}
+        onAndroidCheck={promptAndroidSignInIfNeeded}
         onImportSite={() => requestLeave('import')}
         // The rail's Export key: the same downloads as the preview toolbar's
         // key, offered once a build is open.
@@ -4034,7 +4059,7 @@ export default function App({ coldStart = false }) {
         } : null}
         workspace={isWeb && androidSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
-            <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading Android Studio…</div>}>
+            <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading App Publisher…</div>}>
               <AndroidWorkspace
                 key={androidSession.key}
                 initialProject={androidSession.project || null}
