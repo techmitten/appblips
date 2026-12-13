@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { unzipSync, strFromU8 } from 'fflate';
-import { buildHtmlProjectZip, latestProjectVersion } from '../src/lib/androidProjectZip.js';
+import { buildHtmlProjectZip, latestProjectVersion, packageProjectForAndroid } from '../src/lib/androidProjectZip.js';
+import { isImportedProject } from '../src/lib/constants.js';
 
 test('buildHtmlProjectZip packages HTML files and binary assets', () => {
   const zipBytes = buildHtmlProjectZip(
@@ -32,4 +33,22 @@ test('latestProjectVersion picks currentVersionIndex or latest code version', ()
   };
   assert.deepEqual(latestProjectVersion(proj), { files: { 'index.html': '<h1>v2</h1>' } });
   assert.equal(latestProjectVersion({ versions: [] }), null);
+});
+
+test('isImportedProject spots imported codebases, imported sites and uploads', () => {
+  assert.equal(isImportedProject({ studioMode: 'codebase', codebase: { importedAt: '2026-01-01T00:00:00Z' }, versions: [] }), true);
+  assert.equal(isImportedProject({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Imported website', files: {} }, { editMode: 'surgical' }] }), true);
+  assert.equal(isImportedProject({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Remixed project', files: {} }] }), false);
+  assert.equal(isImportedProject({ uploadedFile: { name: 'site.zip' } }), true);
+  assert.equal(isImportedProject({ studioMode: 'app', versions: [{ code: '<h1>Hi</h1>' }] }), false);
+  assert.equal(isImportedProject({ studioMode: 'codebase', codebase: { route: '/' }, versions: [{ editMode: 'full' }] }), false);
+  assert.equal(isImportedProject(null), false);
+});
+
+test('packageProjectForAndroid refuses imported projects', async () => {
+  await assert.rejects(
+    packageProjectForAndroid({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Imported website', files: { 'index.html': '<h1>Hi</h1>' } }] }),
+    /Imported projects/,
+  );
+  await assert.rejects(packageProjectForAndroid({ uploadedFile: { name: 'site.zip' } }), /Imported projects/);
 });

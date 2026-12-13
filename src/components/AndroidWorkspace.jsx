@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { suggestPackageId, packageIdError } from '../../build-server/lib/packageId.js';
 import { APP_NAME_MAX } from '../../build-server/lib/meta.js';
-import { DOCS_URL, normalizeStudioMode } from '../lib/constants.js';
+import { DOCS_URL, isImportedProject, normalizeStudioMode } from '../lib/constants.js';
 import {
   loadAndroidClerk, getAndroidClerkUser, subscribeAndroidClerk,
   openAndroidSignIn, signOutAndroid, clearPendingAndroidAuth,
@@ -185,7 +185,8 @@ export default function AndroidWorkspace({
   const [authLoadAttempt, setAuthLoadAttempt] = useState(0);
   const [signInError, setSignInError] = useState('');
 
-  const [selectedProject, setSelectedProject] = useState(initialProject);
+  // Imported projects can't be built yet, so one passed in (Export menu, home tiles) is not preselected.
+  const [selectedProject, setSelectedProject] = useState(() => (isImportedProject(initialProject) ? null : initialProject));
   const [apps, setApps] = useState([]);
   const [selectedAppId, setSelectedAppId] = useState('');
 
@@ -219,7 +220,7 @@ export default function AndroidWorkspace({
   const restoredProjectRef = useRef(Boolean(initialProject));
 
   const buildableProjects = useMemo(
-    () => (projects || []).filter((p) => normalizeStudioMode(p.studioMode) !== 'agent'),
+    () => (projects || []).filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p)),
     [projects],
   );
 
@@ -340,7 +341,7 @@ export default function AndroidWorkspace({
   // the saved projects list finishes loading.
   useEffect(() => {
     if (restoredProjectRef.current || !initialProjectId || !projects?.length) return;
-    const match = projects.find((p) => p.id === initialProjectId);
+    const match = projects.find((p) => p.id === initialProjectId && !isImportedProject(p));
     if (!match) return;
     restoredProjectRef.current = true;
     setSelectedProject(match);
@@ -803,7 +804,7 @@ export default function AndroidWorkspace({
 
                   {buildableProjects.length === 0 && (
                     <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-                      You have no saved projects yet. Build an app, website, or game in another studio first, then come back here to turn it into an Android app.
+                      You have no projects to build yet. Make an app, website, or game in another studio first, then come back here to turn it into an Android app. Imported projects can&rsquo;t be built here yet.
                     </p>
                   )}
 

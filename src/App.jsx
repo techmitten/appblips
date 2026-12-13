@@ -68,7 +68,7 @@ import {
   newChatSessionId, groupVersionsByChatSession, getChatSessionStartIndex
 } from './lib/chatSessions';
 import {
-  STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
+  STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, isImportedProject, normalizeStudioMode
 } from './lib/constants';
 import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
@@ -4172,7 +4172,8 @@ export default function App({ coldStart = false }) {
                 onExportHtml={isCodebase ? handleExportCodebase : handleExportHtml}
                 exportTip={isCodebase ? 'Download the project source as a .zip' : undefined}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}
-                onBuildAndroid={studioMode !== 'agent' ? () => {
+                // Imported projects can't be built in Android Studio yet.
+                onBuildAndroid={studioMode !== 'agent' && !isImportedProject({ versions, codebase: codebaseMeta }) ? () => {
                   const currentProj = myProjects.find((p) => p.id === currentProjectId) || {
                     id: currentProjectId || null,
                     name: projectName || 'My App',

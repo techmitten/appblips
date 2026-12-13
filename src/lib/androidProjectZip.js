@@ -42,13 +42,14 @@ export function latestProjectVersion(project) {
 export async function packageProjectForAndroid(project) {
   if (!project) throw new Error('Pick a project to build.');
 
-  // Imported or uploaded files are not supported in Android Studio yet.
-  if (project.uploadedFile) throw new Error('Uploading a project is not supported in Android Studio yet. Pick a saved AppBlips project.');
-
-  const [{ normalizeStudioMode }, { blobBytes, ensureBlobs }] = await Promise.all([
+  const [{ normalizeStudioMode, isImportedProject }, { blobBytes, ensureBlobs }] = await Promise.all([
     import('./constants.js'),
     import('./blobStore.js'),
   ]);
+  // Imported or uploaded projects are not supported in Android Studio yet.
+  if (isImportedProject(project)) {
+    throw new Error('Imported projects can\'t be built in Android Studio yet. Pick a project you made in AppBlips.');
+  }
   const studio = normalizeStudioMode(project.studioMode);
   const version = latestProjectVersion(project);
   if (!version) throw new Error('This project has no built version yet.');
