@@ -1,7 +1,7 @@
 // Runs one job as three throwaway containers from the builder image:
 //
-//   web      unzip, (Codebase) npm install + npm run build, CDN bundling.
-//            Runs user code. Network: only the allow-list proxy.
+//   web      unzip, CDN bundling. HTML projects only: no npm, no project
+//            scripts. Network: only the allow-list proxy.
 //   android  icons, Capacitor template, Gradle (offline, unsigned).
 //            Network: none.
 //   signing  zipalign/apksigner/jarsigner with the keystore. Network: none.

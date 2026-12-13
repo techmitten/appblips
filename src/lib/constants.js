@@ -81,7 +81,6 @@ export const normalizeStudioMode = (mode) => (Object.hasOwn(STUDIO_MODES, mode) 
 // imported React + Vite codebases keep `importedAt` in their saved meta, and an
 // imported HTML site's first version is the 'Imported website' import. Remixes
 // and drafts opened from Claude also use editMode 'import' but are not imports.
-// Android Studio can't build imported projects yet.
 export const isImportedProject = (project) => Boolean(
   project?.codebase?.importedAt
   || project?.uploadedFile
@@ -89,6 +88,16 @@ export const isImportedProject = (project) => Boolean(
     v?.editMode === 'import' && v.editSummary === 'Imported website'
   ))),
 );
+
+// Projects Android Studio can build: ones made in the App, Website or Game
+// studio. Multi-file (React + Vite) projects would need npm install and build
+// scripts run on the build server, which it refuses (build-server/lib/meta.js),
+// and imported or uploaded projects aren't supported yet.
+export const canBuildForAndroid = (project) => {
+  if (!project) return false;
+  const mode = normalizeStudioMode(project.studioMode);
+  return mode !== 'agent' && mode !== 'codebase' && !isImportedProject(project);
+};
 
 export const HTML_STREAM_START_RE = /```html|<!DOCTYPE html|<html[\s>]/i;
 

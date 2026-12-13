@@ -42,37 +42,16 @@ export function latestProjectVersion(project) {
 export async function packageProjectForAndroid(project) {
   if (!project) throw new Error('Pick a project to build.');
 
-  const [{ normalizeStudioMode, isImportedProject }, { blobBytes, ensureBlobs }] = await Promise.all([
+  const [{ canBuildForAndroid }, { blobBytes, ensureBlobs }] = await Promise.all([
     import('./constants.js'),
     import('./blobStore.js'),
   ]);
-  // Imported or uploaded projects are not supported in Android Studio yet.
-  if (isImportedProject(project)) {
-    throw new Error('Imported projects can\'t be built in Android Studio yet. Pick a project you made in AppBlips.');
+  // Only App, Website and Game projects made in AppBlips (see canBuildForAndroid).
+  if (!canBuildForAndroid(project)) {
+    throw new Error('Only App, Website and Game projects made in AppBlips can be built for Android. Imported and Multi-file projects aren\'t supported yet.');
   }
-  const studio = normalizeStudioMode(project.studioMode);
   const version = latestProjectVersion(project);
   if (!version) throw new Error('This project has no built version yet.');
-
-  if (studio === 'codebase') {
-    const { exportCodebaseZip } = await import('./codebase/export.js');
-    const files = version.files || {};
-    const assets = version.assets || {};
-    if (project.id && Object.keys(assets).length) {
-      await ensureBlobs(project.id, Object.values(assets));
-    }
-    const { zip } = exportCodebaseZip({
-      files,
-      assets,
-      bytesOf: blobBytes,
-      folder: project.name || 'app',
-    });
-    return {
-      kind: 'codebase',
-      zip: new Blob([zip], { type: 'application/zip' }),
-      fileName: 'project.zip',
-    };
-  }
 
   // HTML studios: app, website, game.
   const [{ versionFiles }, { loadExportFilesTransform }, { galleryExportFiles }] = await Promise.all([

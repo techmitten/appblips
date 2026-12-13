@@ -3,7 +3,7 @@ import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Package } from 'lucide-react';
-import { GITHUB_URL, DISCORD_URL, isImportedProject, normalizeStudioMode } from '../lib/constants';
+import { GITHUB_URL, DISCORD_URL, canBuildForAndroid, normalizeStudioMode } from '../lib/constants';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import DiscordIcon from './DiscordIcon';
@@ -329,7 +329,7 @@ export default function HeroLanding({
                 <div className="w-full space-y-2 animate-stagger-2">
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {androidProjects
-                      .filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p))
+                      .filter(canBuildForAndroid)
                       .slice(0, 5)
                       .map((proj) => (
                         <button

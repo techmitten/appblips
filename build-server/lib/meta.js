@@ -5,7 +5,10 @@
 import { packageIdError } from './packageId.js'
 
 export const OUTPUT_TYPES = ['apk', 'aab']
-export const KINDS = ['html', 'codebase']
+// Only plain HTML/CSS/JS projects. Codebase (React + Vite) projects would mean
+// running the user's npm install and build scripts on the build server, so they
+// are refused here (and the web step no longer runs npm at all).
+export const KINDS = ['html']
 export const APP_NAME_MAX = 50
 export const VERSION_CODE_MAX = 2100000000 // Play's ceiling
 
@@ -23,7 +26,8 @@ export function validateJobMeta(input) {
   if (!isPlainObject(input)) return { meta: null, errors: { meta: 'Send the job details as a JSON object.' } }
 
   const kind = input.kind ?? 'html'
-  if (!KINDS.includes(kind)) errors.kind = `kind must be one of: ${KINDS.join(', ')}.`
+  if (kind === 'codebase') errors.kind = 'Multi-file (React + Vite) projects can’t be built for Android yet.'
+  else if (!KINDS.includes(kind)) errors.kind = `kind must be one of: ${KINDS.join(', ')}.`
 
   const appName = typeof input.appName === 'string' ? input.appName.trim() : ''
   if (!appName) errors.appName = 'Enter the app’s name.'

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Stage "web" (sandboxed: runs the user's npm scripts). Unpacks the project,
-// builds it if it's a Codebase project, bundles CDN libraries, and leaves the
-// static site in /work/web. Network: only the allow-list proxy.
+// Stage "web" (sandboxed). Unpacks a plain HTML/CSS/JS project, bundles CDN
+// libraries, and leaves the static site in /work/web. It never runs npm or any
+// script from the project: Codebase (React + Vite) projects are refused.
+// Network: only the allow-list proxy.
 //
 // Lines starting "ERROR: " are shown to the user as the reason a build failed.
 
 import { spawnSync } from 'node:child_process'
-import { cp, lstat, readdir, rm, stat, writeFile, readFile } from 'node:fs/promises'
+import { cp, lstat, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { bundleCdn } from './bundle-cdn.js'
 
@@ -57,6 +58,8 @@ async function projectRoot(dir) {
 }
 
 const kind = process.env.KIND || 'html'
+// The API already refuses anything but html (lib/meta.js); this is a second guard.
+if (kind !== 'html') fail('Only HTML/CSS/JS projects can be built for Android.')
 
 // unzip exits 1 for warnings (e.g. it skipped a "../" path): that's fine.
 const unzipStatus = run('unzip', ['-qq', '-o', '/input/project.zip', '-d', SRC], '/')
@@ -64,32 +67,8 @@ if (unzipStatus !== 0 && unzipStatus !== 1) fail('The project zip could not be o
 await removeSymlinks(SRC)
 const root = await projectRoot(SRC)
 
-let webRoot
-if (kind === 'codebase') {
-  if (!(await exists(path.join(root, 'package.json')))) fail('This Codebase project has no package.json.')
-  let pkg
-  try {
-    pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
-  } catch {
-    fail('The project’s package.json is not valid JSON.')
-  }
-  if (!pkg.scripts?.build) fail('The project’s package.json has no "build" script.')
-  const hasLock = await exists(path.join(root, 'package-lock.json'))
-  const installArgs = hasLock ? ['ci', '--no-audit', '--no-fund', '--loglevel=error'] : ['install', '--no-audit', '--no-fund', '--loglevel=error']
-  if (run('npm', installArgs, root) !== 0) fail(`npm ${installArgs[0]} failed. Check the project’s package.json${hasLock ? ' and package-lock.json' : ''}.`)
-  if (run('npm', ['run', 'build'], root) !== 0) fail('npm run build failed. See the build log for the error.')
-  for (const out of ['dist', 'build', 'out']) {
-    if (await exists(path.join(root, out, 'index.html'))) {
-      webRoot = path.join(root, out)
-      break
-    }
-  }
-  if (!webRoot) fail('The build finished but no dist/index.html (or build/, out/) was found.')
-  await removeSymlinks(webRoot)
-} else {
-  if (!(await exists(path.join(root, 'index.html')))) fail('The project has no index.html at its top level.')
-  webRoot = root
-}
+if (!(await exists(path.join(root, 'index.html')))) fail('The project has no index.html at its top level.')
+const webRoot = root
 
 if ((await size(webRoot)) > MAX_WEB_BYTES) fail('The app is larger than 200 MB.')
 await cp(webRoot, WEB, { recursive: true, filter: (src) => !path.basename(src).startsWith('.') && !src.includes(`${path.sep}node_modules`) })
