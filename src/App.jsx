@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense } fro
 import { startUserMessage } from './lib/messageId';
 import { flushSync } from 'react-dom';
 import './App.css';
-import { isDesktop, providerApi, clearBrowserProjectStore } from './lib/desktop';
+import { isDesktop, isWeb, providerApi, clearBrowserProjectStore } from './lib/desktop';
 
 const BuildPanel = lazy(() => import('./components/BuildPanel'));
 const BUILD_PANE_WIDTH = 'lg:w-(--build-pane-w)';
@@ -276,11 +276,11 @@ export default function App({ coldStart = false }) {
   const initialAgentRouteRef = useRef(null);
   const initialAndroidRouteRef = useRef(null);
   if (initialAgentRouteRef.current === null && typeof window !== 'undefined') {
-    const isWeb = !isDesktop && !window.Capacitor?.getPlatform?.() && /^https?:$/i.test(window.location.protocol);
-    const cleanPath = isWeb ? window.location.pathname.replace(/\/+$/, '').toLowerCase() : '';
+    const isHttpWeb = isWeb && /^https?:$/i.test(window.location.protocol);
+    const cleanPath = isHttpWeb ? window.location.pathname.replace(/\/+$/, '').toLowerCase() : '';
     initialAgentRouteRef.current = ['/live-agent', '/agent', '/live-agent/signin', '/agent/signin'].includes(cleanPath) ? 'agent' : '';
-    const pendingAndroidAuth = readPendingAndroidAuth();
-    if ((isWeb && isAndroidStudioPath(cleanPath)) || pendingAndroidAuth) {
+    const pendingAndroidAuth = isHttpWeb ? readPendingAndroidAuth() : null;
+    if (isHttpWeb && (isAndroidStudioPath(cleanPath) || pendingAndroidAuth)) {
       initialAndroidRouteRef.current = {
         key: Date.now(),
         project: null,
@@ -2220,7 +2220,7 @@ export default function App({ coldStart = false }) {
       return;
     }
     if (studioMode === 'android') {
-      setAndroidSession({ key: Date.now(), project: null, step: 'build' });
+      if (isWeb) setAndroidSession({ key: Date.now(), project: null, step: 'build' });
       setPrompt('');
       return;
     }
@@ -3238,6 +3238,7 @@ export default function App({ coldStart = false }) {
     }
     const nextStudio = target?.cycleStudio ?? target;
     if (nextStudio !== 'auto' && !Object.hasOwn(STUDIO_MODES, nextStudio)) return;
+    if (nextStudio === 'android' && !isWeb) return;
     // Switching studios on the home page keeps the draft and message mode.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(nextStudio);
@@ -4026,12 +4027,12 @@ export default function App({ coldStart = false }) {
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
         androidProjects={myProjects}
-        onOpenAndroidStudio={({ project = null, step = 'build' } = {}) => {
+        onOpenAndroidStudio={isWeb ? ({ project = null, step = 'build' } = {}) => {
           setStudioMode('android');
           studioModeRef.current = 'android';
           setAndroidSession({ key: Date.now(), project, step });
-        }}
-        workspace={androidSession ? (
+        } : null}
+        workspace={isWeb && androidSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading Android Studio…</div>}>
               <AndroidWorkspace
@@ -4172,8 +4173,8 @@ export default function App({ coldStart = false }) {
                 onExportHtml={isCodebase ? handleExportCodebase : handleExportHtml}
                 exportTip={isCodebase ? 'Download the project source as a .zip' : undefined}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}
-                // Imported projects can't be built in Android Studio yet.
-                onBuildAndroid={studioMode !== 'agent' && !isImportedProject({ versions, codebase: codebaseMeta }) ? () => {
+                // Imported projects can't be built in Android Studio yet (web-only).
+                onBuildAndroid={isWeb && studioMode !== 'agent' && !isImportedProject({ versions, codebase: codebaseMeta }) ? () => {
                   const currentProj = myProjects.find((p) => p.id === currentProjectId) || {
                     id: currentProjectId || null,
                     name: projectName || 'My App',

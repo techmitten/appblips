@@ -22,7 +22,8 @@ const bridge = typeof window !== 'undefined' ? window.aicodezeroDesktop || null 
 
 export const isDesktop = Boolean(bridge);
 export const isAndroid = typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'android';
-export const isSelfHostedWeb = () => typeof window !== 'undefined' && !isDesktop && !isAndroid && !isHostedWebHost(window.location?.hostname);
+export const isWeb = !isDesktop && !isAndroid;
+export const isSelfHostedWeb = () => typeof window !== 'undefined' && isWeb && !isHostedWebHost(window.location?.hostname);
 export const desktopBridge = bridge;
 
 // { list, save(row), delete(id), saveAppData(id, map | null) }.

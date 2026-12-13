@@ -4,6 +4,7 @@ import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Package } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL, isImportedProject, normalizeStudioMode } from '../lib/constants';
+import { isWeb } from '../lib/desktop';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import DiscordIcon from './DiscordIcon';
@@ -208,10 +209,11 @@ export default function HeroLanding({
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
 
-  const studioKey = COPY[studioMode] ? studioMode : 'auto';
+  const studioSwitch = isWeb ? STUDIO_SWITCH : STUDIO_SWITCH.filter((s) => s.key !== 'android');
+  const studioKey = COPY[studioMode] && (isWeb || studioMode !== 'android') ? studioMode : 'auto';
   const copy = COPY[studioKey];
   const isAgent = studioKey === 'agent';
-  const isAndroidStudio = studioKey === 'android';
+  const isAndroidStudio = isWeb && studioKey === 'android';
   const isAsk = !isAgent && !isAndroidStudio && chatMode === 'ask';
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
@@ -384,12 +386,12 @@ export default function HeroLanding({
                         className="hero-studio-indicator"
                         aria-hidden="true"
                         style={{
-                          '--studio-index': Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode)),
+                          '--studio-index': Math.max(0, studioSwitch.findIndex((s) => s.key === studioMode)),
                           '--studio-a': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[0],
                           '--studio-b': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[1],
                         }}
                       />
-                      {STUDIO_SWITCH.map(({ key, Icon, label }) => (
+                      {studioSwitch.map(({ key, Icon, label }) => (
                         <button
                           key={key}
                           type="button"
@@ -408,9 +410,9 @@ export default function HeroLanding({
                       ))}
                       {(() => {
                         // Phones use one key to cycle through studios in Build mode.
-                        const index = Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode));
-                        const { key, Icon, label } = STUDIO_SWITCH[index];
-                        const next = STUDIO_SWITCH[(index + 1) % STUDIO_SWITCH.length];
+                        const index = Math.max(0, studioSwitch.findIndex((s) => s.key === studioMode));
+                        const { key, Icon, label } = studioSwitch[index];
+                        const next = studioSwitch[(index + 1) % studioSwitch.length];
                         return (
                           <button
                             type="button"
