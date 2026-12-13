@@ -6,6 +6,7 @@ import ThinkingElapsed from './ThinkingElapsed';
 import BuildBlueprint from './BuildBlueprint';
 import { PREVIEW_MODES, PREVIEW_SHUTTER_MS } from '../lib/constants';
 import { getEffectivePreviewBox, syntaxHighlightHtml } from '../lib/helpers';
+import { initialFrames, isAwaitingBuildPage, nextFrames, uncoverFrames } from '../lib/previewFrames';
 
 const BUILDING_MESSAGES = [
   'Generating HTML, CSS & JavaScript',
@@ -418,35 +419,14 @@ function SystemClock() {
 const COVER_SETTLE_MS = 80;
 const COVER_MAX_MS = 3000;
 
-function useDoubleBufferedDoc(srcDoc) {
-  const [frames, setFrames] = useState(() => ({ docs: [srcDoc, ''], live: 0, covering: false, seen: srcDoc }));
-  if (frames.seen !== srcDoc) {
-    const docs = [...frames.docs];
-    let { live, covering } = frames;
-    if (!srcDoc) {
-      docs[0] = docs[1] = '';
-      covering = false;
-    } else if (covering || !docs[live]) {
-      // Already covered by the last painted document (or nothing to keep
-      // showing): just point the loading frame at the newest one.
-      docs[live] = srcDoc;
-    } else {
-      live = 1 - live;
-      docs[live] = srcDoc;
-      covering = true;
-    }
-    setFrames({ docs, live, covering, seen: srcDoc });
-  }
+// A build's result is held behind the building overlay instead: see
+// lib/previewFrames.js.
+function useDoubleBufferedDoc(srcDoc, generating = false) {
+  const [frames, setFrames] = useState(() => initialFrames(srcDoc, generating));
+  const next = nextFrames(frames, srcDoc, generating);
+  if (next !== frames) setFrames(next);
 
-  const uncover = useCallback(() => {
-    setFrames((f) => {
-      if (!f.covering) return f;
-      const docs = [...f.docs];
-      // Unload the old document so its timers, audio and bridge stop.
-      docs[1 - f.live] = '';
-      return { ...f, docs, covering: false };
-    });
-  }, []);
+  const uncover = useCallback(() => setFrames(uncoverFrames), []);
 
   const settleRef = useRef({ timer: 0, raf: 0 });
   const onLiveLoad = useCallback(() => {
@@ -503,7 +483,10 @@ export default function DeviceMockup({
   onCancelGeneration,
   tabTitle = '',
 }) {
-  const { frames, onLiveLoad } = useDoubleBufferedDoc(srcDoc);
+  const { frames, onLiveLoad } = useDoubleBufferedDoc(srcDoc, isGenerating);
+  // The build's new page is still loading behind the old one: keep the
+  // overlay up rather than show the old page again (useDoubleBufferedDoc).
+  const awaitingBuildPage = isAwaitingBuildPage(frames, isGenerating);
   const box = fillSize || getEffectivePreviewBox(mode, orientation);
   const isErrorAutoFix = isAutoFixing || Boolean(
     generationStatus?.toLowerCase().includes('runtime error') ||
@@ -678,7 +661,7 @@ export default function DeviceMockup({
               </div>
             )}
           </div>
-          {(isGenerating || isErrorAutoFix) && (
+          {(isGenerating || isErrorAutoFix || awaitingBuildPage) && (
             <div className={`building-overlay is-${mode}${PREVIEW_MODES[mode].isTouchChrome && orientation === 'landscape' ? ' is-landscape' : ''} absolute inset-0 flex flex-col items-center justify-center z-10 p-6 text-center`}>
               <div className="building-device-status" aria-hidden="true">
                 <SystemClock />
