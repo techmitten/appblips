@@ -277,6 +277,11 @@ export const webProviderStore = {
     await moveLegacyKey();
     return providerRequest('/api/provider/models', 'POST', input);
   },
+  // LM Studio / Ollama servers on this machine and its network (self-hosted only).
+  async scanLocal(id) {
+    const { servers } = await providerRequest('/api/provider/scan', 'POST', { id });
+    return Array.isArray(servers) ? servers : [];
+  },
   get() {
     if (inFlightProviderGet) return inFlightProviderGet;
     inFlightProviderGet = (async () => {
@@ -347,4 +352,6 @@ export const providerApi = {
   set: (info) => providerStore.set(info).then(notifyProviderChange),
   clear: (options) => providerStore.clear(options).then(notifyProviderChange),
   listModels: (input) => providerStore.listModels(input),
+  // Only the self-hosted server offers local providers, so only it can scan.
+  scanLocal: (id) => (providerStore.scanLocal ? providerStore.scanLocal(id) : Promise.resolve([])),
 };

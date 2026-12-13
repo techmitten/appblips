@@ -10,9 +10,12 @@
 //   PUT    /api/provider          -> save { id, model, baseUrl?, apiKey, enabled }
 //   DELETE /api/provider          -> forget the key
 //   POST   /api/provider/models   -> [{ id, label }] for { id, baseUrl?, apiKey? }
+//   POST   /api/provider/scan     -> { servers: [{ id, baseUrl, models }] } for { id? }
+//                                     (LM Studio / Ollama on the local network; local hosts only)
 import { isForeignOrigin, localServerUrl } from './chatProxy.js';
 import { resolveUserProvider, isLocalProvider } from './providers.js';
 import { listProviderModels } from './providerModels.js';
+import { scanLocalServers } from './localScan.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -23,7 +26,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 // is saved without resolving it.
 const MAX_KEY_LENGTH = 512;
 
-export async function handleProviderApi(request, env, keys, { allowLocal = false } = {}) {
+export async function handleProviderApi(request, env, keys, { allowLocal = false, scan = scanLocalServers } = {}) {
   // Only AppBlips's own page may change or use the key. A JSON body also
   // forces a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
@@ -79,6 +82,16 @@ export async function handleProviderApi(request, env, keys, { allowLocal = false
     } catch (err) {
       return json({ error: err?.message || 'Could not load models.' }, 400);
     }
+  }
+
+  // Settings → AI → Scan network: LM Studio and Ollama servers on this
+  // machine and its local network. Only where local providers are offered.
+  if (path === '/api/provider/scan') {
+    if (!allowLocal) return json({ error: 'Not found.' }, 404);
+    if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+    const input = await readBody();
+    const ids = isLocalProvider(input?.id) ? [input.id] : undefined;
+    return json({ servers: await scan({ ids, env }) });
   }
 
   return json({ error: 'Not found.' }, 404);

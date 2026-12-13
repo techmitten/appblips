@@ -37,7 +37,9 @@ export async function listProviderModels(input, { fetchImpl = globalThis.fetch, 
     });
   } catch (err) {
     console.warn(`[providers] could not reach ${provider.id} to load models:`, err);
-    throw new Error(`Could not reach ${providerLabel(provider.id)} to load models.`);
+    throw new Error(provider.local
+      ? `Could not reach ${providerLabel(provider.id)} at ${baseUrlFor(provider)} to load models. Check that it is running, enter its address, or use Scan network to find it.`
+      : `Could not reach ${providerLabel(provider.id)} to load models.`);
   }
   if (!response.ok) {
     if ([401, 403].includes(response.status)) throw new Error(`${providerLabel(provider.id)} rejected the API key. Check your key and its permissions.`);

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info, Server } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info, Server } from 'lucide-react';
 import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
 import ConnectorsSettings from './ConnectorsSettings';
@@ -214,12 +214,24 @@ export default function SettingsModal({
   // the footer's Done key reads Save: it saves them and closes Settings.
   const [providerDraft, setProviderDraft] = useState({ unsaved: false, canSave: false });
   const saveProvider = tab === 'ai' && providerDraft.unsaved;
+  // After saving, the key reads "Saved" for a moment so the save is seen,
+  // then Settings closes.
+  const [providerJustSaved, setProviderJustSaved] = useState(false);
+  const savedCloseTimer = useRef(null);
+  useEffect(() => () => clearTimeout(savedCloseTimer.current), []);
   const saveAndClose = async () => {
     setIsSavingProvider(true);
     const ok = await providerGuardRef.current?.save();
     setIsSavingProvider(false);
-    if (ok) onClose();
+    if (!ok) return;
+    setProviderJustSaved(true);
+    savedCloseTimer.current = setTimeout(onClose, 900);
   };
+  // The output token fields follow the provider and model being picked, and
+  // fall back to the saved ones while the picker has none.
+  const tokenProvider = providerDraft.id
+    ? { id: providerDraft.id, model: providerDraft.model, local: providerDraft.local }
+    : providerInfo;
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
   const [deleteAllError, setDeleteAllError] = useState(null);
@@ -432,7 +444,7 @@ export default function SettingsModal({
           {tab === 'ai' && (
             <>
               <DesktopProviderSettings guardRef={providerGuardRef} onSavedChange={setProviderInfo} onDraftChange={setProviderDraft} />
-              <OutputTokenSettings provider={providerInfo} />
+              <OutputTokenSettings provider={tokenProvider} />
               <BuildStepSetting />
               <AgentCommandSetting />
               <ReasoningSetting value={buildReasoningEffort} onChange={onBuildReasoningEffortChange} reasoning={reasoningLevels} />
@@ -463,7 +475,11 @@ export default function SettingsModal({
       </div>
 
       <div className="shrink-0 bg-slate-50 border-t border-slate-200 px-6 py-3 flex justify-end gap-3">
-        {saveProvider ? (
+        {providerJustSaved ? (
+          <button type="button" disabled aria-live="polite" className={`${PRIMARY_BUTTON} disabled:opacity-100`}>
+            <Check size={15} aria-hidden="true" /> Saved
+          </button>
+        ) : saveProvider ? (
           <button
             type="button"
             onClick={saveAndClose}

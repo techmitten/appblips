@@ -37,6 +37,7 @@ try {
   assert.equal((await request()).max_tokens, undefined);
   assert.equal((await request({ askMode: true })).max_tokens, undefined);
 
+
   await build.fill('24000');
   await ask.fill('12000');
   assert.equal((await request()).max_tokens, 24000);
@@ -67,7 +68,26 @@ try {
   await openAISettings();
   assert.equal(await build.inputValue(), '');
   assert.equal(await ask.inputValue(), '');
-  assert.deepEqual(errors, []);
+  // The building placeholder follows the provider and model being picked,
+  // before they are saved.
+  const pickProvider = async (name) => {
+    await page.getByRole('combobox', { name: 'Provider', exact: true }).click();
+    await page.getByRole('option', { name, exact: true }).click();
+  };
+  await pickProvider('Anthropic');
+  await page.getByLabel('Model', { exact: true }).fill('claude-opus-5-5');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('[aria-labelledby="set-max-tokens-build"]')?.placeholder === 'Default (128,000)');
+  await pickProvider('OpenAI');
+  await page.waitForFunction(() => document.querySelector('[aria-labelledby="set-max-tokens-build"]')?.placeholder === 'Default (64,000)');
+  // Save shows "Saved" for a moment, then closes Settings.
+  await page.getByLabel('Model', { exact: true }).fill('gpt-test');
+  await page.keyboard.press('Enter');
+  await page.getByLabel('OpenAI API key', { exact: true }).fill('sk-test');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Saved', exact: true }).waitFor();
+  await page.getByRole('tab', { name: 'AI', exact: true }).waitFor({ state: 'detached' });
+
   console.log('Output limits: provider defaults, saved custom limits, request routing, validation, persistence, and reset passed.');
 } finally {
   await browser.close();

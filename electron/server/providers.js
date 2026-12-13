@@ -89,6 +89,21 @@ export const USER_PROVIDER_IDS = ['anthropic', 'openai', 'gemini', 'xai', 'deeps
 export const LOCAL_PROVIDER_IDS = ['lmstudio', 'ollama'];
 export const ALL_USER_PROVIDER_IDS = [...USER_PROVIDER_IDS, ...LOCAL_PROVIDER_IDS];
 export const isLocalProvider = (id) => LOCAL_PROVIDER_IDS.includes(id);
+// A local server's URL as typed, tidied: http:// when no scheme is given,
+// `http:/host` or `http//host` repaired, doubled and trailing slashes
+// dropped, and any /v1 (or a `v1` stuck to the port) removed. The result is
+// the address alone, as the field shows it; resolveUserProvider adds the /v1
+// the OpenAI-compatible API lives under. Returns '' for an empty value.
+export const serverAddress = (raw) => {
+  let text = String(raw || '').trim();
+  if (!text) return '';
+  text = text.replace(/^(https?):?\/*/i, (_, scheme) => `${scheme.toLowerCase()}://`);
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) text = `http://${text.replace(/^\/+/, '')}`;
+  const [, scheme, rest] = text.match(/^([^:]+:\/\/)(.*)$/);
+  let tidy = rest.replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  tidy = tidy.replace(/(:\d+)v1$/i, '$1').replace(/(?:\/v1)+$/i, '').replace(/\/+$/, '');
+  return `${scheme}${tidy}`;
+};
 const toProviderOption = (id) => ({
   id,
   label: PROVIDERS[id].label,
@@ -148,13 +163,15 @@ export const resolveUserProvider = (input, { allowLocal = false } = {}) => {
   const rawBaseUrl = typeof input.baseUrl === 'string' ? input.baseUrl.trim() : '';
   if (preset.local && rawBaseUrl) {
     try {
-      const url = new URL(rawBaseUrl);
+      const url = new URL(serverAddress(rawBaseUrl));
       if (!['http:', 'https:'].includes(url.protocol)
         || !url.hostname
         || url.username || url.password || url.search || url.hash) throw new Error();
+      // LM Studio and Ollama serve the OpenAI-compatible API under /v1.
+      url.pathname = `${url.pathname.replace(/\/+$/, '')}/v1`;
       baseUrl = url.href.replace(/\/$/, '');
     } catch {
-      return { error: `Use a valid server URL such as ${preset.baseUrl}.` };
+      return { error: `Use a valid server address such as ${serverAddress(preset.baseUrl)}.` };
     }
   }
   return {

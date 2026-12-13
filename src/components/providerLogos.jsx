@@ -1,8 +1,9 @@
-import { Cpu, Server } from 'lucide-react';
 import claudeLogo from '../assets/logos/providers/claude-color.svg?inline';
 import deepseekLogo from '../assets/logos/providers/deepseek-color.svg?inline';
 import geminiLogo from '../assets/logos/providers/gemini-color.svg?inline';
 import grokLogo from '../assets/logos/providers/grok.svg?inline';
+import lmstudioLogo from '../assets/logos/providers/lmstudio.svg?inline';
+import ollamaLogo from '../assets/logos/providers/ollama.svg?inline';
 import openaiLogo from '../assets/logos/providers/openai.svg?inline';
 import openrouterLogo from '../assets/logos/providers/openrouter.svg?inline';
 
@@ -15,7 +16,8 @@ export const colourIcon = (src) => function ColourIcon({ size }) {
 };
 
 // Single-colour marks: `className` picks the colour (black by default, as the
-// brands draw them; the dark theme turns that white). OpenRouter is green.
+// brands draw them; the dark theme turns that white). OpenRouter is green,
+// LM Studio a purple gradient (a background-image, drawn over bg-current).
 export const brandMonoIcon = (src, className = 'text-slate-900') => function BrandMonoIcon({ size }) {
   const mask = `url("${src}") center / contain no-repeat`; // quoted: src is an inline data URL
   return <span aria-hidden="true" className={`inline-block bg-current ${className}`} style={{ width: size, height: size, mask, WebkitMask: mask }} />;
@@ -35,20 +37,15 @@ const LOGO_FILES = {
   openai: [openaiLogo, false],
   xai: [grokLogo, false],
   openrouter: [openrouterLogo, false, 'text-green-500'],
+  // LM Studio's mark comes in one colour only; the gradient follows its purple app icon.
+  lmstudio: [lmstudioLogo, false, 'bg-gradient-to-br from-indigo-500 to-violet-500'],
+  ollama: [ollamaLogo, false],
 };
 const build = (mono) => Object.fromEntries(Object.entries(LOGO_FILES).map(([id, [src, colour, own]]) => (
   [id, colour ? colourIcon(src) : brandMonoIcon(src, own || mono)]
 )));
 
 // For Settings → Tools (light or dark theme).
-export const PROVIDER_LOGOS = {
-  ...build(),
-  lmstudio: tinted(Cpu, 'text-violet-500'),
-  ollama: tinted(Server, 'text-slate-700 dark:text-slate-200'),
-};
+export const PROVIDER_LOGOS = build();
 // For the onboarding (light or dark): mono marks take the surrounding text colour.
-export const ONBOARDING_PROVIDER_LOGOS = {
-  ...build(''),
-  lmstudio: tinted(Cpu, ''),
-  ollama: tinted(Server, ''),
-};
+export const ONBOARDING_PROVIDER_LOGOS = build('');

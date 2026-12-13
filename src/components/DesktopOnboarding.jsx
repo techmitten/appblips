@@ -8,7 +8,7 @@ import {
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
 import { AVATAR_IDS, AVATAR_LABELS, MAX_NAME_LENGTH, loadProfile, saveProfile } from '../lib/profile';
-import { userProviderOptions } from '../../electron/server/providers.js';
+import { serverAddress, userProviderOptions } from '../../electron/server/providers.js';
 import Modal from './Modal';
 import ProfileAvatar from './ProfileAvatar';
 import ModelCombobox from './ModelCombobox';
@@ -242,13 +242,15 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
             <input
               value={baseUrl}
               onChange={(event) => setBaseUrl(event.target.value)}
-              placeholder={provider.baseUrl}
+              // Shows the tidied address (no /v1, slashes fixed) once the field is left.
+              onBlur={(event) => setBaseUrl(serverAddress(event.target.value))}
+              placeholder={serverAddress(provider.baseUrl)}
               className="onboarding-select onboarding-url"
               aria-label="Local server URL"
               autoComplete="off"
               spellCheck={false}
             />
-            <p className="onboarding-key-help">Start your local server and load a model that supports tool calling. Enter the URL including /v1.</p>
+            <p className="onboarding-key-help">Start your local server and load a model that supports tool calling. Enter the server address, such as http://192.168.1.50:1234.</p>
           </>
         )}
       </SetupField>
@@ -681,7 +683,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const providerOptions = useMemo(() => userProviderOptions({ allowLocal: isSelfHostedWeb() }), []);
   const [providerId, setProviderId] = useState(providerInfo?.id || '');
   const provider = providerOptions.find((option) => option.id === providerId) || null;
-  const [baseUrl, setBaseUrl] = useState(providerInfo?.baseUrl || '');
+  const [baseUrl, setBaseUrl] = useState(serverAddress(providerInfo?.baseUrl));
   const changeProvider = (id) => { setProviderId(id); setModel(''); setApiKey(''); setBaseUrl(''); };
   const [model, setModel] = useState(
     (provider && providerInfo?.id === provider.id && providerInfo?.model) || provider?.models[0]?.id || '',

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  applyProviderSettings, resolveUserProvider,
+  applyProviderSettings, resolveUserProvider, serverAddress,
   USER_PROVIDER_IDS, USER_PROVIDER_OPTIONS,
 } from '../electron/server/providers.js';
 import { handleChatProxy } from '../electron/server/chatProxy.js';
@@ -95,9 +95,24 @@ test('LM Studio and Ollama resolve with optional key and loopback, LAN, or custo
     assert.equal(resolved.baseUrl, raw.replace(/\/$/, ''));
   }
 
+  // Typing slips are corrected: /v1 is added when missing and never doubled,
+  // stray or missing slashes and a missing http:// are fixed.
+  for (const raw of [
+    'http://192.168.1.40:1234', 'http://192.168.1.40:1234/', 'http://192.168.1.40:1234/v1',
+    'http://192.168.1.40:1234/v1/', '192.168.1.40:1234', '192.168.1.40:1234/v1',
+    'http:/192.168.1.40:1234', 'http//192.168.1.40:1234//v1//', 'HTTP://192.168.1.40:1234/V1',
+    'http://192.168.1.40:1234v1', 'http://192.168.1.40:1234/v1/v1', ' 192.168.1.40:1234 ',
+  ]) {
+    assert.equal(serverAddress(raw), 'http://192.168.1.40:1234', raw);
+    assert.equal(resolveUserProvider({ id: 'lmstudio', model: 'm', baseUrl: raw }, { allowLocal: true }).baseUrl, 'http://192.168.1.40:1234/v1', raw);
+  }
+  assert.equal(resolveUserProvider({ id: 'ollama', model: 'm', baseUrl: 'https://llm.home.arpa/proxy/' }, { allowLocal: true }).baseUrl, 'https://llm.home.arpa/proxy/v1');
+  assert.equal(serverAddress(undefined), '');
+
   for (const bad of [
     'ftp://localhost:11434/v1',
-    'not-a-url',
+    'not a url',
+    'http://',
     'http://user:pass@localhost:11434/v1',
     'http://localhost:11434/v1?foo=bar',
     'http://localhost:11434/v1#frag',

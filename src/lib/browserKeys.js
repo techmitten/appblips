@@ -145,6 +145,7 @@ export function installBrowserKeyStorage() {
       if (slot === 'provider' && allowLocalProxy && (
         (path === '/api/provider' && request.method === 'PUT')
         || (path === '/api/provider/models' && request.method === 'POST')
+        || (path === '/api/provider/scan' && request.method === 'POST')
       )) {
         const isLocal = await request.clone().text().then((text) => {
           try { return isLocalProvider(JSON.parse(text)?.id); } catch { return false; }

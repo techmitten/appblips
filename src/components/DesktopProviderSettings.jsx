@@ -1,7 +1,7 @@
 import { ConfirmedLink } from './ExternalLinkConfirm';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Cpu, Eye, EyeOff, Loader2, CircleCheck, CircleAlert, TriangleAlert } from 'lucide-react';
+import { Check, ChevronDown, Cpu, Eye, EyeOff, Loader2, CircleCheck, CircleAlert, Radar, TriangleAlert } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import ModelCombobox from './ModelCombobox';
 import useProviderModels from '../hooks/useProviderModels';
@@ -12,7 +12,7 @@ import { SettingRow, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
 import { ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
 import { requestModelText, CHAT_REASONING_EFFORT } from '../lib/llm';
 import { logError } from '../lib/errorLog';
-import { providerLabel, userProviderOptions } from '../../electron/server/providers.js';
+import { providerLabel, serverAddress, userProviderOptions } from '../../electron/server/providers.js';
 
 // Settings → AI. In the desktop app the key is saved in the main process,
 // encrypted with the OS keychain (electron/providerStore.js); in the browser
@@ -133,6 +133,58 @@ const EMPTY_DRAFT = { id: '', model: '', baseUrl: '', apiKey: '' };
 
 // `onSavedChange` hears each saved state (provider.get() result), so other
 // Settings rows can follow which provider is in use.
+// "Scan network": looks for this provider's server (LM Studio on port 1234,
+// Ollama on 11434) on this machine, the local network and Tailscale, through the
+// self-hosted server (localScan.js). One server found fills the URL, and the
+// model when none is chosen yet; several are listed to pick from.
+function LocalServerScan({ id, onFound }) {
+  const [state, setState] = useState({ scanning: false, servers: null, error: '' });
+  const label = providerLabel(id);
+  const choose = (server) => {
+    onFound(server);
+    setState({ scanning: false, servers: null, error: '' });
+  };
+  const scan = async () => {
+    setState({ scanning: true, servers: null, error: '' });
+    try {
+      const servers = await providerApi.scanLocal(id);
+      if (servers.length === 1) choose(servers[0]);
+      else setState({ scanning: false, servers, error: '' });
+    } catch (err) {
+      logError(`Local network scan failed (${id})`, err);
+      setState({ scanning: false, servers: null, error: ipcErrorMessage(err) || 'The scan could not run.' });
+    }
+  };
+  return (
+    <div className="space-y-2 text-xs font-normal text-slate-600">
+      <button type="button" onClick={scan} disabled={state.scanning} className={SECONDARY_BUTTON}>
+        {state.scanning ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Radar size={14} aria-hidden="true" />}
+        {state.scanning ? 'Scanning…' : 'Scan network'}
+      </button>
+      <div role="status">
+        {state.scanning && <p>Looking for {label} on this computer, your network and your Tailscale devices. This can take a few seconds.</p>}
+        {state.error && <p className="text-red-600">{state.error}</p>}
+        {state.servers?.length === 0 && <p>No {label} server found. Check that it is running and set to serve on the local network, or enter its address.</p>}
+      </div>
+      {state.servers?.length > 1 && (
+        <div className="space-y-1">
+          <p>Found {state.servers.length} servers. Choose one:</p>
+          <ul className="space-y-1">
+            {state.servers.map((server) => (
+              <li key={server.baseUrl}>
+                <button type="button" onClick={() => choose(server)} className={`${SECONDARY_BUTTON} w-full justify-between`}>
+                  <span>{server.name ? `${server.name} (${server.baseUrl.replace(/^https?:\/\//, '')})` : server.baseUrl.replace(/^https?:\/\//, '')}</span>
+                  <span className="font-normal text-slate-500">{server.models.length === 1 ? '1 model' : `${server.models.length} models`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DesktopProviderSettings({ guardRef, onSavedChange, onDraftChange }) {
   const providerOptions = useMemo(() => userProviderOptions({ allowLocal: isSelfHostedWeb() }), []);
   const [saved, setSaved] = useState(null); // provider.get() result
@@ -157,7 +209,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
   useEffect(() => {
     providerApi.get().then((info) => {
       setSaved(info);
-      if (info.id) setDraft({ id: info.id, model: info.model, baseUrl: info.baseUrl || '', apiKey: '' });
+      if (info.id) setDraft({ id: info.id, model: info.model, baseUrl: serverAddress(info.baseUrl), apiKey: '' });
     }).catch((err) => {
       logError('Could not read the AI settings', err);
       setStatus({ kind: 'error', text: ipcErrorMessage(err) || 'Could not read the AI settings.' });
@@ -185,11 +237,11 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
     requestAnimationFrame(() => keyInputRef.current?.focus());
   };
   const complete = draft.id && draft.model.trim() && (local || draft.apiKey.trim() || keepsSavedKey);
-  const dirty = !saved?.enabled || saved.id !== draft.id || saved.model !== draft.model.trim() || (saved.baseUrl || '') !== draft.baseUrl.trim() || Boolean(draft.apiKey.trim());
+  const dirty = !saved?.enabled || saved.id !== draft.id || saved.model !== draft.model.trim() || serverAddress(saved.baseUrl) !== serverAddress(draft.baseUrl) || Boolean(draft.apiKey.trim());
   const active = saved?.enabled && saved.id && saved.model && (saved.local || saved.hasKey);
   // Anything typed that Save hasn't stored yet.
-  const base = saved?.id ? { id: saved.id, model: saved.model, baseUrl: saved.baseUrl || '' } : { id: '', model: '', baseUrl: '' };
-  const unsaved = Boolean(saved) && (draft.id !== base.id || draft.model.trim() !== base.model || draft.baseUrl.trim() !== base.baseUrl || Boolean(draft.apiKey.trim()));
+  const base = saved?.id ? { id: saved.id, model: saved.model, baseUrl: serverAddress(saved.baseUrl) } : { id: '', model: '', baseUrl: '' };
+  const unsaved = Boolean(saved) && (draft.id !== base.id || draft.model.trim() !== base.model || serverAddress(draft.baseUrl) !== base.baseUrl || Boolean(draft.apiKey.trim()));
 
   const summary = !saved
     ? 'Loading…'
@@ -209,7 +261,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
         ...(draft.apiKey.trim() ? { apiKey: draft.apiKey.trim() } : {}),
       });
       setSaved((prev) => ({ ...prev, ...next }));
-      setDraft((d) => ({ ...d, model: d.model.trim(), baseUrl: next.baseUrl || '', apiKey: '' }));
+      setDraft((d) => ({ ...d, model: d.model.trim(), baseUrl: serverAddress(next.baseUrl), apiKey: '' }));
       setShowKey(false);
       setReplaceKey(false);
       setStatus({ kind: 'ok', text: 'Saved.' });
@@ -228,9 +280,12 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
   });
   // Settings' footer key turns into Save while there is something to save.
   const canSave = Boolean(complete && dirty);
+  // The provider and model being picked, so the output token fields can show
+  // that model's default before it is saved.
+  const draftModel = draft.model.trim();
   useEffect(() => {
-    onDraftChange?.({ unsaved, canSave });
-  }, [unsaved, canSave, onDraftChange]);
+    onDraftChange?.({ unsaved, canSave, id: draft.id, model: draftModel, local });
+  }, [unsaved, canSave, draft.id, draftModel, local, onDraftChange]);
   useEffect(() => () => onDraftChange?.({ unsaved: false, canSave: false }), [onDraftChange]);
 
   // An empty apiKey reuses this provider’s saved key in desktop or browser mode.
@@ -305,12 +360,24 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
                 <input
                   value={draft.baseUrl}
                   onChange={(e) => update({ baseUrl: e.target.value })}
-                  placeholder={option.baseUrl}
+                  // Shows the tidied address (no /v1, slashes fixed) once the field is left.
+                  onBlur={(e) => { const tidy = serverAddress(e.target.value); if (tidy !== e.target.value) update({ baseUrl: tidy }); }}
+                  placeholder={serverAddress(option.baseUrl)}
                   autoComplete="off"
                   spellCheck={false}
                   className={INPUT_CLASS}
                 />
               </label>
+            )}
+            {local && (
+              <LocalServerScan
+                key={draft.id}
+                id={draft.id}
+                onFound={(server) => update({
+                  baseUrl: serverAddress(server.baseUrl),
+                  ...(!draft.model.trim() && server.models[0] ? { model: server.models[0] } : {}),
+                })}
+              />
             )}
           </div>
           <div className="px-4 py-3.5 space-y-1.5">
@@ -354,7 +421,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
           </label>
           <p className="text-xs text-slate-500 leading-snug">
             {local
-              ? 'Start your local server and load a model that supports tool calling. Enter the server URL including /v1 (localhost, LAN IP, or hostname). No API key is required unless your server uses authentication.'
+              ? 'Start your local server and load a model that supports tool calling. Enter the server address (localhost, LAN IP, or hostname). No API key is required unless your server uses authentication.'
               : isDesktop
                 ? saved?.weakEncryption
                   ? 'Your key is stored only on this computer, never in your projects. For extra protection, set up a system keyring such as GNOME Keyring or KWallet.'
