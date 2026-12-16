@@ -33,15 +33,26 @@ const mergeDates = (fetched) => Object.fromEntries(DOCUMENTS.map((doc) => [
   DATE_RE.test(fetched?.[doc]) ? later(fetched[doc], BUNDLED_LEGAL_DATES[doc]) : BUNDLED_LEGAL_DATES[doc],
 ]));
 
-export const fetchLegalDates = async () => {
-  try {
-    const response = await fetch(LEGAL_DATES_URL, { cache: 'no-cache', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return mergeDates(await response.json());
-  } catch (err) {
-    logWarn('Could not check for updated terms; using the dates in this version', err);
-    return { ...BUNDLED_LEGAL_DATES };
+let inFlightDates = null;
+
+export const fetchLegalDates = () => {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return Promise.resolve({ ...BUNDLED_LEGAL_DATES });
   }
+  if (inFlightDates) return inFlightDates;
+  inFlightDates = (async () => {
+    try {
+      const response = await fetch(LEGAL_DATES_URL, { cache: 'no-cache', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return mergeDates(await response.json());
+    } catch (err) {
+      logWarn('Could not check for updated terms; using the dates in this version', err);
+      return { ...BUNDLED_LEGAL_DATES };
+    } finally {
+      inFlightDates = null;
+    }
+  })();
+  return inFlightDates;
 };
 
 // { terms, privacy, agreedAt } as last agreed, or null.

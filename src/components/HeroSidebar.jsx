@@ -17,7 +17,7 @@ import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
 
 const STUDIO_SUBTITLES = {
-  auto: 'Smart Studio',
+  auto: 'Auto Studio',
   app: 'App Studio',
   website: 'Website Studio',
   game: 'Game Studio',
@@ -164,7 +164,7 @@ export default function HeroSidebar({
   const brandTitle = isAndroidWorkspace ? 'AppBlips / App Publisher' : 'AppBlips';
   const brandSubtitle = isAndroidWorkspace
     ? 'Personal Workspace'
-    : (STUDIO_SUBTITLES[studioMode] || 'Smart Studio');
+    : (STUDIO_SUBTITLES[studioMode] || 'Auto Studio');
 
   // On the home page the studio you are in is the current one.
   const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
@@ -407,6 +407,7 @@ export default function HeroSidebar({
             label="App Publisher (APK & Play Store AAB)"
             tip="App Publisher (APK & Play Store AAB)"
             collapsed={collapsed}
+            tour="publisher"
             onClick={handlePublish}
             active={currentStudio === 'android'}
             ariaCurrent={currentStudio === 'android' ? 'page' : undefined}

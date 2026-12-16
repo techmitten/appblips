@@ -62,7 +62,7 @@ try {
     await homeInvitation.waitFor({ state: 'detached' });
     await page.getByRole('dialog', { name: 'Describe what you want', exact: true }).waitFor();
     const homeSteps = await page.locator('.tour-dot').count();
-    assert.equal(homeSteps, viewport.width >= 1024 ? 8 : 3, `Home tour steps at ${viewport.width}x${viewport.height}`);
+    assert.equal(homeSteps, viewport.width >= 1024 ? 9 : 3, `Home tour steps at ${viewport.width}x${viewport.height}`);
     for (let index = 0; index < homeSteps; index++) {
       const card = page.locator('.tour-card');
       await page.getByText(`Step ${index + 1} of ${homeSteps}`, { exact: true }).waitFor();

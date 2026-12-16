@@ -43,7 +43,7 @@ export function hasBuildToTour(versions) {
 }
 
 // The home page, before anything is built.
-export function buildHomeTourSteps({ wideScreen }) {
+export function buildHomeTourSteps({ wideScreen, showPublish = false }) {
   const steps = [
     {
       id: 'idea',
@@ -60,8 +60,8 @@ export function buildHomeTourSteps({ wideScreen }) {
       id: 'studios',
       icon: 'studios',
       target: ['studios', 'prompt'],
-      title: 'Smart studio picker',
-      body: 'Leave it on Smart and AppBlips picks App, Website or Game for you from your prompt — or choose App, Website, Game or Agent yourself.',
+      title: 'Auto studio picker',
+      body: 'Leave it on Auto and AppBlips picks App, Website or Game for you from your prompt — or choose App, Website, Game or Agent yourself.',
       tips: ['Switching keeps what you have typed.'],
     },
   ];
@@ -74,7 +74,7 @@ export function buildHomeTourSteps({ wideScreen }) {
         icon: 'start',
         target: ['start'],
         title: 'Start something new',
-        body: 'Start a new project here, or import a site you already have: an HTML page, a website .zip or a React + Vite project.',
+        body: 'Start a new project here, or import an AppBlips export: an HTML file, a multi-file .zip or a React + Vite project.',
       },
       {
         id: 'saved',
@@ -91,6 +91,13 @@ export function buildHomeTourSteps({ wideScreen }) {
         title: 'Get inspired',
         body: 'The App Store has apps, websites and games built with AppBlips. Try one, or install it on your device.',
       },
+      ...(showPublish ? [{
+        id: 'publisher',
+        icon: 'publisher',
+        target: ['publisher', 'start'],
+        title: 'Publish to Android',
+        body: 'App Publisher packages your apps, websites and games as installable Android APKs or Play Store AABs.',
+      }] : []),
       {
         id: 'extensions',
         icon: 'extensions',
@@ -125,9 +132,10 @@ export function buildHomeTourSteps({ wideScreen }) {
       icon: 'menu',
       target: ['menu'],
       title: 'Everything else is in the menu',
-      body: 'Start a new app, website or game, import a site you already have, or reopen your saved projects.',
+      body: 'Start a new project, import an AppBlips export, or reopen your saved projects.',
       tips: [
         'The App Store has apps built with AppBlips to try and install.',
+        ...(showPublish ? ['App Publisher packages your projects as Android APKs or Play Store AABs.'] : []),
         'Settings, Extensions, Help, What’s New and this tour live here too.',
         'Once you have a build, a second tour walks through the workspace.',
       ],
@@ -232,7 +240,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
       target: ['download', 'preview'],
       view: 'preview',
       title: 'Download',
-      body: `The download key saves your ${noun}${site ? ' as a ZIP of pages' : ' as a single HTML file'} you can open in any browser or host anywhere.`,
+      body: `The download key saves your ${noun}${site ? ' as a ZIP of pages' : ' as a ZIP or HTML file'} you can open in any browser or host anywhere.`,
       ...(studioMode === 'app' ? { tips: ['For a React app it asks first: HTML file, or a React project to keep building with npm.'] } : {}),
     });
 

@@ -95,8 +95,8 @@ try {
       await studioLinks.getByRole('button', { name: 'Website studio', exact: true }).tap();
       await expect(page.locator('.hero-crumbs-current')).toHaveText('Website Studio');
       await expect(prompt).toHaveValue(question);
-      await studioLinks.getByRole('button', { name: 'Smart studio (auto-pick)', exact: true }).tap();
-      await expect(page.locator('.hero-crumbs-current')).toHaveText('Smart Studio');
+      await studioLinks.getByRole('button', { name: 'Auto studio (auto-pick)', exact: true }).tap();
+      await expect(page.locator('.hero-crumbs-current')).toHaveText('Auto Studio');
 
       await buildIcon.tap();
       await expect(page.getByRole('heading', { name: 'Ask anything' })).toBeVisible();

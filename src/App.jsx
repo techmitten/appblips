@@ -3781,7 +3781,7 @@ export default function App({ coldStart = false }) {
       )}
       {tourPart && (
         <Suspense fallback={null}>
-          <GuidedTour key={tourPart} part={tourPart} onClose={closeTour} onViewChange={setMobileView} hasCode={Boolean(generatedCode)} showCodeView={showCodeView} studioMode={studioMode} isForcedMobile={isForcedMobile} />
+          <GuidedTour key={tourPart} part={tourPart} onClose={closeTour} onViewChange={setMobileView} hasCode={Boolean(generatedCode)} showCodeView={showCodeView} studioMode={studioMode} isForcedMobile={isForcedMobile} showPublish={isWeb} />
         </Suspense>
       )}
 

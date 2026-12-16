@@ -150,7 +150,7 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
           {details.map((row) => (
             <div key={row.label} className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-4">
               <dt className="text-xs font-medium text-slate-500 shrink-0">{row.label}</dt>
-              <dd className="text-xs sm:text-sm text-slate-800 sm:text-right break-words min-w-0">{row.value}</dd>
+              <dd className="text-xs sm:text-sm text-slate-800 sm:text-right wrap-break-word min-w-0">{row.value}</dd>
             </div>
           ))}
           {user.id && (

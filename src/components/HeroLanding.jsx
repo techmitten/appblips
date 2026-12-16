@@ -50,7 +50,7 @@ const AURORA_PROPS = {
 
 // The studio choices below the hero subtitle, drawn as one pill bar.
 const STUDIO_SWITCH = [
-  { key: 'auto', label: 'Smart studio (auto-pick)', shortLabel: 'Smart', Icon: Sparkles },
+  { key: 'auto', label: 'Auto studio (auto-pick)', shortLabel: 'Auto', Icon: Sparkles },
   { key: 'app', label: 'App studio', shortLabel: 'App', Icon: Box },
   { key: 'website', label: 'Website studio', shortLabel: 'Website', Icon: Monitor },
   { key: 'game', label: 'Game studio', shortLabel: 'Game', Icon: Gamepad2 },
@@ -113,7 +113,7 @@ const SUBTITLE = 'Describe it. Build it. Publish it.';
 
 const COPY = {
   auto: {
-    eyebrow: 'Smart Studio',
+    eyebrow: 'Auto Studio',
     titleNoun: 'the future',
     subtitle: SUBTITLE,
   },

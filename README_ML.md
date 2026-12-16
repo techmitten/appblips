@@ -47,7 +47,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ## Karatteristiċi Ewlenin
 
 ### Ħolqien u Editjar
-- **Studios u formati tal-proġetti** — Smart studio jagħżel App, Website jew Game skont it-talba tiegħek. B’mod awtomatiku, App Studio u Game Studio jużaw fajls separati għall-HTML, CSS u JavaScript, u Website Studio jista’ joħloq fajl HTML għal kull paġna. Biex toħloq fajl HTML wieħed, itfi **Multi-file projects** f’**Settings → AI** qabel l-ewwel build. [Gwida għall-istudios](docs/features/building-apps.mdx)
+- **Studios u formati tal-proġetti** — Auto studio jagħżel App, Website jew Game skont it-talba tiegħek. B’mod awtomatiku, App Studio u Game Studio jużaw fajls separati għall-HTML, CSS u JavaScript, u Website Studio jista’ joħloq fajl HTML għal kull paġna. Biex toħloq fajl HTML wieħed, itfi **Multi-file projects** f’**Settings → AI** qabel l-ewwel build. [Gwida għall-istudios](docs/features/building-apps.mdx)
 - **Previżjoni Live Istantanja** — Ara l-proġett tiegħek jintwera f'veduta iżolata (sandbox) b'għażla bejn desktop u mowbajl u kontrolli taż-żum.
 - **Editjar Viżwali bi Klikk** — Agħżel elementi direttament f'Website Studio biex teditja t-test, tibdel l-istampi, taġġorna l-links, jew titlob aġġustamenti speċifiċi bl-IA mill-menu kuntestwali.
 - **Editur tal-kodiċi integrat** — Iftaħ **Files** biex tara u teditja l-kodiċi sors ta’ React + Vite. Uża **Code** għall-paġni HTML u l-fajls tal-apps u tal-logħob. Il-bidliet manwali jiġu ssejvjati bħala verżjonijiet ġodda.

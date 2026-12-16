@@ -57,7 +57,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 ## Key Features
 
 ### Creation & Editing
-- **Studio formats** — Smart studio picks App, Website, or Game from your prompt. By default, App studio and Game studio use separate HTML, CSS, and JavaScript files, and Website studio can use a separate HTML file for each page. Turn off **Multi-file projects** in **Settings → AI** before your first build to create one HTML file. [Studio guide](docs/features/building-apps.mdx)
+- **Studio formats** — Auto studio picks App, Website, or Game from your prompt. By default, App studio and Game studio use separate HTML, CSS, and JavaScript files, and Website studio can use a separate HTML file for each page. Turn off **Multi-file projects** in **Settings → AI** before your first build to create one HTML file. [Studio guide](docs/features/building-apps.mdx)
 - **Instant Live Preview** — Watch your project render in a sandboxed view with desktop/mobile toggles and zoom controls.
 - **Visual Click-to-Edit** — Select elements directly in Website Studio to edit text, swap images, update links, or trigger targeted AI refinements from the context menu.
 - **Built-in Code Editor** — Browse and edit React + Vite source in **Files**, or use **Code** for HTML pages and app and game files. Manual edits are saved as new versions.

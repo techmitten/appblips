@@ -510,7 +510,7 @@ export default function SettingsModal({
               <BuildStepSetting />
               <AgentCommandSetting />
               <ReasoningSetting value={buildReasoningEffort} onChange={onBuildReasoningEffortChange} reasoning={reasoningLevels} />
-              <SettingRow id="set-multi-file-projects" title="Multi-file projects" description="Applies to new apps, websites, and games, including those started by Smart studio. Turn this off to build each project as one HTML file.">
+              <SettingRow id="set-multi-file-projects" title="Multi-file projects" description="Applies to new apps, websites, and games, including those started by Auto studio. Turn this off to build each project as one HTML file.">
                 <Switch checked={multiFileProjects} onChange={onMultiFileProjectsChange} labelledBy="set-multi-file-projects" />
               </SettingRow>
               <SettingRow id="set-prompt-suggestions" title="Suggested prompts" description="Show AI-suggested next prompts above the chat box after each build. Each build makes one extra AI request of about 2,000 tokens.">

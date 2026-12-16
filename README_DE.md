@@ -47,7 +47,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ## Hauptfunktionen
 
 ### Erstellung & Bearbeitung
-- **Studios und Projektformate** — Smart Studio wählt anhand deiner Eingabe App, Website oder Game. Standardmäßig verwenden App Studio und Game Studio separate HTML-, CSS- und JavaScript-Dateien, und Website Studio kann jede Seite als eigene HTML-Datei anlegen. Für eine einzelne HTML-Datei schaltest du vor dem ersten Build **Multi-file projects** unter **Settings → AI** aus. [Studio-Anleitung](docs/features/building-apps.mdx)
+- **Studios und Projektformate** — Auto Studio wählt anhand deiner Eingabe App, Website oder Game. Standardmäßig verwenden App Studio und Game Studio separate HTML-, CSS- und JavaScript-Dateien, und Website Studio kann jede Seite als eigene HTML-Datei anlegen. Für eine einzelne HTML-Datei schaltest du vor dem ersten Build **Multi-file projects** unter **Settings → AI** aus. [Studio-Anleitung](docs/features/building-apps.mdx)
 - **Sofortige Live-Vorschau** — Verfolge das Rendering deines Projekts in einer isolierten Sandbox-Ansicht mit Umschalter für Desktop/Mobilgeräte und Zoom-Steuerung.
 - **Visuelles Bearbeiten per Klick** — Wähle Elemente direkt im Website Studio aus, um Texte zu bearbeiten, Bilder auszutauschen, Links zu aktualisieren oder über das Kontextmenü gezielte KI-Anpassungen auszulösen.
 - **Integrierter Code-Editor** — Unter **Files** kannst du den Quellcode von React- und Vite-Projekten ansehen und bearbeiten. Für HTML-Seiten sowie App- und Spieldateien öffnest du **Code**. Manuelle Änderungen werden als neue Versionen gespeichert.
