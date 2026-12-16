@@ -84,7 +84,7 @@ export default function Markdown({ text, linkAction = null }) {
                     {block.lang}
                   </div>
                 )}
-                <pre className="px-2.5 py-2 overflow-x-auto font-mono text-(length:--chat-code-text) leading-snug">
+                <pre className="px-2.5 py-2 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] font-mono text-(length:--chat-code-text) leading-snug">
                   {/* Reset the base `code` chip (index.css): its slate-100 fill
                       matched this block's light-theme text and hid the code. */}
                   <code className="p-0 bg-transparent rounded-none text-[length:inherit]">{block.code}</code>
@@ -107,7 +107,7 @@ export default function Markdown({ text, linkAction = null }) {
                 className={`my-0.5 pl-5 space-y-1 ${block.ordered ? 'list-decimal' : 'list-disc'}`}
               >
                 {block.items.map((item, j) => (
-                  <li key={j} className="leading-relaxed whitespace-pre-wrap">
+                  <li key={j} className="leading-relaxed whitespace-pre-wrap wrap-break-word">
                     {renderInline(item, `${i}-${j}`, linkAction)}
                   </li>
                 ))}
@@ -116,7 +116,7 @@ export default function Markdown({ text, linkAction = null }) {
           }
           default:
             return (
-              <p key={i} className="leading-relaxed whitespace-pre-wrap">
+              <p key={i} className="leading-relaxed whitespace-pre-wrap wrap-break-word">
                 {renderInline(block.inline, `p${i}`, linkAction)}
               </p>
             );

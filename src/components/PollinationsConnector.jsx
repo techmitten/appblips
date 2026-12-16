@@ -213,7 +213,7 @@ function SiteKey({ state, onChange }) {
       {!state.siteKeyAccepted && (
         <p className="text-xs text-slate-600">Until you add a key, the AI won’t build AI features.</p>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row gap-2">
         <input
           id="set-pollinations-site-key"
           type="text"
@@ -228,7 +228,7 @@ function SiteKey({ state, onChange }) {
           aria-invalid={formatBad}
           className={`${FIELD_CLASS} font-mono`}
         />
-        <button type="button" onClick={runCheck} disabled={!key || formatBad || checking || state.siteKeyAccepted} className={SECONDARY_BUTTON}>
+        <button type="button" onClick={runCheck} disabled={!key || formatBad || checking || state.siteKeyAccepted} className={`${SECONDARY_BUTTON} shrink-0 whitespace-nowrap justify-center sm:justify-start`}>
           {checking ? 'Checking…' : 'Check key'}
         </button>
       </div>

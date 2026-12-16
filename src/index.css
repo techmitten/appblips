@@ -586,6 +586,13 @@
 .splash-root {
   background: #070708;
   color-scheme: dark;
+  padding: env(safe-area-inset-top) max(1rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(1rem, env(safe-area-inset-left));
+}
+
+@media (max-height: 440px) and ((max-width: 1023px) or ((hover: none) and (pointer: coarse))) {
+  .splash-lockup {
+    transform: scale(0.84);
+  }
 }
 
 .splash-lockup {

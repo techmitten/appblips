@@ -6,6 +6,7 @@ import { completeEnvironment, environmentDraft } from '../lib/codebase/environme
 import { logError } from '../lib/errorLog';
 import { LANDING_PAGE, pageTitle } from '../lib/pages';
 import { STUDIO_MODES } from '../lib/constants';
+import { isCoarsePointer } from '../lib/config';
 
 // Imports a site. A React + Vite project .zip becomes a 'codebase' project
 // (lib/codebase/import.js); a single .html file or a .zip of plain HTML/CSS/JS
@@ -249,7 +250,7 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
               {result.environment.variables.some((v) => !v.public) && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">This site also needs server settings ({result.environment.variables.filter((v) => !v.public).map((v) => v.name).join(', ')}). AppBlips cannot run a server in the preview. Use the AI option to make a standalone version.</p>}
               {result.environment.dynamicFiles.length > 0 && <p className="text-xs text-slate-500">Some setting names are chosen by the code. Add any other public VITE_ settings your designer provides.</p>}
               <label htmlFor="import-env-values" className="block text-sm font-semibold text-slate-700">Public .env settings</label>
-              <textarea id="import-env-values" autoFocus value={envDraft} onChange={(e) => setEnvDraft(e.target.value)} rows={7} spellCheck={false} autoComplete="off" placeholder={'VITE_API_URL=https://example.com\nVITE_PUBLIC_KEY=your-public-key'} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-mono text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none" />
+              <textarea id="import-env-values" autoFocus={!isCoarsePointer()} value={envDraft} onChange={(e) => setEnvDraft(e.target.value)} rows={7} spellCheck={false} autoComplete="off" placeholder={'VITE_API_URL=https://example.com\nVITE_PUBLIC_KEY=your-public-key'} className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-mono text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none" />
               <p className="text-xs text-slate-500">We’ll save these as .env.local so the preview and exported project can use them. AI cannot read this file.</p>
               <div className="flex justify-between gap-3">
                 <button type="button" onClick={() => { setError(''); setPhase('environment'); }} className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800">Back</button>
@@ -296,7 +297,7 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
           {result.meta.environmentResolution && (
             <div className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
               <p>{result.meta.environmentResolution === 'ai' ? 'AI prepared a standalone version and checked that it starts in the preview. Connected features may now use demo data. The original is available in version history.' : result.meta.environmentResolution === 'verified' ? 'This site already starts without .env settings. No code changes were needed, and it is ready to open.' : 'Your public settings are saved and ready for the preview.'}</p>
-              {result.meta.environmentResolution === 'manual' && <button type="button" disabled={busy} onClick={() => { setError(''); setPhase('configure'); }} className="mt-2 font-semibold underline hover:no-underline">Edit settings</button>}
+              {result.meta.environmentResolution === 'manual' && <button type="button" disabled={busy} onClick={() => { setError(''); setPhase('configure'); }} className="mt-2 font-semibold underline hover:no-underline touch-inline">Edit settings</button>}
             </div>
           )}
 
@@ -313,7 +314,7 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
 
           {result.skipped.length > 0 && (
             <div className="text-xs text-slate-500">
-              <button type="button" onClick={() => setShowSkipped((v) => !v)} className="inline-flex items-center gap-1 font-medium hover:text-slate-700">
+              <button type="button" onClick={() => setShowSkipped((v) => !v)} className="inline-flex items-center gap-1 font-medium hover:text-slate-700 touch-inline">
                 <ChevronDown size={14} className={`transition-transform ${showSkipped ? 'rotate-180' : ''}`} />
                 {result.skipped.length} item{result.skipped.length === 1 ? ' was' : 's were'} left out
               </button>
@@ -333,7 +334,7 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
               </div>
               <input
                 id="import-site-name"
-                autoFocus
+                autoFocus={!isCoarsePointer()}
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -345,12 +346,12 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
 
           {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
 
-          <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
             <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-slate-400">
               <FileArchive size={14} className="shrink-0" />
               <span className="truncate">{result.meta.sourceName}</span>
             </span>
-            <div className="flex shrink-0 gap-3">
+            <div className="flex shrink-0 flex-wrap gap-3 max-sm:justify-end">
               <button type="button" onClick={onCancel} disabled={phase === 'saving'} className="rounded-lg px-4 py-2 font-medium text-slate-600 hover:text-slate-800 transition-colors">
                 Cancel
               </button>

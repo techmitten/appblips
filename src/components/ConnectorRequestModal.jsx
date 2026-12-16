@@ -6,6 +6,7 @@ import { FIELD_CLASS } from './SettingControls';
 import {
   MAX_DETAILS_LENGTH, MAX_SERVICE_LENGTH, sendConnectorRequest, validateConnectorRequest,
 } from '../lib/connectorRequest';
+import { isCoarsePointer } from '../lib/config';
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
@@ -100,7 +101,7 @@ export default function ConnectorRequestModal({ onClose }) {
                 onChange={(event) => setService(event.target.value)}
                 maxLength={MAX_SERVICE_LENGTH}
                 placeholder="For example, Calendly or Stripe"
-                autoFocus
+                autoFocus={!isCoarsePointer()}
                 className={FIELD_CLASS}
               />
             </div>
@@ -156,7 +157,7 @@ export default function ConnectorRequestModal({ onClose }) {
               </p>
             )}
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-2">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-2">
             <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={sending}>
               {sending ? 'Sending…' : 'Send request'}

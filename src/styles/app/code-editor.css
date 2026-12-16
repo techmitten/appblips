@@ -140,3 +140,25 @@
   color: #61afef;
   font-weight: 500;
 }
+
+@media (max-width: 639px) {
+  .line-number {
+    min-width: 2.5rem;
+    padding-right: 0.75rem;
+  }
+
+  .code-editor-gutter {
+    min-width: 2.5rem;
+    padding-right: 0.75rem;
+  }
+}
+
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .code-complete {
+    max-width: calc(100vw - 24px);
+  }
+
+  .code-complete li {
+    padding: 8px 10px;
+  }
+}

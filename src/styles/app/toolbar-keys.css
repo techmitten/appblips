@@ -111,17 +111,19 @@
     color 0.16s ease;
 }
 
-/* Lift. */
-:is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):hover:not(:disabled) {
-  background: var(--key-bg-hover);
-  border-color: var(--key-border-hover);
-  color: var(--key-ink-hover);
-  box-shadow: var(--key-shadow-hover);
-  transform: translateY(-1px);
-  /* Tailwind 4's scale-* utilities set the separate `scale` property, which
-     would stack on the lift (the new-chat key carries hover:scale-110). */
-  scale: none;
+/* Lift (hover-capable pointers only, so touch taps don't stick lifted). */
+@media (hover: hover) {
+  :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
+    :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):hover:not(:disabled) {
+    background: var(--key-bg-hover);
+    border-color: var(--key-border-hover);
+    color: var(--key-ink-hover);
+    box-shadow: var(--key-shadow-hover);
+    transform: translateY(-1px);
+    /* Tailwind 4's scale-* utilities set the separate `scale` property, which
+       would stack on the lift (the new-chat key carries hover:scale-110). */
+    scale: none;
+  }
 }
 
 /* Press: the key sinks into the bar instead of shrinking. */

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
+import { isCoarsePointer, isWideLayout } from '../lib/config';
 
 // Building blocks shared by the settings-style modals (SettingsModal), so
 // their rows, switches and buttons stay identical.
@@ -21,8 +22,8 @@ export function SettingRow({ id, title, description, children, details, headingL
   const inlineSwitch = children?.type === Switch;
   return (
     <div className="py-4 first:pt-0 last:pb-0">
-      <div className={`flex ${inlineSwitch ? 'flex-row items-center justify-between gap-x-4' : 'flex-col sm:flex-row sm:items-center sm:justify-between gap-y-2.5'} sm:gap-x-6`}>
-        <div className={`min-w-0 ${inlineSwitch ? 'flex-1 sm:flex-none' : ''} ${children ? 'sm:max-w-[60%]' : ''}`}>
+      <div className={`flex ${inlineSwitch ? 'flex-row items-center justify-between gap-x-4' : 'flex-col lg:flex-row lg:items-center lg:justify-between gap-y-2.5'} lg:gap-x-6`}>
+        <div className={`min-w-0 ${inlineSwitch ? 'flex-1 lg:flex-none' : ''} ${children ? 'lg:max-w-[60%]' : ''}`}>
           <Heading id={id} className="text-sm font-semibold text-slate-900">{title}</Heading>
           {description && <p className="mt-0.5 text-xs text-slate-600 leading-snug">{description}</p>}
         </div>
@@ -62,16 +63,17 @@ export function Switch({ checked, onChange, labelledBy, describedBy, disabled = 
 // doesn't resize between tabs.
 // The scrollbar's room is always kept, so content that starts or stops
 // scrolling (a switch showing more fields) doesn't change the width and rewrap the text.
-export const TAB_PANEL_CLASS = 'flex-1 min-w-0 px-6 py-5 overflow-y-auto [scrollbar-gutter:stable] custom-scrollbar sm:h-104 focus-visible:outline-none';
+export const TAB_PANEL_CLASS = 'settings-tabpanel flex-1 min-w-0 px-6 py-5 overflow-y-auto [scrollbar-gutter:stable] custom-scrollbar sm:h-104 focus-visible:outline-none';
 
-// Vertical tab sidebar; under 640px a single row of pills above the panel
-// that scrolls sideways, with edge fades where more tabs are out of view and
-// the active tab kept in view. WAI-ARIA tabs pattern: roving tabindex,
-// arrows/Home/End move + activate. Each tab is { id, label, Icon, attention? };
-// `attention` marks a tab whose contents currently block the modal's main
-// action, since they may be out of view. Ids are `${idPrefix}-tab-${id}` /
-// `${idPrefix}-panel-${id}`.
-const WIDE_QUERY = '(min-width: 640px)';
+// Vertical tab sidebar on desktop and tall tablets (>= 768px & height > 600px);
+// on phones, narrow tablets (640-767px) and landscape phones a single row of
+// pills above the panel that scrolls sideways, with edge fades where more tabs
+// are out of view and the active tab kept in view. WAI-ARIA tabs pattern:
+// roving tabindex, arrows/Home/End move + activate. Each tab is
+// { id, label, Icon, attention? }; `attention` marks a tab whose contents
+// currently block the modal's main action, since they may be out of view.
+// Ids are `${idPrefix}-tab-${id}` / `${idPrefix}-panel-${id}`.
+const WIDE_QUERY = '((min-width: 1024px) and (not ((hover: none) and (pointer: coarse)))) or ((min-width: 768px) and (min-height: 601px))';
 const FADE = '1.5rem';
 
 export function TabList({ tabs, active, onSelect, idPrefix, label }) {
@@ -104,7 +106,7 @@ export function TabList({ tabs, active, onSelect, idPrefix, label }) {
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [vertical, measure]);
+  }, [vertical, measure, tabs.length]);
 
   // Centre the active tab in the strip, without scrolling the page or modal.
   useLayoutEffect(() => {
@@ -137,7 +139,7 @@ export function TabList({ tabs, active, onSelect, idPrefix, label }) {
   const mask = vertical ? undefined : `linear-gradient(to right, ${overflow.start ? 'transparent' : '#000'}, #000 ${FADE}, #000 calc(100% - ${FADE}), ${overflow.end ? 'transparent' : '#000'})`;
 
   return (
-    <div className="shrink-0 border-b sm:border-b-0 sm:border-r border-slate-200 bg-slate-50/60">
+    <div className={`settings-tablist-wrap shrink-0 border-slate-200 bg-slate-50/60 ${vertical ? 'border-r' : 'border-b'}`}>
       <div
         ref={listRef}
         role="tablist"
@@ -146,7 +148,9 @@ export function TabList({ tabs, active, onSelect, idPrefix, label }) {
         onKeyDown={onKeyDown}
         onScroll={vertical ? undefined : measure}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
-        className="relative flex gap-1.5 overflow-x-auto px-4 py-0.5 snap-x snap-proximity scroll-px-4 scrollbar-none [&::-webkit-scrollbar]:hidden sm:flex-col sm:gap-1 sm:overflow-visible sm:p-3 sm:w-56"
+        className={vertical
+          ? 'relative flex flex-col gap-1 overflow-visible p-3 w-48 lg:w-56'
+          : 'relative flex gap-1.5 overflow-x-auto px-4 py-0.5 snap-x snap-proximity scroll-px-4 scrollbar-none [&::-webkit-scrollbar]:hidden'}
       >
         {tabs.map(({ id, label: tabLabel, Icon, attention }) => {
           const selected = active === id;
@@ -161,21 +165,25 @@ export function TabList({ tabs, active, onSelect, idPrefix, label }) {
               aria-controls={`${idPrefix}-panel-${id}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onSelect(id)}
-              className="group flex shrink-0 snap-start items-center h-11 focus-visible:outline-none sm:h-auto sm:shrink sm:min-w-0"
+              className={`group flex items-center focus-visible:outline-none ${vertical ? 'h-auto shrink min-w-0' : 'shrink-0 snap-start h-11'}`}
             >
               {/* The 44px button is the touch target; this pill is what shows. */}
               <span
-                className={`flex min-w-0 items-center gap-1.5 rounded-full h-8 px-3 text-[13px] font-medium whitespace-nowrap transition-colors group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-indigo-500 sm:w-full sm:h-auto sm:gap-2.5 sm:rounded-lg sm:py-2 sm:text-sm ${
+                className={`flex min-w-0 items-center font-medium whitespace-nowrap transition-colors group-focus-visible:outline-2 group-focus-visible:outline-offset-1 group-focus-visible:outline-indigo-500 ${
+                  vertical
+                    ? 'w-full h-auto gap-2.5 rounded-lg px-3 py-2 text-sm'
+                    : 'gap-1.5 rounded-full h-8 px-3 text-[13px]'
+                } ${
                   selected
-                    ? 'bg-indigo-500/10 text-indigo-600 font-semibold ring-1 ring-inset ring-indigo-500/30 sm:ring-0'
-                    : 'text-slate-600 ring-1 ring-inset ring-slate-200 group-hover:bg-slate-100 group-hover:text-slate-900 sm:ring-0'
+                    ? `bg-indigo-500/10 text-indigo-600 font-semibold ${vertical ? '' : 'ring-1 ring-inset ring-indigo-500/30'}`
+                    : `text-slate-600 group-hover:bg-slate-100 group-hover:text-slate-900 ${vertical ? '' : 'ring-1 ring-inset ring-slate-200'}`
                 }`}
               >
-                <Icon size={15} aria-hidden="true" className="shrink-0 sm:size-4" />
-                <span className="sm:truncate">{tabLabel}</span>
+                <Icon size={15} aria-hidden="true" className={`shrink-0 ${vertical ? 'size-4' : ''}`} />
+                <span className={vertical ? 'truncate' : ''}>{tabLabel}</span>
                 {attention && (
                   <>
-                    <span aria-hidden="true" className="sm:ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                    <span aria-hidden="true" className={`${vertical ? 'ml-auto' : ''} h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500`} />
                     <span className="sr-only">(needs attention)</span>
                   </>
                 )}
@@ -228,19 +236,25 @@ export function SelectMenu({
     sideRef.current = '';
   }, []);
 
-  const place = useCallback(() => {
+  const measure = useCallback(() => {
     const button = buttonRef.current;
     const panel = panelRef.current;
-    if (!button || !panel) return;
+    if (!button || !panel) return null;
     const rect = button.getBoundingClientRect();
     const height = panel.offsetHeight;
-    const width = fullWidth ? rect.width : Math.max(rect.width, 240);
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop || 0;
+    const viewportLeft = viewport?.offsetLeft || 0;
+    const viewportHeight = viewport?.height || window.innerHeight;
+    const viewportWidth = viewport?.width || window.innerWidth;
+    const desiredWidth = fullWidth ? rect.width : Math.max(rect.width, 240);
+    const width = Math.min(desiredWidth, Math.max(120, viewportWidth - 16));
     const gap = 6;
     // Keep the list on screen: open below when it fits, otherwise above.
     // Remember the side chosen when it opened: re-deciding on every scroll
     // made the list jump from above the field to below it and back.
-    const spaceBelow = window.innerHeight - rect.bottom - gap - 8;
-    const spaceAbove = rect.top - gap - 8;
+    const spaceBelow = viewportTop + viewportHeight - rect.bottom - gap - 8;
+    const spaceAbove = rect.top - viewportTop - gap - 8;
     if (!sideRef.current) {
       sideRef.current = spaceBelow < Math.min(height, 120) && spaceAbove > spaceBelow ? 'above' : 'below';
     }
@@ -248,18 +262,31 @@ export function SelectMenu({
     // Never taller than the room on that side (the list scrolls instead), and
     // never taller than the dropdown's own 20rem cap: an inline max-height
     // used to override that cap and let the panel cover the trigger.
-    const maxHeight = Math.min(320, window.innerHeight * 0.7, Math.max(0, flip ? spaceAbove : spaceBelow));
+    const maxHeight = Math.min(320, viewportHeight * 0.7, Math.max(0, flip ? spaceAbove : spaceBelow));
     const shown = Math.min(height, maxHeight);
     const top = flip ? rect.top - gap - shown : rect.bottom + gap;
-    const maxLeft = Math.max(8, window.innerWidth - width - 8);
-    const left = Math.min(Math.max(8, rect.right - width), maxLeft);
-    setPosition({ top: Math.max(8, top), left, width, maxHeight });
+    const minLeft = viewportLeft + 8;
+    const maxLeft = Math.max(minLeft, viewportLeft + viewportWidth - width - 8);
+    // Align flush-left on stacked mobile/tablet rows; keep right-aligned on desktop.
+    const preferredLeft = !isWideLayout() && rect.left + width <= viewportLeft + viewportWidth - 8
+      ? rect.left
+      : rect.right - width;
+    const left = Math.min(Math.max(minLeft, preferredLeft), maxLeft);
+    return { top: Math.max(viewportTop + 8, top), left, width, maxHeight };
   }, [fullWidth]);
+
+  const place = useCallback(() => {
+    const next = measure();
+    if (next) setPosition(next);
+  }, [measure]);
 
   // Measured before paint, so the list never shows at a stale spot.
   useLayoutEffect(() => {
-    if (open) place();
-  }, [open, place]);
+    if (!open) return;
+    const next = measure();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM layout measurement before paint
+    if (next) setPosition(next);
+  }, [open, measure]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -278,9 +305,12 @@ export function SelectMenu({
       // Almost no room left on the side the list opened (the dialog was
       // scrolled): close it rather than let it spill across the field.
       const rect = button.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const viewportTop = viewport?.offsetTop || 0;
+      const viewportHeight = viewport?.height || window.innerHeight;
       const room = sideRef.current === 'above'
-        ? rect.top - 6 - 8
-        : window.innerHeight - rect.bottom - 6 - 8;
+        ? rect.top - viewportTop - 6 - 8
+        : viewportTop + viewportHeight - rect.bottom - 6 - 8;
       if (room < 80) {
         hide();
         return;
@@ -294,19 +324,27 @@ export function SelectMenu({
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('scroll', place);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('scroll', place);
     };
   }, [open, place, hide]);
 
   // A filter box takes the focus so typing filters straight away; without one
-  // the list itself does, so arrows and type-ahead work.
+  // the list itself does, so arrows and type-ahead work. Skip auto-focusing
+  // the filter on touch devices so the soft keyboard doesn't cover the list.
   useEffect(() => {
     if (!open || !position) return;
-    if (searchable) searchRef.current?.focus();
-    else listRef.current?.focus();
+    if (searchable) {
+      if (!isCoarsePointer()) searchRef.current?.focus();
+    } else {
+      listRef.current?.focus();
+    }
   }, [open, position, searchable]);
 
   useEffect(() => {
@@ -442,7 +480,7 @@ export function SelectMenu({
             aria-label={label}
             aria-activedescendant={!searchable && visible[active] ? `${listId}-${active}` : undefined}
             onKeyDown={searchable ? undefined : (event) => onKeys(event, false)}
-            className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 outline-none"
           >
             {visible.length === 0 && (
               <li className="px-2.5 py-3 text-sm text-slate-500">No matches</li>
@@ -457,7 +495,7 @@ export function SelectMenu({
                   data-index={index}
                   role="option"
                   aria-selected={isSelected}
-                  onPointerMove={() => setActive(index)}
+                  onPointerMove={(event) => { if (event.pointerType !== 'touch') setActive(index); }}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(index)}
                   className={`flex items-start gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer select-none ${isActive ? 'bg-slate-100 dark:bg-white/7' : ''}`}

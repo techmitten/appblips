@@ -81,7 +81,7 @@ function MediaPreview({ path, url }) {
         />
       )}
       {kind === 'video' && <video src={url} controls className="max-h-[70%] max-w-full rounded" />}
-      {kind === 'audio' && <audio src={url} controls />}
+      {kind === 'audio' && <audio src={url} controls className="max-w-full" />}
       {kind === 'font' && fontFamily && (
         <div className="max-w-full space-y-2 text-center text-slate-100" style={{ fontFamily }}>
           <div className="text-5xl">Aa Bb Cc</div>
@@ -98,7 +98,7 @@ function MediaPreview({ path, url }) {
 function Breadcrumbs({ path, onReveal }) {
   const parts = path.split('/');
   return (
-    <nav className="flex min-w-0 items-center gap-0.5 overflow-hidden text-xs" aria-label="File location">
+    <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] scrollbar-none [&::-webkit-scrollbar]:hidden text-xs" aria-label="File location">
       {parts.map((part, i) => {
         const isLast = i === parts.length - 1;
         return (
@@ -143,7 +143,21 @@ export default function CodeView({
   // Tracks whether the view should keep following new lines as they stream in;
   // cleared when the user scrolls away from the bottom to read earlier code.
   const stickToBottomRef = useRef(true);
-  const [explorerOpen, setExplorerOpen] = useState(() => readStored(EXPLORER_OPEN_KEY, true));
+  const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
+  const [explorerOpen, setExplorerOpen] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches
+      ? false
+      : readStored(EXPLORER_OPEN_KEY, true)
+  ));
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 639px)');
+    const onChange = (e) => {
+      setIsPhone(e.matches);
+      if (e.matches) setExplorerOpen(false);
+    };
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
   const [explorerWidth, setExplorerWidth] = useState(() => {
     const stored = Number(readStored(EXPLORER_WIDTH_KEY, 240));
     return Number.isFinite(stored) ? Math.min(MAX_EXPLORER, Math.max(MIN_EXPLORER, stored)) : 240;
@@ -246,11 +260,16 @@ export default function CodeView({
     let charWidth = 7.8;
     if (ctx) { ctx.font = `${style.fontSize} ${style.fontFamily}`; charWidth = ctx.measureText('0000000000').width / 10 || charWidth; }
     const { line, column } = caretPosition(el.value, result.start, 2);
+    const rawLeft = (parseFloat(style.paddingLeft) || 0) + column * charWidth;
+    const scrollerWidth = scrollRef.current?.clientWidth || 0;
+    const clampedLeft = scrollerWidth > 220
+      ? Math.min(rawLeft, Math.max(8, (scrollRef.current?.scrollLeft || 0) + scrollerWidth - 208))
+      : rawLeft;
     setSuggest({
       ...result,
       index: 0,
       top: (line + 1) * lineHeight,
-      left: (parseFloat(style.paddingLeft) || 0) + column * charWidth,
+      left: clampedLeft,
     });
   };
 
@@ -341,7 +360,11 @@ export default function CodeView({
   };
 
   const toggleExplorer = () => {
-    setExplorerOpen((open) => { writeStored(EXPLORER_OPEN_KEY, !open); return !open; });
+    setExplorerOpen((open) => {
+      const next = !open;
+      if (!isPhone) writeStored(EXPLORER_OPEN_KEY, next);
+      return next;
+    });
   };
 
   const revealFolder = (path) => {
@@ -480,6 +503,7 @@ export default function CodeView({
                 // mousedown, not click, and no focus change: the text area
                 // keeps the caret where the word goes.
                 onMouseDown={(e) => { e.preventDefault(); acceptSuggestion(word); }}
+                onPointerDown={(e) => { if (e.pointerType !== 'mouse') { e.preventDefault(); acceptSuggestion(word); } }}
                 onMouseEnter={() => setSuggest((cur) => cur && { ...cur, index: i })}
               >
                 <span className="code-complete-match">{word.slice(0, suggest.prefix.length)}</span>{word.slice(suggest.prefix.length)}
@@ -516,7 +540,7 @@ export default function CodeView({
         {hasFileList && activeFile ? (
           <Breadcrumbs path={activeFile} onReveal={revealFolder} />
         ) : hasTabs ? (
-          <div className="flex min-w-0 items-end gap-0.5 self-stretch -mb-2 overflow-x-auto custom-scrollbar" role="tablist" aria-label="Project files">
+          <div className="flex min-w-0 items-end gap-0.5 self-stretch -mb-2 overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] custom-scrollbar" role="tablist" aria-label="Project files">
             {pages.map((name) => {
               const isActive = name === activePage;
               return (
@@ -558,7 +582,12 @@ export default function CodeView({
         {isEditing ? (
           <>
             {saveError && <span className="min-w-0 truncate text-xs text-red-400" role="alert" title={saveError}>{saveError}</span>}
-            {isDirty && !saveError && <span className="shrink-0 text-xs text-amber-300">Unsaved changes</span>}
+            {isDirty && !saveError && (
+              <span className="shrink-0 text-xs text-amber-300" title="Unsaved changes">
+                <span className="hidden sm:inline">Unsaved changes</span>
+                <span className="inline-block sm:hidden h-2 w-2 rounded-full bg-amber-400" aria-label="Unsaved changes" />
+              </span>
+            )}
             <button
               type="button"
               onClick={cancelEditing}
@@ -611,15 +640,39 @@ export default function CodeView({
           <span className="min-w-0 truncate text-slate-400">{describeFile(activeFile, { entry: entryFile })}</span>
           {fileChanges[activeFile] && (
             <span className={`shrink-0 rounded px-1.5 py-px text-[10.5px] font-medium ${fileChanges[activeFile] === 'added' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}`}>
-              {fileChanges[activeFile] === 'added' ? 'New in the last edit' : 'Changed in the last edit'}
+              <span className="hidden sm:inline">{fileChanges[activeFile] === 'added' ? 'New in the last edit' : 'Changed in the last edit'}</span>
+              <span className="sm:hidden">{fileChanges[activeFile] === 'added' ? 'New' : 'Changed'}</span>
             </span>
           )}
           <div className="flex-1" />
           {fileStats && <span className="shrink-0 text-slate-600">{fileStats}</span>}
         </div>
       )}
-      <div ref={containerRef} className="flex flex-1 min-h-0">
+      <div ref={containerRef} className="relative flex flex-1 min-h-0">
       {hasFileList && explorerOpen && (
+        isPhone ? (
+          <>
+            <div
+              className="absolute inset-0 z-10 bg-black/60"
+              onClick={() => setExplorerOpen(false)}
+              aria-hidden="true"
+            />
+            <div className="absolute inset-y-0 left-0 z-20 w-[min(280px,85%)] border-r border-neutral-800 shadow-2xl">
+              <FileExplorer
+                files={files}
+                activeFile={activeFile}
+                onSelect={(path) => {
+                  if (path !== activeFile) guard(onSelectFile)(path);
+                  setExplorerOpen(false);
+                }}
+                changes={fileChanges}
+                entry={entryFile}
+                projectKey={projectKey}
+                revealRequest={revealRequest}
+              />
+            </div>
+          </>
+        ) : (
         <>
           <div className="shrink-0 min-h-0" style={{ width: explorerWidth, maxWidth: '45%' }}>
             <FileExplorer
@@ -647,8 +700,9 @@ export default function CodeView({
             className="w-1 shrink-0 cursor-col-resize border-r border-neutral-800 bg-neutral-950 outline-none hover:bg-blue-500/40 focus-visible:bg-blue-500/60"
           />
         </>
+        )
       )}
-      <div ref={scrollRef} onScroll={handleScroll} className="flex-1 min-w-0 overflow-auto bg-black custom-scrollbar">
+      <div ref={scrollRef} onScroll={handleScroll} className="flex-1 min-w-0 overflow-auto overscroll-x-contain [touch-action:pan-x_pan-y] bg-black custom-scrollbar">
         {isEditing ? editorBody : activeFileIsBinary ? (
           hasFileList ? <MediaPreview key={activeFile} path={activeFile} url={binaryUrl} /> : (
             <div className="h-full flex flex-col items-center justify-center text-slate-400 font-mono text-sm">

@@ -57,7 +57,7 @@ export default function DnsHelpModal({ host, records, onClose, zIndex = 80 }) {
                 href={providerGuideUrl(provider, records[0].type)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex h-full items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                className="group flex h-full min-h-11 lg:min-h-0 items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
               >
                 <span className="min-w-0">
                   <span className="block font-semibold text-slate-900">{provider.name}</span>

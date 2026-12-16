@@ -28,7 +28,7 @@ export default function PromptSuggestions({ suggestions, onPick }) {
         aria-expanded={!collapsed}
         aria-controls="prompt-suggestions-list"
         title={collapsed ? 'Show suggested prompts' : 'Hide suggested prompts'}
-        className="group flex w-full items-center gap-1.5 rounded-md text-[11px] font-semibold text-slate-500 transition-colors cursor-pointer hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-white/55 dark:hover:text-white"
+        className="group flex w-full min-h-11 lg:min-h-0 items-center gap-1.5 rounded-md text-[11px] font-semibold text-slate-500 transition-colors cursor-pointer hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-white/55 dark:hover:text-white"
       >
         <Sparkles size={12} className="text-indigo-500 dark:text-indigo-300" aria-hidden="true" />
         <span>Suggested next{collapsed ? ` (${suggestions.length})` : ''}</span>
@@ -58,13 +58,13 @@ export default function PromptSuggestions({ suggestions, onPick }) {
                 <button
                   type="button"
                   onClick={() => onPick(suggestion)}
-                  className="group w-full flex items-start gap-2 text-left rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-medium leading-snug text-slate-700 shadow-2xs transition-colors cursor-pointer hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-white/6 dark:text-white/80 dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/15 dark:hover:text-white"
+                  className="group w-full min-h-11 lg:min-h-0 flex items-center lg:items-start gap-2 text-left rounded-xl border border-slate-200 bg-white/80 px-3 py-2 lg:py-1.5 text-xs font-medium leading-snug text-slate-700 shadow-2xs transition-colors cursor-pointer hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-white/6 dark:text-white/80 dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/15 dark:hover:text-white"
                 >
                   <span className="flex-1 min-w-0 wrap-break-word">{suggestion}</span>
                   <CornerDownLeft
                     size={12}
                     aria-hidden="true"
-                    className="shrink-0 mt-0.5 opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60"
+                    className="hidden lg:block shrink-0 mt-0.5 opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60"
                   />
                 </button>
               </li>

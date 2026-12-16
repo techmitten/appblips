@@ -274,7 +274,7 @@ export default function HeroLanding({
             ref={overlayRef}
             className="hero-stage studio-choice hero-whats-new top-0 right-1.5 bottom-1.5 left-1.5 lg:left-0 lg:top-1.5 animate-fade-in"
           >
-            <div className="h-full overflow-y-auto overflow-x-hidden chat-scrollbar">
+            <div className="h-full overflow-y-auto overflow-x-hidden overscroll-contain chat-scrollbar">
               {showWhatsNew ? (
                 <WhatsNew onBack={closeOverlay} />
               ) : (
@@ -402,7 +402,7 @@ export default function HeroLanding({
                       key={step.id}
                       type="button"
                       onClick={() => onOpenAndroidStudio({ project: null, step: step.id === 'publish' ? 'build' : step.id })}
-                      className="android-glass-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium tracking-[-0.01em]"
+                      className="android-glass-btn inline-flex min-h-11 lg:min-h-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium tracking-[-0.01em]"
                     >
                       {step.label}
                       {step.soon && <span className="android-glass-sub rounded bg-white/10 px-1 py-0.5 text-[10px] font-medium">Soon</span>}
@@ -425,7 +425,7 @@ export default function HeroLanding({
                       <button
                         type="button"
                         onClick={onRetryInterruptedJob}
-                        className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-100 dark:border-amber-300/40 dark:bg-amber-400/20 px-3 py-1.5 text-xs font-bold text-amber-900 dark:text-amber-50 transition-colors hover:bg-amber-200 dark:hover:bg-amber-400/30"
+                        className="mt-2 inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-100 dark:border-amber-300/40 dark:bg-amber-400/20 px-3 py-1.5 text-xs font-bold text-amber-900 dark:text-amber-50 transition-colors hover:bg-amber-200 dark:hover:bg-amber-400/30"
                       >
                         <RotateCcw size={11} aria-hidden="true" />
                         Retry
@@ -434,7 +434,7 @@ export default function HeroLanding({
                     <button
                       type="button"
                       onClick={onDismissInterruptedJob}
-                      className="shrink-0 cursor-pointer rounded-lg p-1 text-amber-700 dark:text-amber-200 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                      className="shrink-0 inline-flex min-w-11 min-h-11 lg:min-w-0 lg:min-h-0 items-center justify-center -mr-2 -mt-2 lg:mr-0 lg:mt-0 cursor-pointer rounded-lg p-1 text-amber-700 dark:text-amber-200 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                       aria-label="Dismiss"
                     >
                       <X size={13} />
@@ -447,7 +447,7 @@ export default function HeroLanding({
                 <div role="alert" className="w-full rounded-2xl border border-rose-200 bg-rose-50/90 dark:border-rose-300/30 dark:bg-rose-500/20 p-3.5 backdrop-blur-sm animate-fade-in">
                   <div className="flex items-start gap-2.5">
                     <TriangleAlert size={16} className="mt-0.5 shrink-0 text-rose-700 dark:text-rose-200" aria-hidden="true" />
-                    <div>
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <p className="text-[13px] font-semibold text-rose-900 dark:text-rose-100">Something went wrong</p>
                       <p className="text-xs font-medium leading-snug text-rose-950/80 dark:text-white/75"><ErrorText text={error} /></p>
                     </div>

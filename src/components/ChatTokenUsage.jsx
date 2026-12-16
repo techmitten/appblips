@@ -64,9 +64,14 @@ export default function ChatTokenUsage() {
     const panel = panelRef.current;
     if (!rect || !panel) return;
     const { offsetWidth: width, offsetHeight: height } = panel;
-    const left = Math.min(Math.max(8, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - 8);
-    const fitsBelow = rect.bottom + 8 + height <= window.innerHeight - 8;
-    const top = fitsBelow || rect.top - 8 - height < 8 ? rect.bottom + 8 : rect.top - 8 - height;
+    const viewport = window.visualViewport;
+    const vpTop = viewport?.offsetTop || 0;
+    const vpLeft = viewport?.offsetLeft || 0;
+    const vpWidth = viewport?.width || window.innerWidth;
+    const vpHeight = viewport?.height || window.innerHeight;
+    const left = Math.min(Math.max(vpLeft + 8, rect.left + rect.width / 2 - width / 2), vpLeft + vpWidth - width - 8);
+    const fitsBelow = rect.bottom + 8 + height <= vpTop + vpHeight - 8;
+    const top = fitsBelow || rect.top - 8 - height < vpTop + 8 ? rect.bottom + 8 : rect.top - 8 - height;
     setPosition((prev) => (prev && prev.top === top && prev.left === left ? prev : { top, left }));
   }, [isOpen, usage]); // usage: new numbers can change the panel's size
 

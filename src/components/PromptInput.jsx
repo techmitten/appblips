@@ -229,18 +229,18 @@ export default function PromptInput({
           {fileAttachments.items.map((file, index) => (
             <span
               key={`${file.name}-${index}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-white/20 px-2 py-1 text-xs font-semibold text-slate-700 dark:text-white/80"
+              className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-slate-300 dark:border-white/20 px-2 py-1 text-xs font-semibold text-slate-700 dark:text-white/80"
             >
               {file.image
                 ? <img src={file.image} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
                 : <FileText size={13} className="shrink-0 text-slate-500 dark:text-white/50" aria-hidden="true" />}
-              <span className="max-w-48 truncate">{file.name}</span>
+              <span className="min-w-0 flex-1 max-w-48 truncate">{file.name}</span>
               <button
                 type="button"
                 onClick={() => fileAttachments.onRemove(index)}
                 aria-label={`Remove ${file.name}`}
                 title={`Remove ${file.name}`}
-                className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-white/60 dark:hover:bg-white/15"
+                className="prompt-chip-remove inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-white/60 dark:hover:bg-white/15"
               >
                 <X size={11} strokeWidth={3} aria-hidden="true" />
               </button>
@@ -272,7 +272,7 @@ export default function PromptInput({
               onClick={onRemoveAttachment}
               aria-label="Remove attached image"
               title="Remove attached image"
-              className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center w-4.5 h-4.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white shadow-md cursor-pointer"
+              className="prompt-image-remove absolute -top-1.5 -right-1.5 inline-flex items-center justify-center w-4.5 h-4.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white shadow-md cursor-pointer"
             >
               <X size={10} strokeWidth={3} />
             </button>

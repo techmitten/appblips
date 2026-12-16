@@ -531,15 +531,15 @@ export default function AndroidWorkspace({
   return (
     <div className="android-studio-workspace flex flex-1 min-h-0 min-w-0 flex-col bg-[#f5f7fb] dark:bg-slate-50 text-slate-900">
       {/* Top header + step bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/85 dark:border-white/10 bg-surface px-4 sm:px-5 py-2.5">
+      <header className="android-studio-header flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/85 dark:border-white/10 bg-surface px-4 sm:px-5 py-2.5">
         {/* Left: Android Studio identity + Production Environment pill */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600">
             <Store size={20} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold leading-tight text-slate-900 dark:text-white">App Publisher</h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Signed APK &amp; Play Store AAB</p>
+            <h1 className="text-sm font-bold leading-tight text-slate-900 dark:text-white truncate">App Publisher</h1>
+            <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400">Signed APK &amp; Play Store AAB</p>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -548,7 +548,7 @@ export default function AndroidWorkspace({
         </div>
 
         {/* Center: Step segmented navigation */}
-        <nav className="flex items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-white/5 p-1" aria-label="App Publisher steps">
+        <nav className="order-3 lg:order-none flex w-full lg:w-auto max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-white/5 p-1" aria-label="App Publisher steps">
           {STEPS.map(({ id, label, icon: Icon, phase }) => {
             const active = activeStep === id;
             const locked = phase > 2;
@@ -557,7 +557,7 @@ export default function AndroidWorkspace({
                 key={id}
                 type="button"
                 onClick={() => setActiveStep(id === 'publish' ? 'build' : id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`inline-flex shrink-0 min-h-11 lg:min-h-0 flex-1 lg:flex-initial items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   active
                     ? 'bg-indigo-600 dark:bg-indigo-400 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -566,7 +566,7 @@ export default function AndroidWorkspace({
                 <Icon size={13} aria-hidden="true" />
                 {label}
                 {locked && (
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                  <span className={`hidden sm:inline rounded px-1.5 py-0.5 text-[10px] font-medium ${
                     active
                       ? 'bg-white/20 text-white'
                       : 'bg-slate-200/80 dark:bg-white/10 text-slate-500 dark:text-slate-400'
@@ -580,13 +580,13 @@ export default function AndroidWorkspace({
         </nav>
 
         {/* Right: Notifications, Search, User chip, Settings, Sign out / Exit */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => refreshApps()}
             title="Refresh build status"
             aria-label="Refresh build status"
-            className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+            className="hidden sm:inline-flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
           >
             <Bell size={15} aria-hidden="true" />
           </button>
@@ -599,12 +599,12 @@ export default function AndroidWorkspace({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search"
               aria-label="Search projects"
-              className="w-32 lg:w-36 bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              className="w-32 lg:w-36 bg-transparent text-base lg:text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
             />
           </label>
 
           {user && (
-            <div className="flex items-center gap-2 rounded-full border border-slate-200/90 dark:border-white/10 bg-surface dark:bg-white/5 py-1 pl-1.5 pr-3 text-xs">
+            <div className="flex items-center gap-2 rounded-full border border-slate-200/90 dark:border-white/10 bg-surface dark:bg-white/5 py-1 px-1.5 sm:pl-1.5 sm:pr-3 text-xs">
               {user.imageUrl ? (
                 <img
                   src={user.imageUrl}
@@ -616,7 +616,7 @@ export default function AndroidWorkspace({
                   {userInitials(user.name)}
                 </span>
               )}
-              <span className="max-w-32.5 truncate font-medium text-slate-800">{user.name}</span>
+              <span className="hidden sm:inline max-w-32.5 truncate font-medium text-slate-800">{user.name}</span>
             </div>
           )}
 
@@ -626,7 +626,7 @@ export default function AndroidWorkspace({
               onClick={onOpenSettings}
               title="Settings"
               aria-label="Settings"
-              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="hidden sm:inline-flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
             >
               <Settings size={15} aria-hidden="true" />
             </button>
@@ -638,7 +638,7 @@ export default function AndroidWorkspace({
               onClick={() => signOutAndroid()}
               title="Sign out"
               aria-label="Sign out"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="inline-flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
             >
               <LogOut size={15} aria-hidden="true" />
             </button>
@@ -646,7 +646,7 @@ export default function AndroidWorkspace({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+              className="inline-flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
               aria-label="Close App Publisher"
             >
               <X size={16} aria-hidden="true" />
@@ -658,10 +658,10 @@ export default function AndroidWorkspace({
       {/* Main two-column workspace */}
       <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
         {/* Left/Center scrollable build studio */}
-        <div className="flex-1 min-w-0 overflow-y-auto chat-scrollbar p-4 sm:p-6 lg:p-7">
+        <div className="android-studio-scroll flex-1 min-w-0 overflow-y-auto overscroll-contain chat-scrollbar p-4 sm:p-6 lg:p-7">
           <div className="mx-auto max-w-3xl space-y-5">
             {activeStep !== 'build' ? (
-              <div className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-8 text-center shadow-2xs">
+              <div className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-5 sm:p-8 text-center shadow-2xs">
                 <p className="text-base font-bold capitalize">{activeStep} is coming next</p>
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                   {activeStep === 'preview' && 'Live Android emulator streaming in the browser is planned for Phase 3.'}
@@ -671,7 +671,7 @@ export default function AndroidWorkspace({
                 <button
                   type="button"
                   onClick={() => setActiveStep('build')}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 dark:hover:bg-[#047857]"
+                  className="mt-4 inline-flex min-h-11 lg:min-h-0 items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 dark:hover:bg-[#047857]"
                 >
                   Back to Build
                 </button>
@@ -688,13 +688,13 @@ export default function AndroidWorkspace({
                 <button
                   type="button"
                   onClick={retryAuthLoad}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-current px-3 py-1.5 text-xs font-semibold"
+                  className="mt-3 inline-flex min-h-11 lg:min-h-0 items-center gap-1.5 rounded-lg border border-current px-3 py-1.5 text-xs font-semibold"
                 >
                   <RefreshCw size={13} /> Try again
                 </button>
               </div>
             ) : !user ? (
-              <div className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-8 text-center shadow-2xs">
+              <div className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-5 sm:p-8 text-center shadow-2xs">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600">
                   <ShieldCheck size={24} />
                 </div>
@@ -706,7 +706,7 @@ export default function AndroidWorkspace({
                   type="button"
                   disabled={!config?.clerkPublishableKey}
                   onClick={handleSignIn}
-                  className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 dark:bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 dark:hover:bg-[#047857] disabled:opacity-50"
+                  className="mt-5 inline-flex min-h-11 lg:min-h-0 items-center gap-2 rounded-xl bg-emerald-600 dark:bg-[#059669] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 dark:hover:bg-[#047857] disabled:opacity-50"
                 >
                   Sign in with Google or GitHub
                 </button>
@@ -722,7 +722,7 @@ export default function AndroidWorkspace({
             ) : (
               <>
                 {/* 1. Project selector */}
-                <section className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-5 sm:p-6 shadow-2xs">
+                <section className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-3.5 sm:p-6 shadow-2xs">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="text-sm font-bold text-slate-900 dark:text-white">1. Project</h2>
@@ -731,6 +731,20 @@ export default function AndroidWorkspace({
                       </p>
                     </div>
                   </div>
+
+                  {buildableProjects.length > 6 && (
+                    <label className="mt-3 flex md:hidden items-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/80 dark:bg-white/5 px-3 py-1 text-slate-500 focus-within:border-indigo-400 focus-within:bg-surface dark:focus-within:bg-white/10 transition-colors">
+                      <Search size={15} className="shrink-0 text-slate-400" aria-hidden="true" />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search saved projects…"
+                        aria-label="Search saved projects"
+                        className="w-full min-w-0 bg-transparent text-base text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                      />
+                    </label>
+                  )}
 
                   {filteredProjects.length > 0 && (
                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -822,9 +836,9 @@ export default function AndroidWorkspace({
                 </section>
 
                 {/* 2. App details & icon */}
-                <section className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-5 sm:p-6 shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
+                <section className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface p-3.5 sm:p-6 shadow-2xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
                       <h2 className="text-sm font-bold text-slate-900 dark:text-white">2. App details &amp; icon</h2>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         Set your app&apos;s display name, Android package ID, and launcher icon.
@@ -834,7 +848,7 @@ export default function AndroidWorkspace({
                       <button
                         type="button"
                         onClick={() => openKeystoreModal(selectedApp.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+                        className="inline-flex shrink-0 min-h-11 lg:min-h-0 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
                       >
                         <KeyRound size={13} />
                         Signing key
@@ -943,7 +957,7 @@ export default function AndroidWorkspace({
                           <button
                             type="button"
                             onClick={() => iconInputRef.current?.click()}
-                            className="rounded-xl border border-slate-200 dark:border-white/15 bg-surface dark:bg-white/5 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:hover:bg-white/10"
+                            className="min-h-11 lg:min-h-0 rounded-xl border border-slate-200 dark:border-white/15 bg-surface dark:bg-white/5 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:hover:bg-white/10"
                           >
                             {iconFile ? 'Change icon' : 'Upload icon'}
                           </button>
@@ -971,7 +985,7 @@ export default function AndroidWorkspace({
                                 value={iconBackground || '#ffffff'}
                                 onChange={(e) => setIconBackground(e.target.value)}
                                 aria-label="Adaptive icon background color"
-                                className="h-6 w-6 cursor-pointer rounded border border-slate-300 dark:border-white/15 bg-transparent"
+                                className="h-9 w-9 lg:h-6 lg:w-6 cursor-pointer rounded border border-slate-300 dark:border-white/15 bg-transparent"
                               />
                             )}
                           </div>
@@ -1010,7 +1024,7 @@ export default function AndroidWorkspace({
                       type="button"
                       disabled={submitting || ACTIVE_STATUSES.has(job?.status)}
                       onClick={() => startBuild({ outputs: ['apk'] })}
-                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 dark:hover:bg-[#047857] disabled:opacity-50"
+                      className="inline-flex w-full sm:w-auto min-h-11 lg:min-h-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 dark:hover:bg-[#047857] disabled:opacity-50"
                     >
                       {submitting ? <Loader2 size={14} className="animate-spin" /> : <Package size={14} aria-hidden="true" />}
                       Build APK (for testing)
@@ -1019,7 +1033,7 @@ export default function AndroidWorkspace({
                       type="button"
                       disabled={submitting || ACTIVE_STATUSES.has(job?.status)}
                       onClick={() => startBuild({ outputs: ['aab'] })}
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/15 bg-surface dark:bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-50"
+                      className="inline-flex w-full sm:w-auto min-h-11 lg:min-h-0 items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-white/15 bg-surface dark:bg-white/5 px-4 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-50"
                     >
                       Build AAB (for Google Play)
                     </button>
@@ -1045,7 +1059,7 @@ export default function AndroidWorkspace({
                       <button
                         type="button"
                         onClick={handleCancelBuild}
-                        className="rounded-lg border border-slate-200 dark:border-white/15 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:hover:bg-white/5"
+                        className="min-h-11 lg:min-h-0 rounded-lg border border-slate-200 dark:border-white/15 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:hover:bg-white/5"
                       >
                         Cancel
                       </button>
@@ -1053,7 +1067,7 @@ export default function AndroidWorkspace({
                   </div>
 
                   {/* Stage stepper */}
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                     {STAGES.map((stage, idx) => {
                       const done = job.status === 'done' || (currentStageIndex > idx && job.status !== 'failed' && job.status !== 'cancelled');
                       const active = job.status === stage.id;
@@ -1078,7 +1092,7 @@ export default function AndroidWorkspace({
 
                   {job.status === 'uploading' && job.upload?.totalBytes > 0 && (
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                         <span>Uploading finished build to download server…</span>
                         <span>{formatBytes(job.upload.sentBytes)} / {formatBytes(job.upload.totalBytes)} ({uploadPercent}%)</span>
                       </div>
@@ -1111,7 +1125,7 @@ export default function AndroidWorkspace({
                             key={art.type}
                             href={art.downloadUrl || '#'}
                             download={art.fileName}
-                            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 dark:hover:bg-[#047857]"
+                            className="inline-flex min-h-11 lg:min-h-0 items-center gap-2 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 dark:hover:bg-[#047857]"
                           >
                             <Download size={14} />
                             Download {art.type.toUpperCase()} ({formatBytes(art.size)})
@@ -1122,7 +1136,7 @@ export default function AndroidWorkspace({
                             type="button"
                             disabled={submitting}
                             onClick={() => startBuild({ outputs: ['aab'], reuseVersionCode: job.versionCode })}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 px-3.5 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
+                            className="inline-flex min-h-11 lg:min-h-0 items-center gap-1.5 rounded-xl border border-slate-300 dark:border-white/15 px-3.5 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/5"
                           >
                             Build Play Store AAB for v{job.versionName}
                           </button>
@@ -1143,7 +1157,7 @@ export default function AndroidWorkspace({
                           <button
                             type="button"
                             onClick={() => openKeystoreModal(job.appId)}
-                            className="shrink-0 rounded-xl bg-indigo-600 dark:bg-indigo-400 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:hover:bg-indigo-300"
+                            className="shrink-0 min-h-11 lg:min-h-0 rounded-xl bg-indigo-600 dark:bg-indigo-400 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:hover:bg-indigo-300"
                           >
                             Download keystore
                           </button>
@@ -1157,7 +1171,7 @@ export default function AndroidWorkspace({
                       <button
                         type="button"
                         onClick={() => setShowLogs((v) => !v)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                        className="inline-flex min-h-11 lg:min-h-0 items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                       >
                         {showLogs ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                         Build log ({job.logTail.length} lines)
@@ -1177,51 +1191,158 @@ export default function AndroidWorkspace({
                 <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-surface p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold">Your Android apps</h2>
-                    <button
-                      type="button"
-                      onClick={refreshApps}
-                      className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                    >
-                      <RefreshCw size={12} /> Refresh
-                    </button>
-                  </div>
-                  <div className="divide-y divide-slate-200 dark:divide-white/10">
-                    {apps.map((app) => (
-                      <div key={app.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate text-xs font-bold">{app.name}</span>
-                            {app.locked && <Lock size={11} className="text-slate-400" title="Package ID locked" />}
+                      <button
+                        type="button"
+                        onClick={refreshApps}
+                        className="inline-flex min-h-11 lg:min-h-0 items-center gap-1 text-xs text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      >
+                        <RefreshCw size={12} /> Refresh
+                      </button>
+                    </div>
+                    <div className="divide-y divide-slate-200 dark:divide-white/10">
+                      {apps.map((app) => (
+                        <div key={app.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                          <div className="min-w-0 flex-1 max-w-full">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-xs font-bold">{app.name}</span>
+                              {app.locked && <Lock size={11} className="text-slate-400" title="Package ID locked" />}
+                            </div>
+                            <p className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">{app.packageId}</p>
                           </div>
-                          <p className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">{app.packageId}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {app.builds?.[0]?.artifacts?.map((art) => (
+                              <a
+                                key={`${app.id}-${art.type}`}
+                                href={art.downloadUrl || '#'}
+                                download={art.fileName}
+                                className="inline-flex min-h-11 lg:min-h-0 items-center gap-1 rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-800"
+                              >
+                                <Download size={11} />
+                                {art.type.toUpperCase()} v{app.builds[0].versionName}
+                              </a>
+                            ))}
+                            {app.hasKeystore && (
+                              <button
+                                type="button"
+                                onClick={() => openKeystoreModal(app.id)}
+                                className="inline-flex min-h-11 lg:min-h-0 items-center gap-1 rounded-lg border border-slate-200 dark:border-white/15 px-2.5 py-1 text-[11px] font-medium hover:bg-slate-100 dark:hover:bg-white/5"
+                              >
+                                <KeyRound size={11} /> Keystore
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {app.builds?.[0]?.artifacts?.map((art) => (
-                            <a
-                              key={`${app.id}-${art.type}`}
-                              href={art.downloadUrl || '#'}
-                              download={art.fileName}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-800"
-                            >
-                              <Download size={11} />
-                              {art.type.toUpperCase()} v{app.builds[0].versionName}
-                            </a>
-                          ))}
-                          {app.hasKeystore && (
-                            <button
-                              type="button"
-                              onClick={() => openKeystoreModal(app.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-white/15 px-2.5 py-1 text-[11px] font-medium hover:bg-slate-100 dark:hover:bg-white/5"
-                            >
-                              <KeyRound size={11} /> Keystore
-                            </button>
-                          )}
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* Collapsible App Preview & Build Summary for phones and tablets (desktop keeps the right aside). */}
+                <details className="lg:hidden rounded-2xl border border-slate-200/85 dark:border-white/10 bg-surface shadow-2xs overflow-hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-bold text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">
+                    <span className="inline-flex items-center gap-2">
+                      <MonitorSmartphone size={15} className="text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                      App Preview &amp; Build Summary
+                    </span>
+                    <ChevronDown size={16} className="text-slate-400" aria-hidden="true" />
+                  </summary>
+                  <div className="border-t border-slate-100 dark:border-white/10 p-4 space-y-5">
+                    <div className="rounded-2xl border border-slate-200/85 dark:border-white/10 bg-slate-50/70 dark:bg-white/3 p-4">
+                      <div className="relative mx-auto flex h-64 w-36 flex-col items-center justify-center overflow-hidden rounded-[26px] border-4 border-slate-900 dark:border-white/20 bg-white dark:bg-[#0b0d12] px-4 shadow-md">
+                        <div className="absolute top-2.5 left-1/2 h-3 w-12 -translate-x-1/2 rounded-full bg-slate-900 dark:bg-black" aria-hidden="true" />
+                        <div className="flex flex-col items-center text-center">
+                          <div
+                            className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl shadow-sm ${
+                              iconPreviewUrl
+                                ? 'border border-slate-200/80 dark:border-white/15'
+                                : 'bg-linear-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white'
+                            }`}
+                            style={iconPreviewUrl && adaptiveBgEnabled ? { backgroundColor: iconBackground } : undefined}
+                          >
+                            {iconPreviewUrl ? (
+                              <img src={iconPreviewUrl} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <ProjectStudioIcon studioMode={selectedProject?.studioMode} size={26} />
+                            )}
+                          </div>
+                          <p className="mt-3 line-clamp-2 text-xs font-bold leading-snug text-slate-900 dark:text-white">
+                            {previewAppName}
+                          </p>
                         </div>
+                        <div className="absolute bottom-2 left-1/2 h-1 w-12 -translate-x-1/2 rounded-full bg-slate-900/80 dark:bg-white/30" aria-hidden="true" />
                       </div>
-                    ))}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-900 dark:text-white">Build Target Summary</h3>
+                        <dl className="mt-2 space-y-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-3">
+                            <dt className="text-slate-500 dark:text-slate-400">Package</dt>
+                            <dd className="truncate font-mono text-[11px] font-semibold text-slate-800">{packageId.trim() || '—'}</dd>
+                          </div>
+                          <div className="flex items-center justify-between gap-3">
+                            <dt className="text-slate-500 dark:text-slate-400">Version</dt>
+                            <dd className="font-semibold text-slate-800">{versionName.trim() || '1.0'} (Code {selectedApp?.nextVersionCode || 1})</dd>
+                          </div>
+                          <div className="flex items-center justify-between gap-3">
+                            <dt className="text-slate-500 dark:text-slate-400">Target</dt>
+                            <dd className="font-semibold text-slate-800">Android 13+ (API 33)</dd>
+                          </div>
+                        </dl>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-900 dark:text-white">Environment Checklist</h3>
+                        <ul className="mt-2 space-y-1.5 text-xs">
+                          {[
+                            { label: 'App Details', ready: isAppDetailsReady },
+                            { label: 'Package ID', ready: isPackageIdReady },
+                            { label: 'Project Ready', ready: isProjectReady },
+                          ].map((item) => (
+                            <li key={item.label} className="flex items-center gap-2">
+                              {item.ready ? (
+                                <CheckCircle2 size={15} className="shrink-0 text-emerald-500" aria-hidden="true" />
+                              ) : (
+                                <Circle size={15} className="shrink-0 text-slate-300" aria-hidden="true" />
+                              )}
+                              <span className={item.ready ? 'font-medium text-slate-800' : 'text-slate-400'}>
+                                {item.label}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {recentBuilds.length > 0 && (
+                      <div className="border-t border-slate-100 dark:border-white/10 pt-3">
+                        <h3 className="text-xs font-bold text-slate-900 dark:text-white">Recent Builds</h3>
+                        <ul className="mt-2 space-y-2">
+                          {recentBuilds.map((item) => (
+                            <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                              <span className="flex min-w-0 items-center gap-2">
+                                <span
+                                  className={`h-2 w-2 shrink-0 rounded-full ${
+                                    item.ok ? 'bg-emerald-500' : item.failed ? 'bg-rose-500' : 'bg-amber-500'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate text-slate-700">
+                                  <strong className="font-semibold text-slate-900 dark:text-white">Build #{item.number}</strong>
+                                  {' · '}{item.type}{' · '}
+                                  <span className={item.ok ? 'font-semibold text-emerald-600' : item.failed ? 'font-semibold text-rose-600' : 'font-semibold text-amber-600'}>
+                                    {item.status}
+                                  </span>
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-[11px] text-slate-400">{item.time}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
-                </section>
-              )}
+                </details>
             </>
           )}
           </div>
@@ -1357,9 +1478,9 @@ export default function AndroidWorkspace({
 
       {/* Keystore download & backup modal */}
       {(keystoreModal || keystoreLoading || keystoreError) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true" aria-label="Signing keystore">
-          <div className="modal-card w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/15 bg-surface p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between">
+        <div className="modal-scrim fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4" role="dialog" aria-modal="true" aria-label="Signing keystore">
+          <div className="modal-card android-keystore-modal w-full max-w-lg rounded-2xl border border-slate-200 dark:border-white/15 bg-surface p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold">Android upload keystore</h3>
               <button
                 type="button"
@@ -1393,10 +1514,10 @@ export default function AndroidWorkspace({
                   <button
                     type="button"
                     onClick={() => downloadBase64File(keystoreModal.keystoreBase64, keystoreModal.fileName)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 dark:hover:bg-[#047857]"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-xl bg-emerald-600 dark:bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 dark:hover:bg-[#047857]"
                   >
-                    <Download size={14} />
-                    Download {keystoreModal.fileName}
+                    <Download size={14} className="shrink-0" />
+                    <span className="truncate">Download {keystoreModal.fileName}</span>
                   </button>
                 </div>
               </>

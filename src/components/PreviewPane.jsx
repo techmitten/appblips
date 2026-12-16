@@ -330,7 +330,7 @@ export default function PreviewPane({
 
           {/* Full size always shows the page at its real size, so there is
               nothing to zoom. The keys stay (disabled) so the bar doesn't shift. */}
-          {activeTab === 'preview' && (
+          {activeTab === 'preview' && !isForcedMobile && (
             <div className="preview-fold-zoom nav-segmented-group" role="group" aria-label="Zoom">
               <button
                 onClick={() => onZoomOut(-0.1)}
@@ -473,6 +473,7 @@ export default function PreviewPane({
               onCancel={onCancelElementSelection}
               multiSelect={multiSelect}
               onSetMultiSelect={onSetMultiSelect}
+              forceCompact={paneTooNarrow}
             />
           ) : (
             <ElementToolbar

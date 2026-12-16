@@ -79,7 +79,7 @@ export default function BuildPanel({
       className={`build-panel-frame h-full w-full ${BUILD_PANE_WIDTH} lg:shrink-0 min-w-0 min-h-0 flex`}
     >
     <div
-      className="build-panel h-full w-full min-h-0 overflow-hidden flex flex-col bg-surface z-20 shrink-0 relative @container border-b md:border-b-0 md:border-r border-slate-200/80 dark:border-white/10"
+      className="build-panel h-full w-full min-h-0 overflow-hidden flex flex-col bg-surface z-20 shrink-0 relative @container lg:border-r border-slate-200/80 dark:border-white/10"
     >
       {/* Studio Panel Header Bar — aligns horizontally with PreviewPane's header */}
       <div className="build-panel-header relative h-14 sm:h-16 shrink-0 flex justify-between gap-2 items-center px-4 sm:px-5 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#14161f] shadow-xs z-10">
@@ -216,6 +216,7 @@ export default function BuildPanel({
 
       {/* Fixed Bottom Input Area */}
       <div className="build-panel-composer shrink-0 px-3 sm:px-4 pt-1 pb-3 sm:pb-4 relative z-1">
+        <div className="w-full max-w-xl mx-auto">
         {/* Next-step ideas for Build mode only: they are build requests. */}
         {chatMode === 'build' && !isGenerating && onPickSuggestion && (
           <PromptSuggestions suggestions={suggestions} onPick={onPickSuggestion} />
@@ -253,6 +254,7 @@ export default function BuildPanel({
             AI can make mistakes. Check the preview before you publish.
           </p>
         )}
+        </div>
       </div>
     </div>
     </div>

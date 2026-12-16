@@ -61,7 +61,7 @@ function ProviderKey({ provider, hint, onSaved }) {
         )
         : (
           <form onSubmit={save} className="space-y-2">
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 id={fieldId}
                 type="password"
@@ -74,7 +74,7 @@ function ProviderKey({ provider, hint, onSaved }) {
                 aria-describedby={`${fieldId}-help`}
                 className={`${FIELD_CLASS} font-mono`}
               />
-              <button type="submit" className={`${SECONDARY_BUTTON} shrink-0`} disabled={busy || !draft.trim()}>
+              <button type="submit" className={`${SECONDARY_BUTTON} shrink-0 whitespace-nowrap justify-center sm:justify-start`} disabled={busy || !draft.trim()}>
                 {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
                 {busy ? 'Checking…' : 'Save key'}
               </button>

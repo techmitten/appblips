@@ -8,6 +8,7 @@ import {
   MAX_SEO_KEYWORDS, SEO_SITE_TYPES, SEO_STEPS, emptySeoForm, hashSeoForm, isSeoComplete, normalizeSeoForm, seoOrigin, seoPending,
 } from '../lib/seo';
 import { scanSite } from '../lib/seoScan';
+import { isCoarsePointer } from '../lib/config';
 
 // The SEO questions, in their own dialog opened from Settings → Tools →
 // SEO (SeoConnector.jsx). A few questions a page (the steps are data: lib/seo.js
@@ -77,7 +78,7 @@ function ChipsField({ id, field, value, onChange, describedBy }) {
               type="button"
               onClick={(event) => { event.stopPropagation(); onChange(value.filter((item) => item !== word)); }}
               aria-label={`Remove ${word}`}
-              className="rounded p-0.5 transition-colors hover:bg-red-500/20"
+              className="rounded p-0.5 transition-colors hover:bg-red-500/20 touch-compact"
             >
               <X size={12} aria-hidden="true" />
             </button>
@@ -311,9 +312,9 @@ function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' })
           {scan.headings.length > 0 && <div><dt className="inline text-slate-500">Headings: </dt><dd className="inline wrap-break-word">{scan.headings.join(' · ')}</dd></div>}
         </dl>
         <p className="mt-2 text-xs text-slate-500">The AI will use this to match your site. It is saved with your answers.</p>
-        <div className="mt-2.5 flex items-center gap-1">
-          <button type="button" onClick={run} disabled={scanning} className={`-ml-2 ${GHOST_BUTTON} py-1! text-xs`}>{scanning ? 'Scanning…' : 'Scan again'}</button>
-          <button type="button" onClick={() => onScan(null)} className={`${GHOST_BUTTON} py-1! text-xs`}>Forget it</button>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1">
+          <button type="button" onClick={run} disabled={scanning} className={`-ml-2 ${GHOST_BUTTON} py-1! text-xs touch-inline`}>{scanning ? 'Scanning…' : 'Scan again'}</button>
+          <button type="button" onClick={() => onScan(null)} className={`${GHOST_BUTTON} py-1! text-xs touch-inline`}>Forget it</button>
         </div>
       </div>
     );
@@ -323,7 +324,7 @@ function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' })
     return (
       <p className={`text-xs text-slate-500 ${className}`}>
         Not scanning {host}.{' '}
-        <button type="button" onClick={() => { onDecline(false); run(); }} className="font-semibold text-slate-700 hover:underline">Scan it after all</button>
+        <button type="button" onClick={() => { onDecline(false); run(); }} className="font-semibold text-slate-700 hover:underline touch-inline">Scan it after all</button>
       </p>
     );
   }
@@ -343,7 +344,7 @@ function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' })
               <CircleAlert size={13} className="mt-px shrink-0" aria-hidden="true" />{state.message}
             </p>
           )}
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" onClick={run} disabled={scanning} className={`${PRIMARY_BUTTON} px-4! py-1.5!`}>
               {scanning ? 'Scanning…' : state.status === 'error' ? 'Try again' : 'Yes, scan it'}
             </button>
@@ -373,7 +374,7 @@ function Stepper({ step, reached, blocked, onGo }) {
               disabled={!reachable || here}
               aria-current={here ? 'step' : undefined}
               aria-label={`${short}${done ? ', done' : ''}`}
-              className="group block w-full rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:cursor-default"
+              className="group block w-full rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:cursor-default touch-compact"
             >
               <span className={`block h-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${done || here ? 'bg-red-500' : 'bg-slate-200'} ${reachable && !here ? 'group-hover:bg-red-400' : ''}`} />
               <span className={`mt-1.5 hidden truncate text-[11px] sm:block ${here ? 'font-semibold text-slate-900' : done ? 'text-slate-600' : 'text-slate-400'}`}>
@@ -426,7 +427,7 @@ function Review({ form, onEdit }) {
                 <span className={`${ICON_TILE} h-6 w-6 rounded-md`}><Icon size={13} aria-hidden="true" /></span>
                 {step.title}
               </h4>
-              <button type="button" onClick={() => onEdit(index)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100">
+              <button type="button" onClick={() => onEdit(index)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 touch-inline">
                 <Pencil size={11} aria-hidden="true" />Edit<span className="sr-only"> {step.title}</span>
               </button>
             </div>
@@ -467,7 +468,9 @@ export default function SeoQuestionsModal({ project, onClose }) {
   // Each page starts with its first question focused (a few steps of tabbing
   // otherwise), including the first one, since the dialog opened for them.
   useEffect(() => {
-    stepRef.current?.querySelector('input:not(:disabled), textarea, select, button[role="radio"][tabindex="0"]')?.focus();
+    if (!isCoarsePointer()) {
+      stepRef.current?.querySelector('input:not(:disabled), textarea, select, button[role="radio"][tabindex="0"]')?.focus();
+    }
   }, [step]);
 
   const current = step < REVIEW ? SEO_STEPS[step] : null;
@@ -606,11 +609,11 @@ export default function SeoQuestionsModal({ project, onClose }) {
                 {confirmReset ? (
                   <p className="flex flex-wrap items-center gap-3 text-xs text-slate-700">
                     Clear all your answers?
-                    <button type="button" onClick={reset} className="font-semibold text-slate-700 hover:underline">Yes, clear them</button>
-                    <button type="button" onClick={() => setConfirmReset(false)} className={LINK_BUTTON}>Cancel</button>
+                    <button type="button" onClick={reset} className="font-semibold text-slate-700 hover:underline touch-inline">Yes, clear them</button>
+                    <button type="button" onClick={() => setConfirmReset(false)} className={`${LINK_BUTTON} touch-inline`}>Cancel</button>
                   </p>
                 ) : (
-                  <button type="button" onClick={() => setConfirmReset(true)} className="text-xs text-slate-500 hover:text-slate-800 hover:underline">Start over</button>
+                  <button type="button" onClick={() => setConfirmReset(true)} className="text-xs text-slate-500 hover:text-slate-800 hover:underline touch-inline">Start over</button>
                 )}
               </div>
             </>
@@ -631,11 +634,11 @@ export default function SeoQuestionsModal({ project, onClose }) {
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {step > 0
               ? <button type="button" onClick={() => go(step - 1)} className={`-ml-3 ${GHOST_BUTTON}`}><ArrowLeft size={15} aria-hidden="true" />Back</button>
               : <span />}
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               {current && !current.fields.some((field) => field.required) && (
                 <button type="button" onClick={() => go(step + 1)} className={GHOST_BUTTON}>Skip</button>
               )}

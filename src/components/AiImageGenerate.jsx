@@ -66,7 +66,7 @@ export default function AiImageGenerate({ galleryProject, aiImages, imagesEnable
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {providers.length > 1 && (
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full items-center gap-2">
             <span id="ai-image-provider" className="text-xs font-semibold text-slate-700">Provider</span>
             <SelectMenu
               label="Provider"
@@ -77,11 +77,11 @@ export default function AiImageGenerate({ galleryProject, aiImages, imagesEnable
             />
           </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 max-w-full items-center gap-2">
           <span id="ai-image-aspect" className="text-xs font-semibold text-slate-700">Shape</span>
           <SelectMenu label="Shape" labelledBy="ai-image-aspect" value={aspect} onChange={setAspect} options={AI_IMAGE_ASPECTS} />
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap gap-2">
           {generating && <button type="button" onClick={cancel} className={SECONDARY_BUTTON}>Stop</button>}
           <button type="submit" className={PRIMARY_BUTTON} disabled={generating || !prompt.trim()}>
             {generating ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
@@ -100,22 +100,24 @@ export default function AiImageGenerate({ galleryProject, aiImages, imagesEnable
             <button
               type="button"
               onClick={() => requestAiImageReport({ src: result.url, source: 'ai-images', provider: aiImageProviderName(result.provider), prompt })}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-rose-500/10 hover:text-rose-700"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-rose-500/10 hover:text-rose-700 touch-inline"
             >
               <Flag size={13} aria-hidden="true" />
               Report
             </button>
-            <button type="button" onClick={discard} className={`${SECONDARY_BUTTON} ml-auto`} disabled={adding}>Discard</button>
-            <button
-              type="button"
-              onClick={add}
-              className={PRIMARY_BUTTON}
-              disabled={adding || galleryProject.isGenerating}
-              title={galleryProject.isGenerating ? 'Wait for the current build to finish.' : undefined}
-            >
-              {adding && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-              Add to My images
-            </button>
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto max-sm:w-full max-sm:justify-end">
+              <button type="button" onClick={discard} className={SECONDARY_BUTTON} disabled={adding}>Discard</button>
+              <button
+                type="button"
+                onClick={add}
+                className={PRIMARY_BUTTON}
+                disabled={adding || galleryProject.isGenerating}
+                title={galleryProject.isGenerating ? 'Wait for the current build to finish.' : undefined}
+              >
+                {adding && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
+                Add to My images
+              </button>
+            </div>
           </div>
         </div>
       )}

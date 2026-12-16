@@ -18,8 +18,10 @@ import useTestCooldown from '../hooks/useTestCooldown';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 
-// Match the compact layout in desktop-onboarding.css, including landscape tablets.
-const COMPACT_ONBOARDING_QUERY = '(max-width: 560px), (max-width: 1440px) and (pointer: coarse) and (hover: none)';
+// Exact complement of WIDE_LAYOUT_QUERY / @custom-variant lg: every phone and
+// tablet (including touch-only tablets >= 1024px) uses the compact scrollable
+// layout, while desktop (>= 1024px fine pointer) stays unchanged.
+const COMPACT_ONBOARDING_QUERY = '(max-width: 1023px), ((hover: none) and (pointer: coarse))';
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
@@ -1045,7 +1047,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               key={step}
               initialPhase={slide.dir === 'back' ? 'panel' : 'init'}
               compact={compact}
-              holdMs={isTheme ? 1250 : 4000}
+              holdMs={isTheme ? 1250 : (compact ? 1400 : 4000)}
               titleRef={titleRef}
               stepNumber={stepNumber}
               stepCount={stepCount}

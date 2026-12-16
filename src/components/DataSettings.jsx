@@ -131,11 +131,11 @@ export default function DataSettings() {
   const renderStatus = (line) => line && (
     <p
       role={line.kind === 'error' ? 'alert' : 'status'}
-      className={`inline-flex items-center gap-1.5 text-xs ${line.kind === 'error' ? 'text-red-600' : line.kind === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}
+      className={`inline-flex items-start sm:items-center gap-1.5 text-xs ${line.kind === 'error' ? 'text-red-600' : line.kind === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}
     >
-      {line.kind === 'busy' && <Loader2 size={14} className="animate-spin" />}
-      {line.kind === 'ok' && <CircleCheck size={14} />}
-      {line.kind === 'error' && <CircleAlert size={14} />}
+      {line.kind === 'busy' && <Loader2 size={14} className="mt-px shrink-0 animate-spin" />}
+      {line.kind === 'ok' && <CircleCheck size={14} className="mt-px shrink-0" />}
+      {line.kind === 'error' && <CircleAlert size={14} className="mt-px shrink-0" />}
       {line.text}
     </p>
   );

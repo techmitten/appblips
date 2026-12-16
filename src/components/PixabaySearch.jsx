@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ExternalLink, ImagePlus, Images, Loader2, Search } from 'lucide-react';
 import { ConfirmedLink } from './ExternalLinkConfirm';
@@ -24,18 +24,27 @@ const introSeen = () => {
 // uses them from there. Portaled out of the settings card, whose overflow
 // would clip a fixed overlay.
 function PixabayIntroModal({ onClose }) {
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onClose]);
+
   return createPortal(
     <Modal
       zIndex={70}
-      cardClass="w-full max-w-md bg-surface rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-scale-in"
+      cardClass="w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[90vh] flex flex-col bg-surface rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-scale-in"
       cardProps={{
         role: 'dialog',
         'aria-modal': true,
         'aria-labelledby': 'pixabay-intro-title',
-        onKeyDown: (event) => { if (event.key === 'Escape') onClose(); },
       }}
     >
-      <div className="p-6 space-y-3">
+      <div className="p-6 space-y-3 overflow-y-auto">
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600">
           <Images size={20} aria-hidden="true" />
         </span>
@@ -50,7 +59,7 @@ function PixabayIntroModal({ onClose }) {
           You can also ask for all of them at once: <em>“put all my images in a gallery”</em>.
         </p>
       </div>
-      <div className="flex justify-end bg-slate-50 px-6 py-4">
+      <div className="shrink-0 flex justify-end bg-slate-50 px-6 py-4">
         <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Got it!</button>
       </div>
     </Modal>,
@@ -161,7 +170,7 @@ export default function PixabaySearch({ galleryProject, imagesEnabled, onEnableI
       <form
         role="search"
         onSubmit={(event) => { event.preventDefault(); run(query, 1); }}
-        className="flex gap-2"
+        className="flex flex-col sm:flex-row gap-2"
       >
         <label htmlFor="pixabay-query" className="sr-only">Search Pixabay photos</label>
         <input
@@ -173,7 +182,7 @@ export default function PixabaySearch({ galleryProject, imagesEnabled, onEnableI
           maxLength={100}
           className={FIELD_CLASS}
         />
-        <button type="submit" className={SECONDARY_BUTTON} disabled={busy}>
+        <button type="submit" className={`${SECONDARY_BUTTON} shrink-0 whitespace-nowrap max-sm:w-full`} disabled={busy}>
           {searching ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Search size={14} aria-hidden="true" />}
           Search
         </button>

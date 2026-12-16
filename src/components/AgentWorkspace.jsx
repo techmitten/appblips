@@ -110,7 +110,7 @@ const linkedFilePath = (href) => {
 function FilesPanel({ files, computer, loading, error, downloading, downloadingAll, onRefresh, onDownload, onDownloadAll, onClose, className = '' }) {
   const downloadableCount = files.filter((f) => isFileDownloadable(f, computer)).length;
   return (
-    <aside className={`flex-col border-slate-200 bg-slate-50/95 dark:border-white/10 lg:bg-transparent ${className}`} aria-label="Files">
+    <aside className={`flex-col border-slate-200 bg-surface dark:bg-slate-50 dark:border-white/10 lg:bg-transparent ${className}`} aria-label="Files">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
         <FolderOpen size={15} className="text-slate-500 dark:text-slate-400" aria-hidden="true" />
         <h2 className="text-sm font-bold text-slate-800">Files</h2>
@@ -121,7 +121,7 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
             disabled={!downloadableCount || downloadingAll || Boolean(downloading)}
             aria-label="Download all as zip"
             title={!downloadableCount ? 'These files were only on the computer, which is gone.' : 'Download all as .zip'}
-            className="ml-auto inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10"
+            className="ml-auto inline-flex min-h-11 lg:min-h-0 h-auto lg:h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10"
           >
             {downloadingAll
               ? <Loader2 size={12} className="animate-spin" aria-hidden="true" />
@@ -135,17 +135,17 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
           disabled={computer !== 'on' || loading}
           aria-label="Refresh files"
           title="Refresh"
-          className={`${files.length > 0 ? '' : 'ml-auto '}inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10`}
+          className={`${files.length > 0 ? '' : 'ml-auto '}inline-flex h-11 w-11 lg:h-7 lg:w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10`}
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
         </button>
         {onClose && (
-          <button type="button" onClick={onClose} aria-label="Close files" className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 lg:hidden dark:text-slate-400 dark:hover:bg-white/10">
+          <button type="button" onClick={onClose} aria-label="Close files" className="inline-flex h-11 w-11 lg:h-7 lg:w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 lg:hidden dark:text-slate-400 dark:hover:bg-white/10">
             <X size={14} aria-hidden="true" />
           </button>
         )}
       </div>
-      <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
+      <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-2">
         {error && <p role="alert" className="m-2 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900 dark:bg-amber-500/15">{error}</p>}
         {!files.length ? (
           <p className="px-2 py-6 text-center text-xs leading-relaxed text-slate-600 dark:text-slate-400">
@@ -164,7 +164,7 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
                     onClick={() => onDownload(file)}
                     disabled={!canDownload || downloading === file.path}
                     title={canDownload ? `Download ${file.path}` : 'This file was only on the computer, which is gone.'}
-                    className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-200/60 disabled:cursor-default dark:hover:bg-white/10"
+                    className="group flex w-full min-h-11 lg:min-h-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 lg:py-1.5 text-left hover:bg-slate-200/60 disabled:cursor-default dark:hover:bg-white/10"
                   >
                     <File size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-[13px] text-slate-700">{file.path}</span>
@@ -196,7 +196,7 @@ function PreviewPanel({ preview, reloadKey, onReload, onClose }) {
           onClick={onReload}
           aria-label="Reload preview"
           title="Reload preview"
-          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-white/10"
+          className="inline-flex h-11 w-11 lg:h-7 lg:w-7 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-white/10"
         >
           <RefreshCw size={13} aria-hidden="true" />
         </button>
@@ -206,7 +206,7 @@ function PreviewPanel({ preview, reloadKey, onReload, onClose }) {
           why="To open this app preview in a new browser tab."
           aria-label="Open preview in new tab"
           title="Open in new tab"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-white/10"
+          className="inline-flex h-11 w-11 lg:h-7 lg:w-7 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-white/10"
         >
           <ExternalLink size={13} aria-hidden="true" />
         </ConfirmedLink>
@@ -215,7 +215,7 @@ function PreviewPanel({ preview, reloadKey, onReload, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close preview"
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 lg:hidden dark:text-slate-300 dark:hover:bg-white/10"
+            className="inline-flex h-11 w-11 lg:h-7 lg:w-7 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 lg:hidden dark:text-slate-300 dark:hover:bg-white/10"
           >
             <X size={14} aria-hidden="true" />
           </button>
@@ -288,7 +288,7 @@ function ToolStep({ step }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         disabled={step.status === 'running' || !(detail || r.error)}
-        className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-100 disabled:cursor-default disabled:hover:bg-transparent dark:hover:bg-white/5"
+        className="flex w-full min-h-11 lg:min-h-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 lg:py-1.5 text-left hover:bg-slate-100 disabled:cursor-default disabled:hover:bg-transparent dark:hover:bg-white/5"
         aria-expanded={open}
       >
         {step.status === 'running'
@@ -363,7 +363,7 @@ function StepGroup({ steps, live }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg py-1 pr-2 text-left text-[13px] text-slate-600 hover:text-slate-900"
+        className="inline-flex min-w-0 max-w-full min-h-11 lg:min-h-0 cursor-pointer items-center gap-1.5 rounded-lg py-1 pr-2 text-left text-[13px] text-slate-600 hover:text-slate-900"
       >
         {current
           ? <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden="true" />
@@ -1157,7 +1157,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 px-3 py-2 lg:px-4 lg:py-2.5 dark:border-white/10">
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <Bot size={18} className="shrink-0 text-slate-600" aria-hidden="true" />
           <h1 className="text-sm font-bold text-slate-800">Agent</h1>
@@ -1174,13 +1174,13 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             <span className="truncate">{status.label}</span>
           </span>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5 lg:shrink-0 lg:flex-nowrap lg:gap-2">
           {preview && (
             <button
               type="button"
               onClick={() => { setRightTab('preview'); setFilesOpen(true); }}
               aria-label="Preview"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
+              className="inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
             >
               <Eye size={13} aria-hidden="true" />
               Preview
@@ -1190,7 +1190,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             type="button"
             onClick={() => { setRightTab('files'); setFilesOpen(true); }}
             aria-label={`Files (${files.length})`}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
+            className="inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
           >
             <FolderOpen size={13} aria-hidden="true" />
             Files{files.length ? ` (${files.length})` : ''}
@@ -1199,10 +1199,11 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             type="button"
             onClick={() => setConfirmNewChat(true)}
             disabled={!items.length && !running}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
+            aria-label="New chat"
+            className="inline-flex min-h-11 min-w-11 sm:min-w-0 lg:min-h-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
           >
             <Plus size={13} aria-hidden="true" />
-            New chat
+            <span className="hidden sm:inline">New chat</span>
           </button>
           {publishPlan && (
             <button
@@ -1211,7 +1212,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               disabled={running}
               aria-label={isPublished ? 'Update the published Vercel deployment' : 'Publish to Vercel'}
               title={isPublished ? 'Update your published Vercel deployment with the latest changes' : 'Publish to Vercel (free .vercel.app address)'}
-              className="brand-fill-text inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-brand px-2.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-hover disabled:cursor-default disabled:opacity-50"
+              className="brand-fill-text inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-brand px-2.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-hover disabled:cursor-default disabled:opacity-50"
             >
               <Globe size={13} aria-hidden="true" />
               {isPublished ? 'Update' : 'Publish'}
@@ -1235,7 +1236,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               if (editingIndex === i) {
                 const canSubmitEdit = (Boolean(editDraft.trim()) || Boolean(item.attachedName && item.attachedBlock && computer === 'on')) && cooldownSeconds === 0;
                 return (
-                  <div key={i} className="ml-auto flex w-full max-w-[85%] flex-col gap-2 rounded-2xl border border-slate-300 bg-surface p-3 shadow-sm dark:border-white/15 dark:bg-white/5">
+                  <div key={i} className="ml-auto flex w-full max-w-full sm:max-w-[85%] flex-col gap-2 rounded-2xl border border-slate-300 bg-surface p-3 shadow-sm dark:border-white/15 dark:bg-white/5">
                     <textarea
                       ref={editTextareaRef}
                       value={editDraft}
@@ -1251,19 +1252,19 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                       }}
                       rows={3}
                       aria-label="Edit message"
-                      className="max-h-60 min-h-16 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 dark:border-white/15 dark:bg-slate-50"
+                      className="agent-edit-textarea max-h-60 min-h-16 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 dark:border-white/15 dark:bg-slate-50"
                     />
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span>
                         {cooldownSeconds > 0
                           ? `Wait ${cooldownSeconds}s before resending. Restarting from here removes later responses.`
                           : 'Restarting from here removes later responses.'}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="ml-auto flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={cancelEditingItem}
-                          className="cursor-pointer rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-200/70 dark:hover:bg-white/10"
+                          className="min-h-11 lg:min-h-0 cursor-pointer rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-200/70 dark:hover:bg-white/10"
                         >
                           Cancel
                         </button>
@@ -1272,7 +1273,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                           onClick={() => submitEditedItem(i)}
                           disabled={!canSubmitEdit}
                           title={cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s before resending` : 'Resend'}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f1b33] px-3 py-1.5 font-semibold text-white hover:bg-[#1c2b4a] disabled:cursor-default disabled:opacity-40 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
+                          className="inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-1 rounded-lg bg-[#0f1b33] px-3 py-1.5 font-semibold text-white hover:bg-[#1c2b4a] disabled:cursor-default disabled:opacity-40 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
                         >
                           <ArrowUp size={13} strokeWidth={2.5} aria-hidden="true" />
                           {cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s` : 'Resend'}
@@ -1284,14 +1285,14 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               }
               return (
                 <div key={i} className="group ml-auto flex max-w-[85%] items-end gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm text-white dark:bg-white dark:text-slate-50">
-                  <span className="min-w-0 flex-1 whitespace-pre-wrap">{item.text}</span>
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap wrap-break-word">{item.text}</span>
                   {!running && (
                     <button
                       type="button"
                       onClick={() => startEditingItem(i)}
                       aria-label="Edit message"
                       title="Edit and restart from here"
-                      className="-mb-0.5 -mr-1 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center self-end rounded-md text-current opacity-65 transition-opacity hover:bg-white/15 hover:opacity-100 focus:opacity-100 dark:hover:bg-slate-50/10"
+                      className="relative -mb-0.5 -mr-1 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center self-end rounded-md text-current opacity-65 transition-opacity hover:bg-white/15 hover:opacity-100 focus:opacity-100 after:content-[''] after:absolute after:-inset-3 lg:after:hidden dark:hover:bg-slate-50/10"
                     >
                       <Pencil size={12} aria-hidden="true" />
                     </button>
@@ -1316,7 +1317,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                     if (part.kind === 'thinking' && turn.parts[partIndex - 1]?.kind === 'steps') return null;
                     if (part.kind === 'assistant') {
                       return (
-                        <div key={part.index} data-agent-answer="" className="max-w-none text-[15px] leading-relaxed text-slate-950">
+                        <div key={part.index} data-agent-answer="" className="max-w-none wrap-break-word text-[15px] leading-relaxed text-slate-950">
                           <Markdown text={item.text} linkAction={fileLinkAction} />
                         </div>
                       );
@@ -1359,7 +1360,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       {/* The composer: one white pill floating over the chat, with New chat
           (+) on the left, attach and send on the right. */}
       <form
-        className="px-4 pb-3 pt-2"
+        className="agent-composer px-4 pb-3 pt-2"
         onSubmit={(e) => { e.preventDefault(); send(input, attachments); }}
       >
         {(attachments.length > 0 || attachError || (!running && cooldownSeconds > 0)) && (
@@ -1367,18 +1368,18 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             {attachments.map((attachment, index) => (
               <span
                 key={`${attachment.name}-${index}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300/80 bg-surface px-2.5 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-white/15 dark:bg-white/10"
+                className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border border-slate-300/80 bg-surface px-2.5 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-white/15 dark:bg-white/10"
               >
                 {attachment.image
                   ? <img src={attachment.image} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
                   : <FileText size={13} className="shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />}
-                <span className="max-w-56 truncate">{attachment.name}</span>
-                <span className="text-slate-500 dark:text-slate-400">({formatSize(attachment.size)})</span>
+                <span className="min-w-0 max-w-36 sm:max-w-56 truncate">{attachment.name}</span>
+                <span className="shrink-0 text-slate-500 dark:text-slate-400">({formatSize(attachment.size)})</span>
                 <button
                   type="button"
                   onClick={() => setAttachments((list) => list.filter((_, i) => i !== index))}
                   aria-label={`Remove ${attachment.name}`}
-                  className="ml-0.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/15"
+                  className="relative ml-0.5 inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 after:content-[''] after:absolute after:-inset-3 lg:after:hidden dark:text-slate-400 dark:hover:bg-white/15"
                 >
                   <X size={12} aria-hidden="true" />
                 </button>
@@ -1403,7 +1404,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
           aria-hidden="true"
           tabIndex={-1}
         />
-        <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-4xl bg-surface p-2 shadow-[0_10px_40px_-8px_rgba(30,41,90,0.18),0_2px_8px_rgba(30,41,90,0.06)] ring-1 ring-slate-900/4 dark:ring-white/10">
+        <div className="mx-auto flex w-full max-w-3xl items-end gap-1 sm:gap-2 rounded-4xl bg-surface p-1.5 sm:p-2 shadow-[0_10px_40px_-8px_rgba(30,41,90,0.18),0_2px_8px_rgba(30,41,90,0.06)] ring-1 ring-slate-900/4 dark:ring-white/10">
           <button
             type="button"
             onClick={() => setConfirmNewChat(true)}
@@ -1429,7 +1430,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             rows={1}
             placeholder={running ? 'The Agent is working…' : 'Message the Agent...'}
             aria-label="Message the Agent"
-            className="max-h-48 min-h-11 flex-1 resize-none bg-transparent px-3 py-[0.7rem] text-[15px] leading-6 text-slate-900 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed disabled:opacity-60 dark:placeholder:text-slate-400"
+            className="max-h-48 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1.5 sm:px-3 py-[0.7rem] text-[15px] leading-6 text-slate-900 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed disabled:opacity-60 dark:placeholder:text-slate-400"
           />
           <button
             type="button"
@@ -1463,7 +1464,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             </button>
           )}
         </div>
-        <p className="mx-auto mt-2.5 flex max-w-3xl items-center justify-center gap-1.5 text-center text-xs text-slate-600 dark:text-slate-400">
+        <p className="agent-composer-disclaimer mx-auto mt-2.5 flex max-w-3xl items-center justify-center gap-1.5 text-center text-xs text-slate-600 dark:text-slate-400">
           <LockKeyhole size={12} className="shrink-0" aria-hidden="true" />
           <span>
             Runs on your{' '}
@@ -1483,7 +1484,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
 
       {preview ? (
         <div
-          className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 z-20 flex-col border-slate-200 bg-slate-50/95 dark:border-white/10 lg:static lg:z-auto lg:flex lg:shrink-0 lg:border-l lg:bg-transparent ${
+          className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 z-20 flex-col border-slate-200 bg-surface dark:bg-slate-50 dark:border-white/10 lg:static lg:z-auto lg:flex lg:shrink-0 lg:border-l lg:bg-transparent ${
             rightTab === 'preview' ? 'lg:w-[48%] lg:max-w-2xl' : 'lg:w-72'
           }`}
         >
@@ -1491,7 +1492,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             <button
               type="button"
               onClick={() => setRightTab('preview')}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 rightTab === 'preview'
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-50'
                   : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10'
@@ -1503,7 +1504,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             <button
               type="button"
               onClick={() => setRightTab('files')}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 rightTab === 'files'
                   ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-50'
                   : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10'
@@ -1512,13 +1513,21 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               <FolderOpen size={13} aria-hidden="true" />
               Files{files.length ? ` (${files.length})` : ''}
             </button>
+            <button
+              type="button"
+              onClick={() => setFilesOpen(false)}
+              aria-label="Close panel"
+              className="ml-auto inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 lg:hidden dark:text-slate-300 dark:hover:bg-white/10"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
           </div>
           {rightTab === 'preview' ? (
             <PreviewPanel
               preview={preview}
               reloadKey={previewReloadKey}
               onReload={() => setPreviewReloadKey((k) => k + 1)}
-              onClose={() => setFilesOpen(false)}
+              onClose={null}
             />
           ) : (
             <FilesPanel
@@ -1531,25 +1540,34 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               onRefresh={refreshFiles}
               onDownload={downloadFile}
               onDownloadAll={downloadAllFiles}
-              onClose={() => setFilesOpen(false)}
+              onClose={null}
               className="flex min-h-0 flex-1"
             />
           )}
         </div>
       ) : (
-        <FilesPanel
-          files={files}
-          computer={computer}
-          loading={filesLoading}
-          error={filesError}
-          downloading={downloading}
-          downloadingAll={downloadingAll}
-          onRefresh={refreshFiles}
-          onDownload={downloadFile}
-          onDownloadAll={downloadAllFiles}
-          onClose={() => setFilesOpen(false)}
-          className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 z-20 lg:static lg:z-auto lg:flex lg:w-72 lg:shrink-0 lg:border-l`}
-        />
+        <>
+          {filesOpen && (
+            <div
+              className="hidden md:block lg:hidden absolute inset-0 z-10 bg-black/40"
+              onClick={() => setFilesOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+          <FilesPanel
+            files={files}
+            computer={computer}
+            loading={filesLoading}
+            error={filesError}
+            downloading={downloading}
+            downloadingAll={downloadingAll}
+            onRefresh={refreshFiles}
+            onDownload={downloadFile}
+            onDownloadAll={downloadAllFiles}
+            onClose={() => setFilesOpen(false)}
+            className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 md:left-auto md:w-96 md:border-l md:shadow-xl z-20 lg:static lg:z-auto lg:flex lg:w-72 lg:shrink-0 lg:border-l lg:shadow-none`}
+          />
+        </>
       )}
       </div>
       {isPublishOpen && publishPlan && (

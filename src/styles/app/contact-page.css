@@ -65,3 +65,20 @@
   text-underline-offset: 2px;
 }
 .contact-page-link:hover { opacity: 0.8; }
+
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .contact-page {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .contact-page-input {
+    font-size: 1rem;
+    min-height: 2.75rem;
+  }
+
+  .contact-page-back,
+  .contact-page-submit,
+  .contact-page-secondary {
+    min-height: 2.75rem;
+  }
+}

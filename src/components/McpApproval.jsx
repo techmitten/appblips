@@ -39,7 +39,7 @@ export default function McpApproval() {
         }
       },
     }}>
-      <div className="flex max-h-[80dvh] flex-col gap-4 p-5">
+      <div className="flex max-h-[calc(100dvh-1rem)] lg:max-h-[80dvh] flex-col gap-4 p-5">
         <div>
           <h2 id="mcp-approval-title" className="text-lg font-semibold text-slate-900">Allow MCP tool call?</h2>
           <p className="mt-1 break-words text-sm text-slate-600">

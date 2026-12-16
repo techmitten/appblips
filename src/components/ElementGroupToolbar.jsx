@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { X, Sparkles, Trash2, AlertTriangle, MessageSquarePlus, BoxSelect } from 'lucide-react';
 import { ELEMENT_SHORTCUT_HINTS } from '../lib/shortcuts';
+import { useCompactLayout, usePreviewPaneRef } from '../hooks/usePhoneTools';
+import PhoneTools from './PhoneTools';
 import SelectMoreKey from './SelectMoreKey';
 
 // Click-to-edit's bar for a group selection: several elements picked at once
@@ -20,13 +22,113 @@ export default function ElementGroupToolbar({
   onCancel,
   multiSelect = false,
   onSetMultiSelect = null,
+  forceCompact = false,
 }) {
   const count = group.elements.length;
   const [aiInstruction, setAiInstruction] = useState('');
+  const [phoneTab, setPhoneTab] = useState(null);
+  const compact = useCompactLayout() || forceCompact;
+  const [rootRef, previewPane] = usePreviewPaneRef();
 
   const handleAiSend = (run) => {
     onEditWithAI(aiInstruction, { run });
   };
+
+  if (compact) {
+    const togglePhoneTab = (id) => setPhoneTab((prev) => (prev === id ? null : id));
+    const tabs = [
+      { id: 'ai', label: 'Ask AI', title: `Edit ${count} elements with AI`, icon: <Sparkles size={18} /> },
+      {
+        id: 'delete',
+        label: 'Delete',
+        title: `Delete ${count} elements`,
+        icon: <Trash2 size={18} />,
+        danger: true,
+        disabled: isApplying,
+        onSelect: () => onAction('delete'),
+      },
+    ];
+    return (
+      <>
+        <div
+          ref={rootRef}
+          className="element-bar element-bar-compact"
+          role="toolbar"
+          aria-label={`Edit ${count} selected elements`}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              if (phoneTab) setPhoneTab(null);
+              else onCancel();
+            }
+          }}
+        >
+          <div className="element-bar-id">
+            <span className="element-bar-count">
+              <BoxSelect size={15} aria-hidden="true" />
+              <span>{count} selected</span>
+            </span>
+            <SelectMoreKey on={multiSelect} onToggle={onSetMultiSelect} />
+          </div>
+          <div className="element-bar-actions">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="nav-btn nav-ghost nav-btn-icon element-bar-btn-icon"
+              aria-label="Clear selection"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+        <PhoneTools
+          pane={previewPane}
+          tabs={tabs}
+          active={phoneTab}
+          onToggle={togglePhoneTab}
+          ariaLabel={`Tools for ${count} selected elements`}
+          message={error}
+        >
+          {phoneTab === 'ai' && (
+            <div className="phone-form">
+              {error && (
+                <p className="element-bar-message" role="alert">
+                  <AlertTriangle size={14} className="shrink-0" />
+                  <span>{error}</span>
+                </p>
+              )}
+              <textarea
+                rows={3}
+                value={aiInstruction}
+                onChange={(e) => setAiInstruction(e.target.value)}
+                placeholder='Describe the change for all of them, e.g. "make these cards the same height"'
+                aria-label="Describe the change for AI"
+                className="phone-textarea"
+              />
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleAiSend(false)}
+                  className="nav-btn nav-ghost element-bar-btn min-h-11"
+                >
+                  <MessageSquarePlus size={15} />
+                  <span>Add to chat</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAiSend(true)}
+                  disabled={!aiInstruction.trim()}
+                  className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs min-h-11 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Sparkles size={15} />
+                  <span>Apply with AI</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </PhoneTools>
+      </>
+    );
+  }
 
   return (
     <div

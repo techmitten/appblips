@@ -8,7 +8,7 @@ import { useLayoutEffect, useState } from 'react';
 
 const MARGIN = 12;   // card <-> viewport edge
 const PAD = 6;       // spotlight <-> anchor
-export const SHEET_QUERY = '(max-width: 639px)';
+export const SHEET_QUERY = '(max-width: 639px), ((max-height: 500px) and ((max-width: 1023px) or ((hover: none) and (pointer: coarse))))';
 
 // Anchors like `apps`/`settings`/`help` exist twice (desktop nav + the hidden
 // mobile drawer); the visible one is the one that counts. `names` is a

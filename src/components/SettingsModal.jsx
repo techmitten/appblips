@@ -318,7 +318,7 @@ export default function SettingsModal({
   return (
     <Modal
       zIndex={60}
-      cardClass="w-full max-w-lg sm:max-w-2xl xl:max-w-3xl h-[min(90dvh,44rem)] sm:h-auto max-h-[90vh] bg-surface rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-scale-in flex flex-col"
+      cardClass="settings-modal-card w-full max-w-lg sm:max-w-2xl xl:max-w-3xl h-[min(90dvh,44rem)] sm:h-auto max-h-[90vh] bg-surface rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-scale-in flex flex-col"
       cardProps={{ role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'settings-title' }}
     >
       <div className="shrink-0 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -333,7 +333,7 @@ export default function SettingsModal({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col sm:flex-row">
+      <div className="settings-modal-body flex-1 min-h-0 flex flex-col sm:flex-row">
         <TabList tabs={tabs} active={activeTab} onSelect={selectTab} idPrefix="settings" label="Settings categories" />
 
         <div

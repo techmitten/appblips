@@ -93,14 +93,14 @@ export default function StoreModal({ onClose }) {
   } else {
     body = (
       <>
-        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
+        <div className="store-modal-header flex shrink-0 items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
           <div className="min-w-0">
-            <p className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600">
+            <p className="store-modal-subtitle mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600">
               <Sparkles size={13} aria-hidden="true" />
               Built with AppBlips
             </p>
             <h2 id="store-modal-title" className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">App Store</h2>
-            <p className="mt-1 text-sm text-slate-500">Apps and games made with AppBlips. Install one on your device.</p>
+            <p className="store-modal-subtitle mt-1 text-sm text-slate-500">Apps and games made with AppBlips. Install one on your device.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
@@ -117,7 +117,7 @@ export default function StoreModal({ onClose }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3 border-b border-slate-200 px-5 pb-4 sm:flex-row sm:items-center sm:px-6 dark:border-white/10">
+        <div className="store-modal-toolbar flex shrink-0 flex-col gap-3 border-b border-slate-200 px-5 pb-4 sm:flex-row sm:items-center sm:px-6 dark:border-white/10">
           <div role="tablist" aria-label="Filter by type" className="inline-flex w-fit max-w-full overflow-x-auto rounded-lg bg-slate-100 p-0.5 dark:bg-black/30 dark:ring-1 dark:ring-white/10">
             {FILTERS.filter(({ key }) => counts[key] > 0).map(({ key, label }) => {
               const selected = filter === key;
@@ -156,7 +156,7 @@ export default function StoreModal({ onClose }) {
           {visible.length === 0 && (
             <p className="px-6 pt-10 text-center text-sm text-slate-500">No apps match &ldquo;{query.trim()}&rdquo;.</p>
           )}
-          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 p-4 min-[480px]:grid-cols-4 sm:grid-cols-5 sm:p-6 md:grid-cols-6">
+          <ul className="grid grid-cols-3 gap-x-1 min-[360px]:gap-x-2 gap-y-4 p-3 min-[360px]:p-4 min-[480px]:grid-cols-4 sm:grid-cols-5 sm:p-6 md:grid-cols-6">
             {visible.map((entry) => (
               <StoreCard key={entry.slug} entry={entry} onOpen={() => setActiveSlug(entry.slug)} />
             ))}
@@ -183,7 +183,7 @@ export default function StoreModal({ onClose }) {
       <Modal
         zIndex={60}
         scrimClass="fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 animate-fade-in"
-        cardClass="store-modal-card w-full max-w-3xl bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col h-[calc(100dvh-1rem)] sm:h-[min(600px,85vh)] animate-scale-in"
+        cardClass="store-modal-card w-full max-w-3xl bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col h-[calc(100dvh-1rem)] sm:h-[min(780px,85dvh)] lg:h-[min(600px,85vh)] animate-scale-in"
         cardProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'store-modal-title' }}
       >
         {body}

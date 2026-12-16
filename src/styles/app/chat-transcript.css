@@ -438,3 +438,36 @@ button.chat-reaction-user:focus-visible {
   outline: 2px solid var(--alert-icon);
   outline-offset: 2px;
 }
+
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .chat-msg-footer { position: relative; }
+  .chat-react { position: static; }
+  .chat-react-picker {
+    left: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    border-radius: 1rem;
+  }
+  .chat-react-option {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  button.chat-reaction-user,
+  .build-alert-action,
+  .build-alert-dismiss { position: relative; }
+  button.chat-reaction-user::after {
+    content: '';
+    position: absolute;
+    inset: -9px -4px;
+  }
+  .build-alert-action::after {
+    content: '';
+    position: absolute;
+    inset: -8px -4px;
+  }
+  .build-alert-dismiss::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
+}

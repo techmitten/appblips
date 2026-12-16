@@ -6,7 +6,7 @@ export default function PreviewTools({ activeTab, previewMode, onPreviewModeChan
   const toolsRef = useDetailsDismiss();
 
   return (
-    <details ref={toolsRef} className="preview-compact-tools">
+    <details ref={toolsRef} className={`preview-compact-tools${isForcedMobile ? ' preview-compact-tools--touch' : ''}`}>
       <summary role="button" data-tour="tools" className="nav-btn nav-btn-secondary nav-btn-icon" aria-label="Preview tools" data-tip="Preview tools">
         <SlidersHorizontal size={16} />
       </summary>

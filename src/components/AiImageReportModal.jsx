@@ -122,7 +122,7 @@ function AiImageReportModal({ request, onClose }) {
                 {REPORT_REASONS.map((option) => (
                   <label
                     key={option}
-                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 ${
+                    className={`flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 ${
                       reason === option
                         ? 'border-rose-400/80 bg-rose-50/80 text-slate-900 dark:border-white/30 dark:bg-white/7'
                         : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'
@@ -178,7 +178,7 @@ function AiImageReportModal({ request, onClose }) {
               {' '}and{' '}
               <a href={WEB3FORMS_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Web3Forms&rsquo; privacy policy</a>.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
               <Button type="submit" disabled={sending || preparing || !reason}>
                 {!sending && <Send size={15} aria-hidden="true" />}

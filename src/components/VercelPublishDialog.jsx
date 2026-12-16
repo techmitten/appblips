@@ -321,9 +321,10 @@ export default function VercelPublishDialog({
 
   return (
     <Modal
+      cardClass="w-full max-w-md xl:max-w-lg 2xl:max-w-xl bg-surface rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-scale-in flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]"
       cardProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vercel-publish-title' }}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+      <div className="shrink-0 flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900">
             <VercelTriangle size={14} />
@@ -340,7 +341,7 @@ export default function VercelPublishDialog({
         <ModalCloseButton onClick={onClose} disabled={busy} />
       </div>
 
-      <div className="space-y-4 px-5 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto space-y-4 px-5 py-4">
         {error && (
           <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-700 dark:border-red-400/30 dark:bg-red-500/15 dark:text-red-200">
             <CircleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -411,7 +412,7 @@ export default function VercelPublishDialog({
                 Project address
               </label>
               <SitePreview title={projectName || 'Agent project'} editable>
-                <span className="text-xs text-slate-400 select-none">https://</span>
+                <span className="hidden sm:inline text-xs text-slate-400 select-none">https://</span>
                 <input
                   id="vercel-project-name"
                   type="text"
@@ -431,10 +432,12 @@ export default function VercelPublishDialog({
               </p>
             </div>
 
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <div className="min-w-0 text-xs text-slate-600 truncate">
-                Connected as <span className="font-semibold text-slate-800">{accountLabel}</span>{' '}
-                <button type="button" onClick={() => setSignOutOpen(true)} disabled={busy} className="ml-1 text-slate-500 underline hover:text-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-slate-600">
+                <span className="truncate">
+                  Connected as <span className="font-semibold text-slate-800">{accountLabel}</span>
+                </span>
+                <button type="button" onClick={() => setSignOutOpen(true)} disabled={busy} className="touch-inline shrink-0 text-slate-500 underline hover:text-slate-800">
                   Sign out
                 </button>
               </div>
@@ -493,7 +496,7 @@ export default function VercelPublishDialog({
             <div className="flex flex-wrap items-center gap-2">
               <ConfirmedLink
                 href={liveRecord.url}
-                className={`${PRIMARY_BUTTON} flex-1 justify-center`}
+                className={`touch-btn ${PRIMARY_BUTTON} flex-1 justify-center`}
               >
                 <ExternalLink size={14} aria-hidden="true" />
                 Open site
@@ -510,7 +513,7 @@ export default function VercelPublishDialog({
             </div>
 
             {step === 'done' && (
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <span className="text-xs font-medium text-slate-500">Share:</span>
                 {shareLinks(liveRecord.url, projectName || 'My Live Agent app').map(({ id, label, href }) => (
                   <ConfirmedLink
@@ -518,7 +521,7 @@ export default function VercelPublishDialog({
                     href={href}
                     aria-label={`Share on ${label}`}
                     title={`Share on ${label}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                    className="inline-flex h-11 w-11 lg:h-7 lg:w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
                   >
                     <ShareIcon id={id} />
                   </ConfirmedLink>
@@ -527,12 +530,12 @@ export default function VercelPublishDialog({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => { setNameInput(suggestVercelName(projectName)); setStep('publish'); }}
                   disabled={busy}
-                  className="font-medium text-slate-700 hover:underline"
+                  className="touch-inline font-medium text-slate-700 hover:underline"
                 >
                   Publish to new project
                 </button>
@@ -548,19 +551,19 @@ export default function VercelPublishDialog({
                   type="button"
                   onClick={() => setConfirmRemove(true)}
                   disabled={busy}
-                  className="inline-flex items-center gap-1 font-medium text-red-600 hover:underline"
+                  className="touch-inline inline-flex items-center gap-1 font-medium text-red-600 hover:underline"
                 >
                   <Trash2 size={12} aria-hidden="true" />
                   Remove
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-2">
+                <span className="inline-flex flex-wrap items-center gap-2">
                   <span className="text-red-700 font-semibold">Delete from Vercel?</span>
                   <button
                     type="button"
                     onClick={handleUnpublish}
                     disabled={busy}
-                    className="font-semibold text-red-600 underline"
+                    className="touch-inline font-semibold text-red-600 underline"
                   >
                     Yes, delete
                   </button>
@@ -568,7 +571,7 @@ export default function VercelPublishDialog({
                     type="button"
                     onClick={() => setConfirmRemove(false)}
                     disabled={busy}
-                    className="text-slate-500 underline"
+                    className="touch-inline text-slate-500 underline"
                   >
                     Cancel
                   </button>
@@ -578,7 +581,7 @@ export default function VercelPublishDialog({
 
             <div className="text-xs text-slate-500">
               Connected to Vercel as <span className="font-semibold text-slate-700">{accountLabel}</span>{' '}
-              <button type="button" onClick={() => setSignOutOpen(true)} disabled={busy} className="ml-1 underline hover:text-slate-800">
+              <button type="button" onClick={() => setSignOutOpen(true)} disabled={busy} className="touch-inline ml-1 underline hover:text-slate-800">
                 Sign out
               </button>
             </div>

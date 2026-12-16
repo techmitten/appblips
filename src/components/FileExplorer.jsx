@@ -208,7 +208,7 @@ export default function FileExplorer({ files, activeFile, onSelect, changes = {}
           className="min-w-0 flex-1 bg-transparent text-xs text-slate-200 outline-none placeholder:text-slate-500"
         />
         {query && (
-          <button type="button" onClick={() => { setQuery(''); searchRef.current?.focus(); }} className="text-slate-500 hover:text-slate-200" aria-label="Clear search">
+          <button type="button" onClick={() => { setQuery(''); searchRef.current?.focus(); }} className="relative p-1 text-slate-500 hover:text-slate-200 after:content-[''] after:absolute after:-inset-2 lg:after:hidden" aria-label="Clear search">
             <X size={12} />
           </button>
         )}
@@ -234,7 +234,7 @@ export default function FileExplorer({ files, activeFile, onSelect, changes = {}
                 type="button"
                 onClick={() => onSelect?.(path)}
                 title={`${path}\n${describeFile(path, { entry })}`}
-                className={`flex w-full items-center gap-1.5 py-1 pl-7 pr-2 text-left text-xs ${path === activeFile ? 'bg-blue-500/15 text-white' : 'text-slate-300 hover:bg-white/5'}`}
+                className={`flex w-full min-h-10 lg:min-h-0 items-center gap-1.5 py-1.5 lg:py-1 pl-7 pr-2 text-left text-xs ${path === activeFile ? 'bg-blue-500/15 text-white' : 'text-slate-300 hover:bg-white/5'}`}
               >
                 <FileIcon path={path} size={13} />
                 <span className="truncate">{path.split('/').pop()}</span>

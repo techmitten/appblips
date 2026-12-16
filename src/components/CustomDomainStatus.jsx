@@ -260,7 +260,7 @@ function CertDetail({ host, snapshot, state, check }) {
 function RecordsDisclosure({ host, children }) {
   return (
     <details className="group">
-      <summary className="cursor-pointer list-none text-xs font-semibold text-indigo-600 hover:underline [&::-webkit-details-marker]:hidden">
+      <summary className="flex items-center cursor-pointer list-none text-xs font-semibold text-indigo-600 hover:underline [&::-webkit-details-marker]:hidden">
         <span className="inline-flex items-center gap-1">
           <ChevronRight size={13} className="transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
           DNS records for {host}
@@ -290,30 +290,32 @@ function DnsRecords({ host, provider, records, onHelp }) {
           ? <>The DNS for <strong className="font-semibold text-slate-800">{host}</strong> is at Cloudflare. In the Cloudflare dashboard, open <strong className="font-semibold text-slate-800">DNS → Records</strong> and add {records.length > 1 ? 'these records' : 'this record'}:</>
           : <>Where you manage the DNS for <strong className="font-semibold text-slate-800">{host}</strong> (usually the company you bought it from), add {records.length > 1 ? 'these records' : 'this record'}:</>}
       </p>
-      <table className="w-full overflow-hidden rounded-lg border border-slate-200 bg-surface text-left">
-        <thead>
-          <tr>
-            {['Type', 'Name', 'Value', ...(cloudflare ? ['Proxy'] : [])].map((term) => (
-              <th key={term} scope="col" className="border-b border-slate-200 px-3 py-1.5 font-medium text-slate-600">{term}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {records.map((item) => (
-            <tr key={`${item.type} ${item.name}`} className="border-b border-slate-200 last:border-b-0">
-              <td className="px-3 py-1.5 font-mono text-[13px] text-slate-900">{item.type}</td>
-              <td className="px-3 py-1.5 font-mono text-[13px] text-slate-900">{item.name}</td>
-              <td className="px-3 py-1.5 font-mono text-[13px] text-slate-900">
-                <span className="flex min-w-0 items-center gap-1">
-                  <span className="min-w-0 break-all">{item.value}</span>
-                  <CopyButton value={item.value} label={`DNS value for ${item.name}`} compact />
-                </span>
-              </td>
-              {cloudflare && <td className="whitespace-nowrap px-3 py-1.5 text-slate-900">{item.proxy}</td>}
+      <div className="overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] rounded-lg border border-slate-200 bg-surface">
+        <table className="w-full text-left">
+          <thead>
+            <tr>
+              {['Type', 'Name', 'Value', ...(cloudflare ? ['Proxy'] : [])].map((term) => (
+                <th key={term} scope="col" className="border-b border-slate-200 px-3 py-1.5 font-medium text-slate-600 whitespace-nowrap">{term}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {records.map((item) => (
+              <tr key={`${item.type} ${item.name}`} className="border-b border-slate-200 last:border-b-0">
+                <td className="px-3 py-1.5 font-mono text-[13px] text-slate-900 whitespace-nowrap">{item.type}</td>
+                <td className="px-3 py-1.5 font-mono text-[13px] text-slate-900 whitespace-nowrap">{item.name}</td>
+                <td className="px-3 py-1.5 font-mono text-[13px] text-slate-900">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className="min-w-0 break-all">{item.value}</span>
+                    <CopyButton value={item.value} label={`DNS value for ${item.name}`} compact />
+                  </span>
+                </td>
+                {cloudflare && <td className="whitespace-nowrap px-3 py-1.5 text-slate-900">{item.proxy}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <ul className="list-disc space-y-1 pl-4">
         {cloudflare && (
           <li>

@@ -949,7 +949,38 @@
 @container (max-width: 1180px) {
   .element-bar-keys { display: none; }
 }
+.element-bar-compact .element-bar-keys { display: none; }
+@container (max-width: 440px) {
+  .element-bar-compact .element-bar-select-more > span { display: none; }
+}
+.element-bar-compact .element-bar-btn-icon { position: relative; }
+.element-bar-compact .element-bar-btn-icon::after {
+  content: '';
+  position: absolute;
+  inset: -7px -5px;
+}
 .element-bar-chip svg { margin-right: 0.3rem; }
+
+@media (min-width: 640px) {
+  .phone-tools-sheet-head,
+  .phone-tools-sheet-body {
+    max-width: 32rem;
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  .phone-tools-sheet .element-bar-swatches {
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .phone-tools-sheet .element-bar-swatches {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.35rem;
+  }
+}
 
 /* --- Right-click insert menu (InsertMenu.jsx) ---------------------------- */
 
@@ -1093,6 +1124,27 @@
 .insert-menu-item.insert-menu-danger:focus-visible {
   color: var(--color-red-600);
   background: rgb(from var(--color-red-500) r g b / 0.1);
+}
+
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .insert-menu {
+    max-width: calc(100vw - 16px);
+    max-height: calc(var(--app-viewport-height, 100dvh) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .insert-menu :is(input, textarea, select) {
+    font-size: 16px;
+  }
+
+  .insert-menu-item {
+    min-height: 44px;
+  }
+
+  .insert-menu-ai-image-options {
+    flex-wrap: wrap;
+  }
 }
 .insert-menu-item-active {
   color: var(--color-brand);

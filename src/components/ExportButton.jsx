@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, FileCode2, FolderDown, Smartphone } from 'lucide-react';
 
 // The preview toolbar's single download key. With one format (websites,
@@ -27,7 +28,14 @@ export default function ExportButton({ onExportHtml, onExportReactProject = null
     if (open) { setOpen(false); return; }
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    setPosition({ top: rect.bottom + 6, right: Math.max(8, window.innerWidth - rect.right) });
+    const viewport = window.visualViewport;
+    const vpWidth = viewport?.width || window.innerWidth;
+    const menuWidth = Math.min(272, vpWidth - 16);
+    const maxRight = Math.max(8, vpWidth - menuWidth - 8);
+    setPosition({
+      top: rect.bottom + 6,
+      right: Math.min(maxRight, Math.max(8, window.innerWidth - rect.right)),
+    });
     setOpen(true);
   };
 
@@ -91,14 +99,20 @@ export default function ExportButton({ onExportHtml, onExportReactProject = null
         <Download size={16} />
         {showLabel && <span className="preview-key-label">Export</span>}
       </button>
-      {open && position && (
+      {open && position && createPortal(
         <div
           ref={menuRef}
           id={menuId}
           role="menu"
           aria-label="Download as"
           className="insert-menu export-menu"
-          style={{ top: position.top, right: position.right }}
+          style={{
+            top: position.top,
+            right: position.right,
+            maxWidth: 'calc(100vw - 16px)',
+            maxHeight: 'calc(var(--app-viewport-height, 100dvh) - 100px)',
+            overflowY: 'auto',
+          }}
           onKeyDown={onMenuKeyDown}
         >
           <div className="insert-menu-heading">Download as</div>
@@ -127,7 +141,8 @@ export default function ExportButton({ onExportHtml, onExportReactProject = null
               </span>
             </button>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

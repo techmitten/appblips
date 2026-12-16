@@ -7,6 +7,7 @@ import {
   MIN_SCREENSHOTS, SUBMISSION_KINDS, categoriesFor, sendStoreSubmission, validateStoreSubmission,
 } from '../../lib/store/submit';
 import { makeStoreIcon, makeStoreScreenshot } from '../../lib/store/images';
+import { isCoarsePointer } from '../../lib/config';
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
@@ -181,7 +182,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                   onChange={(event) => setName(event.target.value)}
                   maxLength={MAX_NAME_LENGTH}
                   autoComplete="name"
-                  autoFocus
+                  autoFocus={!isCoarsePointer()}
                   className={FIELD_CLASS}
                 />
               </div>
@@ -234,7 +235,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                 {SUBMISSION_KINDS.map((option) => (
                   <label
                     key={option.key}
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 ${
+                    className={`inline-flex min-h-11 lg:min-h-0 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 ${
                       kind === option.key ? 'border-indigo-500 bg-indigo-50 text-slate-900' : 'border-slate-300 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
@@ -338,7 +339,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                         onClick={() => { setImageError(''); setIcon(''); }}
                         disabled={busy}
                         aria-label="Remove icon image"
-                        className="rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
+                        className="touch-compact rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
                       >
                         <Trash2 size={14} aria-hidden="true" />
                       </button>
@@ -366,7 +367,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                         onClick={() => removeScreenshot(index)}
                         disabled={busy}
                         aria-label={`Remove screenshot ${index + 1}`}
-                        className="absolute -right-1.5 -top-1.5 rounded-full border border-slate-200 bg-white p-1 text-slate-600 shadow-sm transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
+                        className="touch-compact absolute -right-1.5 -top-1.5 rounded-full border border-slate-200 bg-white p-1 text-slate-600 shadow-sm transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
                       >
                         <Trash2 size={11} aria-hidden="true" />
                       </button>
@@ -440,7 +441,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
               </p>
             )}
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-2">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>Cancel</button>
             <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
               {sending ? 'Sending…' : reading ? 'Preparing images…' : 'Submit project'}

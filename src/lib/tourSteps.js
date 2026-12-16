@@ -51,10 +51,14 @@ export function buildHomeTourSteps({ wideScreen, showPublish = false }) {
       target: ['prompt'],
       title: 'Describe what you want',
       body: 'Say who it is for and what it should do. AppBlips builds it and runs it right here, then you refine it one message at a time.',
-      tips: [
-        'Attach an image to show what you mean, or use the mic to speak.',
-        'Enter sends, Shift + Enter adds a new line.',
-      ],
+      tips: wideScreen
+        ? [
+          'Attach an image to show what you mean, or use the mic to speak.',
+          'Enter sends, Shift + Enter adds a new line.',
+        ]
+        : [
+          'Attach an image to show what you mean, or use the mic to speak.',
+        ],
     },
     {
       id: 'studios',

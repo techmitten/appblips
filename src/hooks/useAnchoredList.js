@@ -59,12 +59,15 @@ export default function useAnchoredList(anchorRef, listRef, open) {
     const above = Math.max(0, aboveBottom - topEdge);
     const openUp = below < MAX_LIST_HEIGHT && above > below && rect.top - LIST_GAP > clip.top;
     const width = Math.min(rect.width, Math.max(0, viewportWidth - EDGE_GAP * 2));
+    const maxHeight = Math.min(MAX_LIST_HEIGHT, openUp ? above : below);
     setPosition({
       left: Math.max(viewportLeft + EDGE_GAP, Math.min(rect.left, viewportLeft + viewportWidth - EDGE_GAP - width)),
       width,
-      maxHeight: Math.min(MAX_LIST_HEIGHT, openUp ? above : below),
+      maxHeight,
       boxSizing: 'border-box',
-      ...(openUp ? { bottom: window.innerHeight - aboveBottom } : { top: belowTop }),
+      ...(openUp
+        ? { bottom: Math.max(EDGE_GAP, window.innerHeight - (aboveBottom - viewportTop)) }
+        : { top: belowTop }),
     });
   }, [anchorRef]);
 

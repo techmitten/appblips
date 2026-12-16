@@ -70,37 +70,39 @@ function GalleryTile({ image, url, inUse, disabled, onRename, onNote, onToggle, 
             Hidden from the AI
           </span>
         )}
-        <button
-          type="button"
-          onClick={() => onToggle(image.name, !visible)}
-          aria-pressed={!visible}
-          aria-label={visible ? `Hide ${image.name} from the AI` : `Show ${image.name} to the AI`}
-          title={visible ? 'Hide from the AI' : 'Show to the AI'}
-          className="absolute top-2 right-12 p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors"
-        >
-          {visible ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
-        </button>
-        {url && isAiGalleryImage(image) && (
+        <div className="absolute top-2 right-2 flex items-center gap-1.5">
+          {url && isAiGalleryImage(image) && (
+            <button
+              type="button"
+              onClick={() => requestAiImageReport({ src: url, source: 'my-images', name: image.name, prompt: image.note })}
+              aria-label={`Report ${image.name}`}
+              title="Report this AI image"
+              className="touch-compact p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-rose-600 transition-colors"
+            >
+              <Flag size={14} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => requestAiImageReport({ src: url, source: 'my-images', name: image.name, prompt: image.note })}
-            aria-label={`Report ${image.name}`}
-            title="Report this AI image"
-            className="absolute top-2 right-22 p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-rose-600 transition-colors"
+            onClick={() => onToggle(image.name, !visible)}
+            aria-pressed={!visible}
+            aria-label={visible ? `Hide ${image.name} from the AI` : `Show ${image.name} to the AI`}
+            title={visible ? 'Hide from the AI' : 'Show to the AI'}
+            className="touch-compact p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors"
           >
-            <Flag size={14} aria-hidden="true" />
+            {visible ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => onRemove(image)}
-          disabled={disabled}
-          aria-label={`Remove ${image.name}`}
-          title="Remove"
-          className="absolute top-2 right-2 p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-red-600 transition-colors disabled:opacity-50"
-        >
-          <Trash2 size={14} aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            onClick={() => onRemove(image)}
+            disabled={disabled}
+            aria-label={`Remove ${image.name}`}
+            title="Remove"
+            className="touch-compact p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-red-600 transition-colors disabled:opacity-50"
+          >
+            <Trash2 size={14} aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div className="p-3 space-y-2">
         <div>
@@ -237,7 +239,7 @@ export default function ImageGallery({ images, bytesVersion, usedNames, isGenera
               To use an image, mention its name to the AI: click Copy name on it and paste the name into your request. The AI sees each image's name and note, not the picture itself, so a short note helps it when you don't name one. Click the eye to hide an image from the AI; pages that already show it keep showing it.
               {isGenerating && ' Names can be changed once the build has finished.'}
             </p>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {images.map((image) => (
                 <GalleryTile
                   key={image.hash}

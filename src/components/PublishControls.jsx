@@ -5,7 +5,7 @@ import { SECONDARY_BUTTON } from './SettingControls';
 // Small pieces shared by the Publish window (PublishDialog) and its custom
 // domain checklist (CustomDomainStatus).
 
-export const LINK_CLASS = 'font-semibold text-indigo-600 hover:underline';
+export const LINK_CLASS = 'touch-inline font-semibold text-indigo-600 hover:underline';
 
 // Copies a value and says so for a moment. `compact` is the icon-only form
 // used beside DNS values.
@@ -23,7 +23,7 @@ export function CopyButton({ value, label, compact = false }) {
   };
   if (compact) {
     return (
-      <button type="button" onClick={copy} aria-label={copied ? 'Copied' : `Copy ${label}`} title={copied ? 'Copied' : 'Copy'} className="shrink-0 rounded-md p-1 text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-800">
+      <button type="button" onClick={copy} aria-label={copied ? 'Copied' : `Copy ${label}`} title={copied ? 'Copied' : 'Copy'} className="touch-compact shrink-0 rounded-md p-1 text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-800">
         {copied ? <Check size={13} className="text-emerald-600" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
       </button>
     );

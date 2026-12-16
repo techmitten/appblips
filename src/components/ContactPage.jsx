@@ -76,7 +76,7 @@ export default function ContactPage({ onBack }) {
             </span>
             <p role="status" className="mt-5 text-lg font-semibold studio-text-strong">{result}</p>
             <p className="mt-2 max-w-md text-sm studio-text-muted">
-              We’ve received your message and will get back to you at <span className="font-medium studio-text-strong">{email.trim()}</span>.
+              We’ve received your message and will get back to you at <span className="font-medium break-all studio-text-strong">{email.trim()}</span>.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={resetForm} className="studio-ghost-btn studio-focus contact-page-secondary">

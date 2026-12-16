@@ -45,7 +45,7 @@ export default function NamingModal({ name, onNameChange, onConfirm, onCancel, s
             <p className="text-xs text-slate-400">Helps you find this {noun.toLowerCase()} later.</p>
           )}
         </div>
-        <div className="flex justify-end gap-3 pt-2">
+        <div className="flex flex-wrap justify-end gap-3 pt-2">
           <button
             type="button"
             onClick={onCancel}

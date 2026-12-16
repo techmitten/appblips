@@ -16,3 +16,17 @@
 .whats-new-links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin-top: 1.25rem; }
 .whats-new-end { margin-top: 2rem; text-align: center; font-size: 0.8125rem; line-height: 1.7; }
 .whats-new .studio-eyebrow { display: inline-flex; }
+
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .whats-new {
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+@media (max-width: 639px) {
+  .whats-new-header h1 {
+    font-size: clamp(2.125rem, 9vw, 2.75rem);
+  }
+}

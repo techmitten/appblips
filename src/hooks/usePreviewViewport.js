@@ -132,8 +132,10 @@ export default function usePreviewViewport({ activeTab, fillDesktop = false }) {
         // mockup keeps a small inset so its shadow has room; the bare phone
         // preview has no frame to cast one, so it goes fully edge to edge.
         const inset = isBareFill ? 0 : 8;
-        const width = Math.max(320, Math.floor(el.clientWidth - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) - inset * 2));
-        const height = Math.max(240, Math.floor(el.clientHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) - inset * 2));
+        const minW = isBareFill ? 100 : 320;
+        const minH = isBareFill ? 100 : 240;
+        const width = Math.max(minW, Math.floor(el.clientWidth - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) - inset * 2));
+        const height = Math.max(minH, Math.floor(el.clientHeight - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) - inset * 2));
         setZoomLevel(1);
         setFillSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
         return;

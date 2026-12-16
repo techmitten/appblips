@@ -81,7 +81,7 @@ function LicenseEntry({ name, version, license, author, homepage, text }) {
           {author && <span className="block truncate text-xs text-slate-600">{author}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          <span className="rounded-full bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{license}</span>
+          <span className="max-w-[42vw] truncate sm:max-w-none rounded-full bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{license}</span>
           <ChevronDown size={14} className="text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
         </span>
       </summary>

@@ -30,6 +30,7 @@ export const THEME_KEY = 'orion-theme';
 // never get it, whatever their width. Mirrors the `lg` variant in index.css.
 export const WIDE_LAYOUT_QUERY = '(min-width: 1024px) and (not ((hover: none) and (pointer: coarse)))';
 export const isWideLayout = () => window.matchMedia(WIDE_LAYOUT_QUERY).matches;
+export const isCoarsePointer = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
 export const THEME_META_COLOR = { light: '#f1f3f5', dark: '#080808' };
 

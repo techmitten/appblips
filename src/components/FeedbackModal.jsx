@@ -7,6 +7,7 @@ import { Button } from './ui/Button';
 import {
   FEEDBACK_TYPES, MAX_FEEDBACK_LENGTH, sendFeedback, validateFeedback,
 } from '../lib/feedback';
+import { isCoarsePointer } from '../lib/config';
 
 // Light mode uses the app's blue accents. Dark mode follows the studio picker
 // this opens from: white glass lines on near-black, a white focus ring and the
@@ -156,7 +157,7 @@ export default function FeedbackModal({ onClose }) {
                   return (
                     <label
                       key={option}
-                      className={`group flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-sm font-medium transition-all has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 dark:has-focus-visible:ring-white/70 ${
+                      className={`group flex min-h-11 lg:min-h-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-sm font-medium transition-all has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 dark:has-focus-visible:ring-white/70 ${
                         selected
                           ? `${style.selected} ${DARK_TYPE_SELECTED}`
                           : `border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 ${DARK_TYPE_IDLE}`
@@ -186,7 +187,7 @@ export default function FeedbackModal({ onClose }) {
                 onChange={(event) => setMessage(event.target.value)}
                 maxLength={MAX_FEEDBACK_LENGTH}
                 placeholder="What’s on your mind?"
-                autoFocus
+                autoFocus={!isCoarsePointer()}
                 className={`${INPUT_CLASS} resize-y`}
               />
               <p className="text-right text-xs tabular-nums text-slate-400" aria-hidden="true">
@@ -235,7 +236,7 @@ export default function FeedbackModal({ onClose }) {
               <a href={WEB3FORMS_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Web3Forms&rsquo; privacy policy</a>.
               Nothing about your projects is included.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
               <Button type="submit" disabled={sending}>
                 {!sending && <Send size={15} aria-hidden="true" />}

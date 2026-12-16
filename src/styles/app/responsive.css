@@ -135,6 +135,7 @@
   .preview-page-picker-chevron,
   .edit-mode-label { display: none; }
   .preview-tabs button,
+  .preview-center .nav-btn,
   .preview-actions .nav-btn,
   .preview-actions > .nav-segmented-group > .nav-segmented-btn,
   .preview-actions summary { width: 36px; min-width: 36px; height: 36px; padding: 0; justify-content: center; }
@@ -212,14 +213,155 @@
      wraps. */
   .build-panel-composer { --composer-key-size: 40px; }
   .build-panel-composer .prompt-input-mode { gap: 6px; }
+  .build-panel-composer :is(.composer-key, .chat-mode-option) { position: relative; }
+  .build-panel-composer :is(.composer-key, .chat-mode-option)::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+  }
   .preview-canvas {
+    padding-top: 12px;
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
   .code-view > div:first-child { flex-shrink: 0; padding-inline: 12px; }
-  .code-view > div:first-child > div:first-child { display: none; }
-  .code-view button { min-height: 44px; }
+  .code-view > div:first-child button { min-height: 40px; }
+  .code-view [role='treeitem'] { min-height: 40px; padding-block: 6px; }
+  .code-view input,
+  .code-view .code-editing { font-size: 16px; }
+
+  /* Preview toolbar fine-tuning below lg (desktop untouched). */
+  .preview-pane-header .preview-compact-tools--touch { display: none; }
+  @container (max-width: 740px) {
+    .preview-pane-header .preview-compact-tools--touch { display: block; }
+    .preview-pane-header .edit-mode-label { display: none; }
+  }
+  @container (max-width: 400px) {
+    .preview-pane-header { padding-inline: 6px; column-gap: 2px; }
+    .preview-header-divider { display: none; }
+    .preview-tabs { gap: 4px; }
+    .preview-actions { gap: 2px; }
+    .preview-page-picker-key,
+    .preview-tabs button,
+    .preview-center .nav-btn,
+    .preview-actions .nav-btn,
+    .preview-actions > .nav-segmented-group > .nav-segmented-btn,
+    .preview-actions summary { width: 32px; min-width: 32px; height: 32px; }
+  }
+  .preview-page-menu > .preview-page-option { min-height: 44px; }
+  @container (max-width: 420px) {
+    .preview-page-menu { max-width: calc(100cqw - 96px); }
+  }
+
+  /* Embedded browser bar: 16px address input (no iOS zoom) & 44px button aprons. */
+  .embedded-browser-bar .nav-btn { position: relative; }
+  .embedded-browser-bar .nav-btn::after {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: -7px -5px;
+  }
+  .browser-address input { font-size: 16px; }
+
+  /* Portaled SelectMenu & ModelCombobox touch sizing & iOS zoom prevention. */
+  .select-menu input { font-size: 16px; min-height: 44px; }
+  .select-menu [role='option'] { min-height: 44px; align-items: center; }
+  .select-menu ul,
+  .modal-scrim,
+  [role='tabpanel'],
+  .modal-card pre { overscroll-behavior: contain; }
+  .modal-card .model-combobox { height: auto; min-height: 44px; }
+  .modal-card .model-combobox-toggle { min-width: 44px; }
+  .model-combobox-option { min-height: 44px; padding: 8px 10px; }
+  .model-combobox-label { font-size: 0.875rem; }
+  .model-combobox-id { font-size: 0.72rem; }
+
+  /* Floating update notice: safe-area insets, scrollable on short screens, 44px controls. */
+  .update-notice {
+    right: max(12px, env(safe-area-inset-right));
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 24rem;
+    margin-left: auto;
+    max-height: calc(var(--app-viewport-height, 100dvh) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .update-notice button,
+  .update-notice a { min-height: 44px; }
+  .update-notice button[aria-label='Dismiss'] {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -8px -8px 0 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ImageLightbox safe-area insets & 44px close target. */
+  .lightbox-scrim {
+    top: var(--app-viewport-top, 0px);
+    bottom: auto;
+    height: var(--app-viewport-height, 100dvh);
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  }
+  .lightbox-close {
+    top: max(1rem, env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Agent & Android studio touch/safe-area rules (desktop untouched). */
+  .agent-composer {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .agent-composer #prompt,
+  .agent-edit-textarea { font-size: 16px; max-height: min(176px, 28dvh); }
+  .android-studio-header {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .android-studio-scroll {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .android-studio-workspace input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .android-studio-workspace button[role='switch'] { position: relative; }
+  .android-studio-workspace button[role='switch']::after {
+    content: '';
+    position: absolute;
+    inset: -12px -4px;
+  }
+
+  /* Settings modal: synchronize body direction with TabList orientation & unlock tablet height. */
+  .settings-modal-body:has([aria-orientation='horizontal']) {
+    flex-direction: column;
+  }
+  .settings-modal-card {
+    height: min(90dvh, 44rem);
+    overflow: hidden;
+  }
+  .settings-modal-card .settings-tabpanel {
+    height: auto;
+    min-height: 0;
+  }
+  .settings-modal-card .settings-tablist-wrap:has([aria-orientation='vertical']) {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 
   /* --- Chrome budget -------------------------------------------------------
      Below lg only one pane is on screen, so the workspace used to stack three
@@ -237,9 +379,15 @@
      easy to hit. */
   .hero-rail .header-view-switch { padding: 3px; }
   .header-view-switch .nav-segmented-btn {
+    position: relative;
     min-height: 34px;
     padding-block: 0;
     padding-inline: 0.5rem;
+  }
+  .header-view-switch .nav-segmented-btn::after {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
   }
 
   /* --- Touch targets -------------------------------------------------------
@@ -265,6 +413,12 @@
     display: block;
     position: absolute;
     inset: -7px -5px;
+  }
+  @container (max-width: 400px) {
+    .preview-tabs button::after,
+    .preview-pane-header .nav-btn::after,
+    .preview-actions > .nav-segmented-group > .nav-segmented-btn::after,
+    .preview-pane-header summary::after { inset: -7px -7px; }
   }
   .preview-tools-menu .nav-segmented-btn { min-width: 44px; min-height: 44px; }
   /* 28px key + an 8px invisible apron on each side = a 44px tap target,
@@ -325,8 +479,22 @@
   .modal-card select { font-size: 16px; min-width: 0; max-width: 100%; }
   .modal-card input:not([type='checkbox']):not([type='radio']),
   .modal-card select { min-height: 44px; }
-  .modal-card button:not([role='switch']),
-  .modal-card summary { min-height: 44px; }
+  .modal-card button:not([role='switch']):not(.touch-inline):not(.touch-compact),
+  .modal-card summary,
+  .modal-card a.brand-fill-text,
+  .modal-card a.touch-btn { min-height: 44px; }
+  .modal-card .touch-inline,
+  .modal-card .touch-compact { position: relative; }
+  .modal-card .touch-inline::after {
+    content: '';
+    position: absolute;
+    inset: -10px -4px;
+  }
+  .modal-card .touch-compact::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
   .modal-card button[role='switch'] { position: relative; }
   .modal-card button[role='switch']::after {
     content: '';
@@ -337,15 +505,23 @@
   .modal-card button[aria-label='Dismiss'] { min-width: 44px; min-height: 44px; flex-shrink: 0; }
 }
 @media (max-width: 639px) {
+  .preview-canvas:has(.code-view) { padding: 0; }
   .modal-card { border-radius: 12px; }
-  .modal-card > div { padding-left: 16px; padding-right: 16px; }
-  .modal-card > .flex { gap: 12px; }
+  .modal-card > div:not(.modal-flush):not(.settings-modal-body),
+  .modal-card > form.flex-col > div:not(.modal-flush) { padding-left: 16px; padding-right: 16px; }
+  .modal-card > form:not(.flex-col) { padding-left: 16px; padding-right: 16px; }
+  .modal-card.store-modal-card > div.min-h-0,
+  .modal-card.projects-modal-card > div.flex-1,
+  .modal-card.android-keystore-modal > div { padding-left: 0; padding-right: 0; }
+  .modal-card > .flex:not(.settings-modal-body):not(.modal-flush) { gap: 12px; }
+  .modal-scrim.projects-modal-scrim { padding: 0; }
+  .modal-card.projects-modal-card { border-radius: 0; }
   .modal-card .nav-segmented-group { max-width: 100%; flex-wrap: wrap; }
   .modal-card .nav-segmented-btn { padding-inline: 8px; }
   .modal-card > .border-b { flex-shrink: 0; }
   .modal-card > .border-t { flex-wrap: wrap; }
   .modal-card h2 { font-size: 18px; }
-  .modal-card [role='tabpanel'] { padding: 16px; }
+  .modal-card .settings-tabpanel { padding: 16px; }
 }
 @media (max-height: 500px) and ((max-width: 1023px) or ((hover: none) and (pointer: coarse))) {
   /* Landscape phone: the chrome gives back height, but all three bands still
@@ -357,17 +533,28 @@
   .prompt-input-field { min-height: 44px; padding-top: 8px; }
   .prompt-input-footer { padding-block: 4px; }
   .build-panel-stage { margin-top: 0; }
+  .preview-tools-menu,
+  .preview-page-menu { max-height: max(100px, calc(var(--app-viewport-height, 100dvh) - 110px)); }
+  .store-modal-header { padding-top: 10px; padding-bottom: 10px; }
+  .store-modal-subtitle { display: none; }
+  .store-modal-toolbar { padding-bottom: 10px; }
+  .store-detail-screenshot { max-height: 48dvh; width: auto; }
+  .projects-modal-footer { display: none; }
+  .agent-composer-disclaimer { display: none; }
 }
 @media (max-height: 600px) {
   .modal-card { height: auto; }
   .modal-card > * { flex-shrink: 0; }
   .modal-card > .flex-1 { flex: none; min-height: 200px; }
-  /* The App Store is a gallery, an app page or a live app frame with no height of its
-     own, so sized to its content it collapsed to a strip. Keep it filling
-     the window, with the frame or the gallery taking the rest (the gallery
-     scrolls inside it, under a fixed header). */
-  .modal-card.store-modal-card { height: 100%; overflow: clip; }
-  .modal-card.store-modal-card > .flex-1 { flex: 1 1 0%; min-height: 0; }
+  /* The App Store, Settings & Projects list hold scrolling bodies or live frames
+     that collapse if sized to content. Keep them filling the window under a
+     fixed header, with their inner scroller taking the rest. */
+  .modal-card.store-modal-card,
+  .modal-card.settings-modal-card,
+  .modal-card.projects-modal-card { height: 100%; overflow: clip; }
+  .modal-card.store-modal-card > .flex-1,
+  .modal-card.settings-modal-card > .flex-1,
+  .modal-card.projects-modal-card > .flex-1 { flex: 1 1 0%; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mobile-side-menu { transition: none; }
@@ -559,6 +746,7 @@
   /* 14px glyphs were sized for a label beside them; alone in a 40px key they
      read as undersized. */
   .preview-tabs > .nav-segmented-group > .nav-segmented-btn svg,
+  .preview-center .nav-btn svg,
   .preview-actions > .nav-segmented-group > .nav-segmented-btn svg,
   .preview-actions .nav-btn svg {
     width: 18px;
@@ -574,11 +762,10 @@
   .hero-rail .header-view-switch { display: none; }
 }
 
-/* The smallest phones (320px): the workspace composer's row only fits with
-   smaller keys and the Build / Ask button as an icon. Its aria-label still
-   names the mode, and the title says it on hover. */
-@media (max-width: 359px) {
-  .build-panel-composer { --composer-key-size: 36px; }
+/* Narrow phones (320px-389px): fold the Build / Ask button to an icon so
+   attach/AI/voice/send fit on one row without clipping Send. Below 360px,
+   also step the keys down slightly (tap aprons keep 44px hit targets). */
+@media (max-width: 389px) {
   .build-panel-composer .prompt-input-mode { gap: 4px; }
   .build-panel-composer .chat-mode-single {
     width: var(--composer-key-size);
@@ -587,4 +774,9 @@
     justify-content: center;
   }
   .build-panel-composer .chat-mode-single span { display: none; }
+  .build-panel-composer .chat-mode-single::after { inset: -5px; }
+}
+@media (max-width: 359px) {
+  .build-panel-composer { --composer-key-size: 36px; }
+  .build-panel-composer :is(.composer-key, .chat-mode-option)::after { inset: -5px; }
 }

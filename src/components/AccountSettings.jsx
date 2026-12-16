@@ -163,7 +163,7 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
                   onClick={handleCopyId}
                   title={copiedId ? 'Copied' : 'Copy account ID'}
                   aria-label={copiedId ? 'Copied account ID' : 'Copy account ID'}
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                  className="touch-compact inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
                 >
                   {copiedId ? <Check size={13} className="text-emerald-600" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                 </button>

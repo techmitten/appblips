@@ -84,11 +84,13 @@
   background: var(--hero-chip-icon-bg);
 }
 
-.starter-chip:hover {
-  transform: translateY(-1px);
-  border-color: var(--hero-chip-border-hover);
-  background: var(--hero-chip-bg-hover);
-  color: var(--hero-chip-fg-hover, var(--hero-chip-fg));
+@media (hover: hover) {
+  .starter-chip:hover {
+    transform: translateY(-1px);
+    border-color: var(--hero-chip-border-hover);
+    background: var(--hero-chip-bg-hover);
+    color: var(--hero-chip-fg-hover, var(--hero-chip-fg));
+  }
 }
 
 .starter-chip:active {
@@ -149,9 +151,28 @@
 .starter-scroller {
   scrollbar-width: none;
   overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y pinch-zoom;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
+}
+
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .starter-chip {
+    min-height: 2.75rem;
+  }
+
+  .starter-page-arrow {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .starter-page-arrow::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
 }
 
 .starter-scroller::-webkit-scrollbar {

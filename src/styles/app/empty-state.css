@@ -792,6 +792,42 @@
   box-shadow: 0 0 7px rgb(44 104 237 / 0.8);
 }
 
+/* Bare preview (real phone/tablet with no hardware bezel): drop the fake phone
+   status bar & Dynamic Island notch, and allow vertical scroll on short
+   landscape viewports so empty-state pills and repair Cancel never clip. */
+.device-bare .building-device-status,
+.device-bare .building-device-notch {
+  display: none;
+}
+
+.device-bare .preview-empty-backdrop,
+.device-bare .building-overlay {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  justify-content: safe center;
+}
+
+@media (max-height: 500px) and ((max-width: 1023px) or ((hover: none) and (pointer: coarse))) {
+  .device-bare .preview-empty-backdrop,
+  .device-bare .building-overlay {
+    padding: 12px 16px;
+  }
+
+  .device-bare .preview-empty-logo {
+    margin-bottom: 0.5rem;
+    width: 10rem;
+  }
+
+  .device-bare .preview-empty-subtitle {
+    margin-bottom: 0.75rem;
+  }
+
+  .device-bare .live-code-peek {
+    min-height: 120px;
+    margin-top: 0.75rem;
+  }
+}
+
 .building-main {
   width: min(100%, 460px);
   margin-top: clamp(12px, 4cqi, 18px);

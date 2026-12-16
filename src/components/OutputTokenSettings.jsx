@@ -35,7 +35,7 @@ function OutputTokenLimit({ askMode = false, isLocal = false, buildDefault, titl
       description={description}
       details={invalid && <p id={`${id}-error`} role="alert" className="text-xs text-red-600">Not saved. Enter a positive whole number or clear the field to use the {askMode ? 'provider default' : 'default'}.</p>}
     >
-      <div className="flex w-44 max-w-full flex-col items-start gap-2 sm:items-end">
+      <div className="flex w-full sm:w-44 max-w-full flex-col items-start gap-2 sm:items-end">
         <input
           type="number"
           min="1"

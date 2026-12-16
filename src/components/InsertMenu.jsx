@@ -59,19 +59,27 @@ export default function InsertMenu({
     if (!el) return undefined;
     const place = () => {
       const { width, height } = el.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      let left = menu.x + width > vw - EDGE ? menu.x - width : menu.x;
-      let top = menu.y + height > vh - EDGE ? menu.y - height : menu.y;
-      left = Math.max(EDGE, Math.min(left, vw - width - EDGE));
-      top = Math.max(EDGE, Math.min(top, vh - height - EDGE));
+      const viewport = window.visualViewport;
+      const vpLeft = viewport?.offsetLeft || 0;
+      const vpTop = viewport?.offsetTop || 0;
+      const vw = viewport?.width || window.innerWidth;
+      const vh = viewport?.height || window.innerHeight;
+      let left = menu.x + width > vpLeft + vw - EDGE ? menu.x - width : menu.x;
+      let top = menu.y + height > vpTop + vh - EDGE ? menu.y - height : menu.y;
+      left = Math.max(vpLeft + EDGE, Math.min(left, vpLeft + vw - width - EDGE));
+      top = Math.max(vpTop + EDGE, Math.min(top, vpTop + vh - height - EDGE));
       setPos((prev) => (prev.left === left && prev.top === top ? prev : { left, top }));
     };
     place();
-    if (typeof ResizeObserver !== 'function') return undefined;
-    const observer = new ResizeObserver(place);
-    observer.observe(el);
-    return () => observer.disconnect();
+    window.visualViewport?.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('scroll', place);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      window.visualViewport?.removeEventListener('resize', place);
+      window.visualViewport?.removeEventListener('scroll', place);
+    };
   }, [menu.x, menu.y, mode, error]);
 
   // The Unsplash pickers and the AI image panels stay open while the page scrolls.
@@ -92,6 +100,7 @@ export default function InsertMenu({
   }, [mode]);
 
   useEffect(() => {
+    let lastWidth = window.innerWidth;
     const onDown = (e) => {
       if (!rootRef.current?.contains(e.target)) onClose();
     };
@@ -101,13 +110,21 @@ export default function InsertMenu({
         onClose();
       }
     };
+    // Soft-keyboard open on phones/tablets changes height without changing
+    // width — ignore height-only resizes so form inputs aren't dismissed.
+    const onResize = () => {
+      if (window.innerWidth !== lastWidth) {
+        lastWidth = window.innerWidth;
+        onClose();
+      }
+    };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', onKey, true);
-    window.addEventListener('resize', onClose);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('resize', onClose);
+      window.removeEventListener('resize', onResize);
     };
   }, [onClose]);
 
@@ -376,7 +393,7 @@ export default function InsertMenu({
               <span>Add Video</span>
             </button>
           )}
-          {!canAdd && <p className="insert-menu-note">Nothing can be added or pasted at this spot. Right-click next to some text or an image.</p>}
+          {!canAdd && <p className="insert-menu-note">Nothing can be added or pasted at this spot. {menu.touch ? 'Long-press' : 'Right-click'} next to some text or an image.</p>}
         </div>
       ) : mode === 'replace' ? (
         <div role="menu" aria-label="Replace image" onKeyDown={onMenuKeyDown}>

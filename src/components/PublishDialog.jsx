@@ -26,6 +26,7 @@ import SignOutConfirmModal from './SignOutConfirmModal';
 import CustomDomainStatus from './CustomDomainStatus';
 import { BetaBadge, CopyButton, LINK_CLASS, StatusDot } from './PublishControls';
 import useDomainStatus from '../hooks/useDomainStatus';
+import { isCoarsePointer } from '../lib/config';
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
@@ -107,7 +108,7 @@ function SiteIconRow({ icon, onIcon, disabled }) {
 
   return (
     <div className="py-3 first:pt-0 last:pb-0">
-      <div className="flex items-start gap-3">
+      <div className="flex max-sm:flex-wrap items-start gap-3">
         {icon
           ? <img src={icon} alt="" className="mt-0.5 h-4 w-4 shrink-0 rounded-sm object-contain" />
           : <ImagePlus size={16} className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />}
@@ -122,7 +123,7 @@ function SiteIconRow({ icon, onIcon, disabled }) {
             )}
         </div>
         {/* Centred on the title and description, not lined up with the title. */}
-        <div className="flex shrink-0 items-center gap-1 self-center">
+        <div className="flex max-sm:w-full max-sm:pl-7 shrink-0 items-center gap-1 self-center">
           {icon && (
             <button
               type="button"
@@ -130,7 +131,7 @@ function SiteIconRow({ icon, onIcon, disabled }) {
               disabled={disabled || reading}
               aria-label="Remove site icon"
               title="Remove icon"
-              className="rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
+              className="touch-compact rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
             >
               <Trash2 size={14} aria-hidden="true" />
             </button>
@@ -159,7 +160,7 @@ function OptionRow({ id, icon: Icon, title, description, checked, onChange, disa
         </div>
         <Switch checked={checked} onChange={onChange} labelledBy={`${id}-title`} describedBy={`${id}-desc`} disabled={disabled} />
       </div>
-      {details && <div className="mt-3 pl-7">{details}</div>}
+      {details && <div className="mt-3 pl-0 sm:pl-7">{details}</div>}
     </div>
   );
 }
@@ -634,7 +635,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
-                autoFocus
+                autoFocus={!isCoarsePointer()}
                 required
                 className={FIELD_CLASS}
               />
@@ -671,7 +672,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
               By signing in you agree to <a href="https://surge.sh/terms" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Surge&rsquo;s terms</a>.
             </p>
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-3">
             <button type="button" onClick={onClose} disabled={busy} className={SECONDARY_BUTTON}>Cancel</button>
             <button type="submit" disabled={busy || !email.trim() || !password || (creating && !confirm)} className={PRIMARY_BUTTON}>
               {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
@@ -692,7 +693,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
               click <strong className="text-slate-800">Publish</strong> above the preview.
             </p>
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-3">
             <button type="button" onClick={() => setSignOutOpen(true)} className={SECONDARY_BUTTON}>Sign out</button>
             <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
           </div>
@@ -707,7 +708,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
                 <a href={publishedUrl} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-sm font-semibold text-indigo-600 hover:underline">
                   {publishedHost}
                 </a>
-                <a href={publishedUrl} target="_blank" rel="noopener noreferrer" aria-label="Open site in a new tab" className="shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700">
+                <a href={publishedUrl} target="_blank" rel="noopener noreferrer" aria-label="Open site in a new tab" className="inline-flex min-w-11 min-h-11 lg:min-w-0 lg:min-h-0 items-center justify-center shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700">
                   <ExternalLink size={14} aria-hidden="true" />
                 </a>
               </SitePreview>
@@ -732,7 +733,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             >
               <Trash2 size={14} aria-hidden="true" />Unpublish
             </button>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:justify-end">
               <button type="button" onClick={onClose} disabled={busy} className={SECONDARY_BUTTON}>Cancel</button>
               <button type="button" onClick={() => publishTo(published, 'manage')} disabled={busy} autoFocus className={PRIMARY_BUTTON}>
                 {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}
@@ -755,7 +756,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             </p>
             {errorLine}
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-3">
             <button type="button" onClick={() => setStep('manage')} disabled={busy} autoFocus className={SECONDARY_BUTTON}>Keep it online</button>
             <button
               type="button"
@@ -778,7 +779,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             </p>
             <p className="text-xs leading-snug text-slate-600">It can take a minute for the old version to disappear everywhere.</p>
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-3">
             <button
               type="button"
               onClick={() => {
@@ -804,7 +805,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
         <form onSubmit={publish} className="flex min-h-0 flex-col">
           <div className="p-6 space-y-5 overflow-y-auto text-sm text-slate-700">
             <div className="space-y-2">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <label htmlFor="surge-name" className={LABEL_CLASS}>{ownDomain ? <>Your domain<BetaBadge /></> : 'Web address'}</label>
                 <button
                   type="button"
@@ -830,7 +831,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
                       onChange={(event) => setCustomDomain(event.target.value.toLowerCase().replace(/^https?:\/\//, '').replace(/[^a-z0-9.-]/g, ''))}
                       maxLength={MAX_HOST_LENGTH}
                       placeholder="www.example.com"
-                      autoFocus
+                      autoFocus={!isCoarsePointer()}
                       spellCheck={false}
                       autoCapitalize="none"
                       disabled={busy}
@@ -847,7 +848,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
                         onChange={(event) => setName(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
                         maxLength={63}
                         size={1}
-                        autoFocus
+                        autoFocus={!isCoarsePointer()}
                         spellCheck={false}
                         disabled={busy}
                         aria-describedby="surge-name-help"
@@ -855,7 +856,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
                       />
                       {/* Pinned to the far edge behind a divider, away from
                           the caret, so it doesn't read as editable text. */}
-                      <span className="ml-3 shrink-0 select-none border-l border-slate-200 pl-3 text-slate-500">{SURGE_SUFFIX}</span>
+                      <span className="ml-2 pl-2 sm:ml-3 sm:pl-3 shrink-0 select-none border-l border-slate-200 text-slate-500">{SURGE_SUFFIX}</span>
                     </>
                   )}
                 </span>
@@ -871,8 +872,8 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             {errorLine}
             <p className="border-t border-slate-200/80 pt-4 text-xs text-slate-600">{accountLine}</p>
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end">
-            <div className="flex gap-3">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end">
+            <div className="flex flex-wrap gap-3">
               <button type="button" onClick={published ? () => { setError(''); setStep('manage'); } : onClose} disabled={busy} className={SECONDARY_BUTTON}>
                 {published ? 'Back' : 'Cancel'}
               </button>
@@ -923,7 +924,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
                     rel="noopener noreferrer"
                     aria-label={id === 'email' ? 'Share by email' : `Share on ${label}`}
                     title={id === 'email' ? 'Email' : label}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
+                    className="inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
                   >
                     <ShareIcon id={id} />
                   </a>
@@ -937,13 +938,13 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             )}
             {reachable && canSubmitToStore && <StoreSubmitLink onClick={() => setSubmitUrl(url)} />}
           </div>
-          <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3">
+          <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-3">
             {/* Until the domain is connected the link can't open the site yet,
                 so Close leads and the preview stays available for checking. */}
             {reachable ? (
               <>
                 <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>Close</button>
-                <a href={url} target="_blank" rel="noopener noreferrer" className={PRIMARY_BUTTON}>
+                <a href={url} target="_blank" rel="noopener noreferrer" className={`touch-btn ${PRIMARY_BUTTON}`}>
                   <ExternalLink size={16} aria-hidden="true" />Open site
                 </a>
               </>
@@ -951,7 +952,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
               <>
                 {/* The domain doesn't work yet, but the upload's own surge.sh
                     address does. */}
-                <a href={previewUrl || url} target="_blank" rel="noopener noreferrer" className={SECONDARY_BUTTON}>
+                <a href={previewUrl || url} target="_blank" rel="noopener noreferrer" className={`touch-btn ${SECONDARY_BUTTON}`}>
                   <ExternalLink size={14} aria-hidden="true" />{previewUrl ? 'Open preview' : 'Open site'}
                 </a>
                 <button type="button" onClick={onClose} className={PRIMARY_BUTTON}>Close</button>

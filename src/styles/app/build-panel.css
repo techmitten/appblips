@@ -14,12 +14,12 @@
 /* --build-zoom carries the same factor so the pane header can divide it back
    out and stay level with the (unzoomed) preview toolbar beside it. */
 .build-panel { --build-zoom: 1; zoom: var(--build-zoom); }
-@media (min-width: 1280px) { .build-panel { --build-zoom: calc(17.5 / 16.5); } }
-@media (min-width: 1536px) { .build-panel { --build-zoom: calc(17.5 / 17.5); } }
-@media (min-width: 1920px) { .build-panel { --build-zoom: calc(17.5 / 18.5); } }
-@media (min-width: 2560px) { .build-panel { --build-zoom: calc(17.5 / 20.5); } }
-@media (min-width: 3440px) { .build-panel { --build-zoom: calc(17.5 / 22.5); } }
-@media (min-width: 3840px) { .build-panel { --build-zoom: calc(17.5 / 25); } }
+@media (min-width: 1280px) and (not ((hover: none) and (pointer: coarse))) { .build-panel { --build-zoom: calc(17.5 / 16.5); } }
+@media (min-width: 1536px) and (not ((hover: none) and (pointer: coarse))) { .build-panel { --build-zoom: calc(17.5 / 17.5); } }
+@media (min-width: 1920px) and (not ((hover: none) and (pointer: coarse))) { .build-panel { --build-zoom: calc(17.5 / 18.5); } }
+@media (min-width: 2560px) and (not ((hover: none) and (pointer: coarse))) { .build-panel { --build-zoom: calc(17.5 / 20.5); } }
+@media (min-width: 3440px) and (not ((hover: none) and (pointer: coarse))) { .build-panel { --build-zoom: calc(17.5 / 22.5); } }
+@media (min-width: 3840px) and (not ((hover: none) and (pointer: coarse))) { .build-panel { --build-zoom: calc(17.5 / 25); } }
 
 /* The pane's surfaces (its ground, the metal header, the composer card) are
    painted by the workspace stage in hero-landing.css, the only place the pane
@@ -72,9 +72,15 @@
 
 /* Smaller composer keys on desktop, where the pane is a narrow column and
    there is no thumb to size for. Touch layouts keep the 44px+ keys. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (not ((hover: none) and (pointer: coarse))) {
   .build-panel-composer {
     --composer-key-size: 38px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px), (min-width: 640px) and (hover: none) and (pointer: coarse) {
+  .build-panel-composer {
+    --composer-key-size: 44px;
   }
 }
 

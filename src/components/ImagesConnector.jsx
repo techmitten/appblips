@@ -48,7 +48,7 @@ export default function ImagesConnector({ state, onChange, galleryProject, pixab
                 : (
                   <p className="text-xs leading-snug text-slate-600">
                     Want free stock photos?{' '}
-                    <button type="button" onClick={onOpenPixabay} className="font-semibold text-indigo-600 hover:underline">
+                    <button type="button" onClick={onOpenPixabay} className="touch-inline font-semibold text-indigo-600 hover:underline">
                       Set up the Pixabay extension
                     </button>
                     {' '}to search them from here.
@@ -81,7 +81,7 @@ export default function ImagesConnector({ state, onChange, galleryProject, pixab
                 : onOpenAiImages && (
                   <p className="text-xs leading-snug text-slate-600">
                     Want to make images with AI?{' '}
-                    <button type="button" onClick={onOpenAiImages} className="font-semibold text-indigo-600 hover:underline">
+                    <button type="button" onClick={onOpenAiImages} className="touch-inline font-semibold text-indigo-600 hover:underline">
                       Set up the AI Images extension
                     </button>
                     {' '}with your own key.

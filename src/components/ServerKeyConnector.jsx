@@ -74,7 +74,7 @@ export default function ServerKeyConnector({ id, api, state, onChange, children 
             : (
               <form onSubmit={save} className="space-y-2">
                 <label htmlFor={`set-${id}-key`} className="block text-sm font-semibold text-slate-900">{def.keyLabel}</label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     id={`set-${id}-key`}
                     type="password"
@@ -87,7 +87,7 @@ export default function ServerKeyConnector({ id, api, state, onChange, children 
                     aria-describedby={`set-${id}-help`}
                     className={`${FIELD_CLASS} font-mono`}
                   />
-                  <button type="submit" className={`${SECONDARY_BUTTON} shrink-0`} disabled={saving || !draft.trim()}>
+                  <button type="submit" className={`${SECONDARY_BUTTON} shrink-0 whitespace-nowrap justify-center sm:justify-start`} disabled={saving || !draft.trim()}>
                     {saving && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
                     {saving ? 'Checking…' : 'Save key'}
                   </button>

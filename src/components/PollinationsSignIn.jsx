@@ -100,7 +100,7 @@ export default function PollinationsSignIn({ machines, waiting, onSignedIn }) {
         </div>
       </div>
       {step === 'waiting' && code ? (
-        <div className="space-y-1.5 pl-6 text-xs">
+        <div className="space-y-1.5 pl-0 sm:pl-6 text-xs">
           <p>
             Approve AppBlips on the Pollinations page that opened. If no page opened,{' '}
             <ConfirmedLink href={code.verificationUrl} site="Pollinations" why="To approve AppBlips on your Pollinations account." className="inline-flex items-center gap-1 font-semibold underline">
@@ -109,22 +109,22 @@ export default function PollinationsSignIn({ machines, waiting, onSignedIn }) {
           </p>
           <p>If Pollinations asks for a code, enter: <span className="select-all font-mono text-sm font-bold tracking-wider">{code.userCode}</span></p>
           <p role="status" className="text-slate-500 dark:text-slate-400">Waiting for you to approve…</p>
-          <button type="button" onClick={cancel} className="cursor-pointer font-semibold underline">Cancel</button>
+          <button type="button" onClick={cancel} className="touch-inline relative cursor-pointer font-semibold underline after:content-[''] after:absolute after:-inset-y-2.5 after:-inset-x-1 lg:after:hidden">Cancel</button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2 pl-6">
+        <div className="flex flex-wrap items-center gap-2 pl-0 sm:pl-6">
           <button
             type="button"
             onClick={() => ask({ site: 'Pollinations', url: 'https://enter.pollinations.ai', why: 'To sign in to your Pollinations account and approve AppBlips. Pollinations hosts the sign-in, so AppBlips never sees your password.' }, start)}
             disabled={step !== 'idle'}
-            className="brand-fill-text cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:cursor-default disabled:opacity-60"
+            className="brand-fill-text min-h-11 lg:min-h-0 cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:cursor-default disabled:opacity-60"
           >
             {step === 'starting' ? 'Starting…' : step === 'checking' ? 'Checking…' : 'Sign in with Pollinations'}
           </button>
           <button
             type="button"
             onClick={() => setShowStepsImage(true)}
-            className={`${SECONDARY_BUTTON} px-3! py-1.5! text-xs!`}
+            className={`${SECONDARY_BUTTON} min-h-11 lg:min-h-0 px-3! py-1.5! text-xs!`}
           >
             <Eye size={13} aria-hidden="true" />
             Show Me
@@ -132,6 +132,10 @@ export default function PollinationsSignIn({ machines, waiting, onSignedIn }) {
         </div>
       )}
       {showStepsImage && createPortal(
+        <div
+          onKeyDown={(e) => { if (e.key === 'Escape') setShowStepsImage(false); }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShowStepsImage(false); }}
+        >
         <Modal
           zIndex={80}
           cardClass="w-full max-w-2xl bg-surface rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-scale-in flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]"
@@ -147,15 +151,24 @@ export default function PollinationsSignIn({ machines, waiting, onSignedIn }) {
               className="m-auto block max-h-[75vh] h-auto w-auto max-w-full rounded-lg object-contain"
             />
           </div>
-        </Modal>,
+        </Modal>
+        </div>,
         document.body,
       )}
-      {error && <p role="alert" className="pl-6 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="pl-0 sm:pl-6 text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }
 
 export function PollinationsSignInModal({ machines, onClose, onSignedIn }) {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <Modal
       zIndex={70}

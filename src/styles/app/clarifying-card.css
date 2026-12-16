@@ -498,3 +498,25 @@
 .clarify-option-typed {
   cursor: text;
 }
+
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .clarify-progress-seg {
+    position: relative;
+  }
+
+  .clarify-progress-seg::after {
+    content: '';
+    position: absolute;
+    inset: -18px 0;
+  }
+
+  .clarify-other-inline-input {
+    font-size: max(16px, var(--chat-text, 1rem));
+  }
+
+  .clarify-option,
+  .clarify-back-btn,
+  .clarify-next-btn {
+    min-height: 44px;
+  }
+}

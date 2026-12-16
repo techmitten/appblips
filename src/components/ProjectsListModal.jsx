@@ -138,8 +138,8 @@ export default function ProjectsListModal({
     <>
       <Modal
         zIndex={60}
-        scrimClass="fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-0 sm:p-6 animate-fade-in"
-        cardClass="w-full max-w-2xl bg-surface rounded-none border-0 sm:rounded-2xl sm:border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-hidden flex flex-col h-[100dvh] sm:h-[min(640px,85vh)] animate-scale-in"
+        scrimClass="projects-modal-scrim fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-0 sm:p-6 animate-fade-in"
+        cardClass="projects-modal-card w-full max-w-2xl bg-surface rounded-none border-0 sm:rounded-2xl sm:border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-hidden flex flex-col h-[100dvh] sm:h-[min(640px,85vh)] animate-scale-in"
         cardProps={{
           onClick: (e) => e.stopPropagation(),
           role: 'dialog',
@@ -171,8 +171,8 @@ export default function ProjectsListModal({
 
         {/* Toolbar: search + studio filter */}
         {projects.length > 0 && (
-          <div className="relative z-10 flex flex-col gap-2.5 border-b border-slate-200 px-4 pb-3 max-sm:shadow-[0_6px_12px_-8px_rgb(15_23_42/0.18)] dark:max-sm:shadow-[0_6px_14px_-8px_rgb(0_0_0/0.8)] sm:flex-row sm:items-center sm:gap-3 sm:px-6 sm:pb-4 dark:border-white/10">
-            <div className="relative flex-1">
+          <div className="relative z-10 flex flex-col sm:flex-wrap lg:flex-nowrap gap-2.5 border-b border-slate-200 px-4 pb-3 max-sm:shadow-[0_6px_12px_-8px_rgb(15_23_42/0.18)] dark:max-sm:shadow-[0_6px_14px_-8px_rgb(0_0_0/0.8)] sm:flex-row sm:items-center sm:gap-3 sm:px-6 sm:pb-4 dark:border-white/10">
+            <div className="relative min-w-0 sm:min-w-44 flex-1">
               <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
               <input
                 ref={searchRef}
@@ -189,14 +189,14 @@ export default function ProjectsListModal({
                   type="button"
                   onClick={() => { setQuery(''); searchRef.current?.focus(); }}
                   aria-label="Clear search"
-                  className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="touch-compact absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
                 >
                   <X size={13} />
                 </button>
               )}
             </div>
 
-            <div role="tablist" aria-label="Filter by studio" className="flex shrink-0 overflow-x-auto rounded-lg bg-slate-100 p-0.5 scrollbar-none [&::-webkit-scrollbar]:hidden sm:inline-flex dark:bg-black/30 dark:ring-1 dark:ring-white/10">
+            <div role="tablist" aria-label="Filter by studio" className="flex max-w-full shrink-0 overflow-x-auto rounded-lg bg-slate-100 p-0.5 scrollbar-none [&::-webkit-scrollbar]:hidden sm:inline-flex dark:bg-black/30 dark:ring-1 dark:ring-white/10">
               {FILTERS.filter(({ key }) => !OPTIONAL_FILTERS.has(key) || counts[key] > 0).map(({ key, label }) => {
                 const active = filter === key;
                 return (
@@ -283,7 +283,7 @@ export default function ProjectsListModal({
                     }`}
                   >
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ${studio.tile}`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ${studio.tile} ${isEditing ? 'max-sm:hidden' : ''}`}
                       title={`${studio.label} project`}
                     >
                       <studio.Icon size={18} aria-hidden="true" />
@@ -316,7 +316,7 @@ export default function ProjectsListModal({
                           disabled={!editingProjectName.trim() || renameNameTaken || isRenaming}
                           aria-label="Save name"
                           title="Save (Enter)"
-                          className="brand-fill-text inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                          className="brand-fill-text inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center rounded-lg bg-brand text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Check size={16} />
                         </button>
@@ -325,7 +325,7 @@ export default function ProjectsListModal({
                           onClick={cancelProjectRename}
                           aria-label="Cancel rename"
                           title="Cancel (Esc)"
-                          className={`${ICON_BTN} h-9 w-9 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white`}
+                          className={`${ICON_BTN} h-11 w-11 lg:h-9 lg:w-9 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white`}
                         >
                           <X size={16} />
                         </button>
@@ -375,13 +375,13 @@ export default function ProjectsListModal({
                           </span>
                         </button>
 
-                        <div className="relative z-10 flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                        <div className="relative z-10 flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
                           <button
                             type="button"
                             onClick={() => startProjectRename(project)}
                             aria-label={`Rename ${name}`}
                             title="Rename"
-                            className={`${ICON_BTN} max-sm:h-11 max-sm:w-11 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white`}
+                            className={`${ICON_BTN} h-11 w-11 lg:h-8 lg:w-8 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white`}
                           >
                             <Pencil size={15} />
                           </button>
@@ -390,7 +390,7 @@ export default function ProjectsListModal({
                             onClick={() => setProjectToDelete(project)}
                             aria-label={`Delete ${name}`}
                             title="Delete"
-                            className={`${ICON_BTN} max-sm:h-11 max-sm:w-11 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400`}
+                            className={`${ICON_BTN} h-11 w-11 lg:h-8 lg:w-8 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400`}
                           >
                             <Trash2 size={15} />
                           </button>
@@ -407,13 +407,13 @@ export default function ProjectsListModal({
 
         {/* Footer: result count + keyboard hint */}
         {projects.length > 0 && (
-          <div className="hidden sm:flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3 text-xs text-slate-500 dark:border-white/10 dark:bg-black/20">
+          <div className="projects-modal-footer hidden sm:flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3 text-xs text-slate-500 dark:border-white/10 dark:bg-black/20">
             <span>
               {isFiltered
                 ? <>Showing <span className="font-semibold text-slate-700">{visibleProjects.length}</span> of {projects.length}</>
                 : <><span className="font-semibold text-slate-700">{projects.length}</span> project{projects.length !== 1 ? 's' : ''}</>}
             </span>
-            <span className="hidden items-center gap-1.5 sm:inline-flex">
+            <span className="hidden items-center gap-1.5 lg:inline-flex">
               <kbd className="rounded border border-slate-200 bg-surface px-1.5 py-px font-mono text-[10px] text-slate-500 dark:border-white/15 dark:bg-white/6">Esc</kbd>
               to close
             </span>

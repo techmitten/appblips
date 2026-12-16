@@ -86,7 +86,7 @@ export default function AboutSettings() {
       </div>
       <nav aria-label="About sections" className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
         {SECTIONS.map(({ id, label }) => (
-          <a key={id} href={`#${id}`} onClick={(e) => jumpTo(e, id)} className="font-semibold text-indigo-600 hover:underline">
+          <a key={id} href={`#${id}`} onClick={(e) => jumpTo(e, id)} className="inline-flex items-center py-2.5 lg:py-0 font-semibold text-indigo-600 hover:underline">
             {label}
           </a>
         ))}

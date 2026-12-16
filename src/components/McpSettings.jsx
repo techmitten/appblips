@@ -230,13 +230,13 @@ export default function McpSettings() {
   };
 
   if (form) return (
-    <section className="p-5 sm:p-6">
+    <section className="p-0 lg:p-6">
       <ServerForm initial={form.server} preset={form.preset} busy={working?.action} error={error} inspection={inspection} onClose={closeForm} onRequest={perform} />
     </section>
   );
 
   return (
-    <section className="space-y-4 p-5 sm:p-6">
+    <section className="space-y-4 p-0 lg:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-slate-900">MCP servers</h3>
@@ -302,7 +302,7 @@ export default function McpSettings() {
                     <h5 className="text-sm font-semibold text-slate-900">{preset.name}</h5>
                   </div>
                   <a href={preset.docs} target="_blank" rel="noopener noreferrer"
-                    aria-label={`${preset.name} documentation`} className="text-xs text-slate-700 underline">Docs</a>
+                    aria-label={`${preset.name} documentation`} className="inline-flex items-center py-2 -my-2 lg:py-0 lg:my-0 text-xs text-slate-700 underline">Docs</a>
                 </div>
                 <p className="text-xs text-slate-600">{preset.description}</p>
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2">

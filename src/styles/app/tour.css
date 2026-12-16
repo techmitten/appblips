@@ -91,9 +91,12 @@
   width: auto;
   border-radius: 22px 22px 0 0;
   border-bottom: 0;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
   animation-name: tour-sheet-in;
 }
+.tour-card-sheet .tour-step-body:not(.is-current) { display: none; }
 /* Docked on top when a bottom sheet would cover the anchor (the prompt dock). */
 .tour-card-sheet[data-placement='sheet-top'] {
   top: 0; bottom: auto;
@@ -178,11 +181,24 @@
 }
 .tour-invite-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; color: var(--color-brand); background: var(--color-indigo-50); }
 :is(html.dark, .force-dark) .tour-invite-icon { color: var(--color-accent); background: rgb(255 255 255 / 0.07); }
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .tour-button { min-height: 44px; white-space: nowrap; }
+  .tour-close { width: 44px; height: 44px; }
+  .tour-dot { min-height: 44px; }
+  .tour-invite {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: var(--tour-invite-bottom, max(16px, env(safe-area-inset-bottom)));
+  }
+}
 @media (max-width: 639px) {
   /* Bottom of the screen, resting just above the prompt dock. GuidedTour.jsx
      sets --tour-invite-bottom from the dock's measured height (it grows as you
      type); the fallback covers screens without a dock. */
   .tour-invite { left: 16px; right: 16px; width: auto; bottom: var(--tour-invite-bottom, max(12px, env(safe-area-inset-bottom))); }
+}
+@media (max-width: 479px) {
+  .tour-invite { flex-wrap: wrap; }
+  .tour-invite > button.tour-button { margin-left: auto; }
 }
 @keyframes tour-invite-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 /* Ignored invitations fade out in place (see INVITE_FADE_MS) instead of

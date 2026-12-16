@@ -137,7 +137,7 @@ export function ConnectorCard({ name, tagline, Icon, status, beta = false, tool 
       onClick={onClick}
       className="group flex flex-col items-start gap-3 rounded-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0 disabled:active:scale-100 border border-slate-200 bg-surface p-4 text-left shadow-[0_1px_2px_rgb(15_23_42/0.06),0_4px_12px_-2px_rgb(15_23_42/0.10)] transition-[transform,box-shadow] duration-100 active:translate-y-px active:scale-[0.98] active:shadow-[0_1px_2px_rgb(15_23_42/0.08)] dark:border-white/10 dark:bg-[#1f1f1f] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_8px_20px_-6px_rgb(0_0_0/0.8)] dark:active:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_2px_6px_-2px_rgb(0_0_0/0.8)] motion-reduce:active:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
     >
-      <span className="flex w-full items-start justify-between gap-2">
+      <span className="flex w-full flex-wrap lg:flex-nowrap items-start justify-between gap-2">
         <span className="flex h-10 w-10 items-center justify-center rounded-lg text-indigo-600">
           <Icon size={20} aria-hidden="true" />
         </span>
@@ -381,22 +381,22 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
         {/* Below sm, the description and link drop to a full-width row so they
             don't get squeezed next to "How it works" (and at very narrow widths
             "How it works" wraps rather than crushing the title). */}
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-y-0.5">
-          <div className="flex min-w-38 flex-1 items-center gap-3 sm:contents">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-indigo-600 sm:row-span-2">
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-y-0.5">
+          <div className="flex min-w-38 flex-1 items-center gap-3 md:contents">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-indigo-600 md:row-span-2">
               <Icon size={22} aria-hidden="true" />
             </span>
-            <h3 className="min-w-0 text-base font-bold text-slate-900 sm:self-start">{name}{beta && <BetaBadge />}</h3>
+            <h3 className="min-w-0 text-base font-bold text-slate-900 md:self-start">{name}{beta && <BetaBadge />}</h3>
           </div>
           <button
             type="button"
             onClick={() => setInfoOpen(true)}
-            className="shrink-0 self-center inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:row-span-2 sm:self-start"
+            className="shrink-0 self-center inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 md:row-span-2 md:self-start"
           >
             <Info size={14} aria-hidden="true" />
             How it works
           </button>
-          <div className="w-full min-w-0 sm:w-auto sm:col-start-2">
+          <div className="w-full min-w-0 md:w-auto md:col-start-2">
             <p className="text-xs leading-snug text-slate-600">{description}</p>
             {homeUrl && (
               <ConfirmedLink href={homeUrl} why={`To read about ${name} on its own website.`} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline">

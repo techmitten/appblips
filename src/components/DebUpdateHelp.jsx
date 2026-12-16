@@ -29,7 +29,7 @@ export default function DebUpdateHelp({ update, Link }) {
         <code className="flex-1 min-w-0 rounded-md border border-slate-200 bg-slate-100 px-2 py-1 font-mono text-[11px] text-slate-800 break-all select-all">
           {command}
         </code>
-        <button type="button" onClick={copy} className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" aria-label={copied ? 'Copied' : 'Copy command'} title={copied ? 'Copied' : 'Copy command'}>
+        <button type="button" onClick={copy} className="touch-compact shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors" aria-label={copied ? 'Copied' : 'Copy command'} title={copied ? 'Copied' : 'Copy command'}>
           {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
         </button>
       </div>

@@ -10,6 +10,7 @@ import useTestCooldown from '../hooks/useTestCooldown';
 import { PROVIDER_LOGOS, ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { SettingRow, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
 import { ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
+import { isWideLayout } from '../lib/config';
 import { requestModelText, CHAT_REASONING_EFFORT } from '../lib/llm';
 import { logError } from '../lib/errorLog';
 import { providerLabel, serverAddress, userProviderOptions } from '../../electron/server/providers.js';
@@ -173,8 +174,8 @@ function LocalServerScan({ id, onFound }) {
             {state.servers.map((server) => (
               <li key={server.baseUrl}>
                 <button type="button" onClick={() => choose(server)} className={`${SECONDARY_BUTTON} w-full justify-between`}>
-                  <span>{server.name ? `${server.name} (${server.baseUrl.replace(/^https?:\/\//, '')})` : server.baseUrl.replace(/^https?:\/\//, '')}</span>
-                  <span className="font-normal text-slate-500">{server.models.length === 1 ? '1 model' : `${server.models.length} models`}</span>
+                  <span className="min-w-0 truncate text-left">{server.name ? `${server.name} (${server.baseUrl.replace(/^https?:\/\//, '')})` : server.baseUrl.replace(/^https?:\/\//, '')}</span>
+                  <span className="shrink-0 whitespace-nowrap font-normal text-slate-500">{server.models.length === 1 ? '1 model' : `${server.models.length} models`}</span>
                 </button>
               </li>
             ))}
@@ -441,6 +442,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
               models={modelList.models}
               loading={modelList.loading}
               allowCustom
+              browseWithoutKeyboard={!isWideLayout()}
               placeholder="Select a model or enter its ID…"
             />
           </label>

@@ -510,10 +510,12 @@ export default function DeviceMockup({
         // a frame and left a strip of stage beside the page. Same inset and
         // minimums as usePreviewViewport's fill measurement.
         ...(fillSize
-          ? {
-            width: `max(320px, calc(100% - ${isBareFill ? 0 : 16}px))`,
-            height: `max(240px, calc(100% - ${isBareFill ? 0 : 16}px))`,
-          }
+          ? (isBareFill
+            ? { width: '100%', height: '100%' }
+            : {
+              width: 'max(320px, calc(100% - 16px))',
+              height: 'max(240px, calc(100% - 16px))',
+            })
           : { width: box.width * zoomLevel, height: box.height * zoomLevel })
       }}
     >

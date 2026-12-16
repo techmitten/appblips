@@ -44,20 +44,22 @@ export default function SeoConnector({ seoProject }) {
                 : 'Saved, and the AI already has them.'
               : 'You haven’t answered the questions for this project yet.'}
           >
-            {pending && seoProject.hasCode && (
-              <button type="button" onClick={seoProject.onApply} disabled={seoProject.busy} className={`mr-2 ${PRIMARY_BUTTON}`}>
-                <Send size={15} aria-hidden="true" />Apply now
+            <div className="flex flex-wrap items-center gap-2">
+              {pending && seoProject.hasCode && (
+                <button type="button" onClick={seoProject.onApply} disabled={seoProject.busy} className={PRIMARY_BUTTON}>
+                  <Send size={15} aria-hidden="true" />Apply now
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setQuestionsOpen(true)}
+                className={answered ? SECONDARY_BUTTON : PRIMARY_BUTTON}
+              >
+                {answered
+                  ? <><CircleCheck size={15} aria-hidden="true" />Review answers</>
+                  : <><ListChecks size={15} aria-hidden="true" />Answer the questions</>}
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setQuestionsOpen(true)}
-              className={answered ? SECONDARY_BUTTON : PRIMARY_BUTTON}
-            >
-              {answered
-                ? <><CircleCheck size={15} aria-hidden="true" />Review answers</>
-                : <><ListChecks size={15} aria-hidden="true" />Answer the questions</>}
-            </button>
+            </div>
           </SettingRow>
         )
         : (

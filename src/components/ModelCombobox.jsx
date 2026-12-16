@@ -77,7 +77,7 @@ export default function ModelCombobox({ value, onChange, models, loading = false
   useEffect(() => {
     if (!open) return;
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
-  }, [active, open, position]);
+  }, [active, open]);
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

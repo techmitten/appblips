@@ -266,7 +266,7 @@ export default function StarterIdeas({ ideas, onPick, sampleSize, variant = 'car
     );
   }
 
-  const arrowClass = 'w-6 h-6 rounded-md flex items-center justify-center text-slate-500 hover:bg-slate-900/5 hover:text-slate-800 disabled:opacity-35 disabled:pointer-events-none dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer';
+  const arrowClass = 'starter-page-arrow w-6 h-6 rounded-md flex items-center justify-center text-slate-500 hover:bg-slate-900/5 hover:text-slate-800 disabled:opacity-35 disabled:pointer-events-none dark:text-white/55 dark:hover:bg-white/10 dark:hover:text-white cursor-pointer';
 
   return (
     <div className="space-y-2 animate-fade-in" style={{ animationDelay: '0.08s' }}>
@@ -298,7 +298,7 @@ export default function StarterIdeas({ ideas, onPick, sampleSize, variant = 'car
         {pages.map((cards, pageIndex) => (
           <div
             key={pageIndex}
-            className="w-full shrink-0 grid grid-cols-2 content-start gap-2 px-1 pb-1.5"
+            className="w-full shrink-0 grid grid-cols-1 min-[380px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 content-start gap-2 px-1 pb-1.5"
           >
             {cards.map(({ starter, hue }) => {
               const IconComponent = starter.icon || Sparkles;

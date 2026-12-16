@@ -69,7 +69,7 @@ export default function StoreAppDetail({ entry, rating, onRatingChange, onBack, 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-slate-200 px-4 py-3 sm:px-5 dark:border-white/10">
-        <button type="button" onClick={onBack} aria-label="Back to the App Store" title="Back (Esc)" className={ICON_BTN}>
+        <button type="button" onClick={onBack} aria-label="Back to the App Store" title="Back (Esc)" className={`${ICON_BTN} h-11 w-11 lg:h-9 lg:w-9`}>
           <ArrowLeft size={18} aria-hidden="true" />
         </button>
         <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-500">App Store</p>
@@ -98,7 +98,7 @@ export default function StoreAppDetail({ entry, rating, onRatingChange, onBack, 
                 {entry.screenshotUrls.map((src, i) => (
                   <li key={src} className="w-[85%] shrink-0 snap-start sm:w-[min(32rem,70%)]">
                     <div className="overflow-hidden rounded-xl ring-1 ring-slate-200 dark:ring-white/10" style={{ backgroundColor: entry.background }}>
-                      <img src={src} alt={`${entry.name} screenshot ${i + 1}`} loading="lazy" decoding="async" className="aspect-16/10 w-full object-cover object-top" />
+                      <img src={src} alt={`${entry.name} screenshot ${i + 1}`} loading="lazy" decoding="async" className="store-detail-screenshot aspect-16/10 w-full object-cover object-top" />
                     </div>
                   </li>
                 ))}
