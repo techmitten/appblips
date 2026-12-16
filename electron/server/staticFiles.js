@@ -29,7 +29,7 @@ export const MIME_TYPES = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
-  // esbuild-wasm (the imported-codebase preview bundler) instantiates its
-  // module with instantiateStreaming, which requires this exact type.
+  // WebAssembly modules (the on-device Whisper model's runtime) are loaded
+  // with instantiateStreaming, which requires this exact type.
   '.wasm': 'application/wasm',
 };

@@ -310,7 +310,6 @@ export default defineConfig(({ mode }) => {
       'acorn-jsx',
       'sucrase',
       'fflate',
-      'esbuild-wasm',
     ],
     exclude: ['@huggingface/transformers'],
   },
@@ -367,9 +366,9 @@ export default defineConfig(({ mode }) => {
             if (pkg === 'javascript-obfuscator') return undefined;
             // Android Studio lazy-loads Clerk and its sign-in UI.
             if (pkg.startsWith('@clerk/') || pkg.startsWith('@emotion/') || pkg.startsWith('@floating-ui/')) return undefined;
-            // Only imported codebases use these, through dynamic import(), so
-            // keep them out of the eager vendor chunk.
-            if (id.includes('esbuild-wasm') || id.includes('fflate')) return 'vendor_codebase';
+            // Only imports and exports use the zip library, through dynamic
+            // import(), so keep it out of the eager vendor chunk.
+            if (id.includes('fflate')) return 'vendor_zip';
             // Only the Android app loads these (src/lib/android.js).
             if (id.includes('@capacitor') || id.includes('capacitor-secure-storage-plugin') || id.includes('@anthropic-ai')) return 'vendor_android';
             if (id.includes('lucide-react')) return 'vendor_icons';

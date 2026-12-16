@@ -368,8 +368,7 @@ export const isStartFresh = () => {
 
 // Legacy single setting, read only to seed the build key below.
 export const REASONING_EFFORT_KEY = 'orion-reasoning-effort';
-// Reasoning for every code-writing call (builds, edits, error repair, imported
-// codebase edits). Sent to /api/chat as `reasoning_effort`: one of the levels
+// Reasoning for every code-writing call (builds, edits, error repair). Sent to /api/chat as `reasoning_effort`: one of the levels
 // in EFFORT_SCALE (electron/server/reasoning.js), where Off is 'none'.
 // Settings only offers the levels the active provider and model accept, and
 // builds use the nearest of those, so the saved choice survives switching

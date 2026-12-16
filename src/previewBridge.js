@@ -91,7 +91,7 @@ const SCRIPT_OPEN = '<script data-orion-bridge="true">';
 // Assembled so this module's own source never contains the literal sequence.
 const SCRIPT_CLOSE = '</' + 'script>';
 
-const buildTag = (token, initialStorage, touchEnabled, projectMode, sourceFp) => {
+const buildTag = (token, initialStorage, touchEnabled, sourceFp) => {
   const safeData = JSON.stringify(
     initialStorage && typeof initialStorage === 'object' ? initialStorage : {}
   ).replace(/</g, '\\u003c');
@@ -105,10 +105,9 @@ const buildTag = (token, initialStorage, touchEnabled, projectMode, sourceFp) =>
     __ORION_TOKEN__: token,
     __ORION_INITIAL_STORAGE__: safeData,
     __ORION_INITIAL_TOUCH_ENABLED__: touchEnabled ? 'true' : 'false',
-    __ORION_PROJECT_MODE__: projectMode ? 'true' : 'false',
     __ORION_SOURCE_FP__: sourceFp ? JSON.stringify(sourceFp) : 'null',
   };
-  const source = BRIDGE_SOURCE.replace(/__ORION_(?:TOKEN|INITIAL_STORAGE|INITIAL_TOUCH_ENABLED|PROJECT_MODE|SOURCE_FP)__/g, (name) => values[name]);
+  const source = BRIDGE_SOURCE.replace(/__ORION_(?:TOKEN|INITIAL_STORAGE|INITIAL_TOUCH_ENABLED|SOURCE_FP)__/g, (name) => values[name]);
 
   if (source.indexOf('</') !== -1) {
     throw new Error('previewBridge: Injected script contains "</", which would truncate the injected script tag.');
@@ -127,7 +126,7 @@ const buildTag = (token, initialStorage, touchEnabled, projectMode, sourceFp) =>
  * anything touches `localStorage`.
  *
  * @param {string} code
- * @param {{ initialStorage?: Record<string, string>, touchEnabled?: boolean, projectMode?: boolean,
+ * @param {{ initialStorage?: Record<string, string>, touchEnabled?: boolean,
  *   sourcePositions?: boolean, pollinations?: { siteKey: string, visitors: boolean },
  *   puter?: { signedIn?: boolean, offline?: boolean },
  *   gallery?: { images: Array<{ name: string, hash: string }>, toUrl: (image: object) => string } }} [options]
@@ -136,8 +135,6 @@ const buildTag = (token, initialStorage, touchEnabled, projectMode, sourceFp) =>
  *   initial state, so the touch-scroll simulation and scrollbar hiding are
  *   active from the frame's first paint without waiting for a configure
  *   message that can lose the load race on srcdoc documents.
- *   `projectMode` is for imported codebases: relative links are left to the
- *   app's router and route changes are posted as 'route-changed'.
  *   `sourcePositions` numbers the page's tags for click-to-edit
  *   (lib/sourcePositions.js); preview only, like everything injected here.
  *   `pollinations` says how the Pollinations helper pays for AI features
@@ -185,7 +182,7 @@ export const injectPreviewBridge = (code, options = {}) => {
   if (options?.puter) code = injectPuterShim(code, { token, signedIn: options.puter.signedIn === true, offline: options.puter.offline === true });
 
   const initialStorage = options?.initialStorage;
-  const tag = buildTag(token, initialStorage, options?.touchEnabled === true, options?.projectMode === true, sourceFp);
+  const tag = buildTag(token, initialStorage, options?.touchEnabled === true, sourceFp);
   const insertAt = (index, payload) => code.slice(0, index) + payload + code.slice(index);
 
   // A leading <!DOCTYPE html> needs no special case -- it falls out of this

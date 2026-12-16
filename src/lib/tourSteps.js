@@ -78,7 +78,7 @@ export function buildHomeTourSteps({ wideScreen, showPublish = false }) {
         icon: 'start',
         target: ['start'],
         title: 'Start something new',
-        body: 'Start a new project here, or import an AppBlips export: an HTML file, a multi-file .zip or a React + Vite project.',
+        body: 'Start a new project here, or import an AppBlips export: an HTML file or a multi-file .zip.',
       },
       {
         id: 'saved',
@@ -151,10 +151,7 @@ export function buildHomeTourSteps({ wideScreen, showPublish = false }) {
 export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
   const site = studioMode === 'website';
   const game = studioMode === 'game';
-  // An imported React + Vite project: no page strip, no Publish or Open, and
-  // Export hands back the whole project as a .zip.
-  const codebase = studioMode === 'codebase';
-  const noun = site || codebase ? 'site' : game ? 'game' : 'app';
+  const noun = site ? 'site' : game ? 'game' : 'app';
   const steps = [];
 
   steps.push({
@@ -163,9 +160,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     target: ['prompt'],
     view: 'chat',
     title: 'Keep refining',
-    body: codebase
-      ? 'Tell AppBlips what to change in your imported site. It reads and edits the project\'s real files, one change at a time.'
-      : `Each message changes your ${noun} in place, one step at a time. Say what to add, fix or restyle.`,
+    body: `Each message changes your ${noun} in place, one step at a time. Say what to add, fix or restyle.`,
     tips: ['Attach a screenshot of the preview to point at what you mean.'],
   });
 
@@ -188,7 +183,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     target: ['preview'],
     view: 'preview',
     title: `Try it live`,
-    body: `Preview runs your ${noun} for real, so you can click, type, and test as you go.${site ? ' Links between pages work, and the page menu jumps between them.' : ''}${codebase ? ' The Files tab shows the project\'s files.' : showCodeView ? ' The Code tab shows the generated HTML.' : ''}`,
+    body: `Preview runs your ${noun} for real, so you can click, type, and test as you go.${site ? ' Links between pages work, and the page menu jumps between them.' : ''}${showCodeView ? ' The Code tab shows the generated HTML.' : ''}`,
     tips: wideScreen ? undefined : ['Use Chat and Preview at the top to switch panels.'],
   });
 
@@ -228,37 +223,25 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
   });
 
   // The download key, then Publish: left to right as they sit in the toolbar.
-  // An imported site has only the download key (labelled Export there).
-  steps.push(codebase
-    ? {
-      id: 'download',
-      icon: 'download',
-      target: ['download', 'preview'],
-      view: 'preview',
-      title: 'Take it with you',
-      body: 'Export downloads the whole project as a .zip, ready for npm install. Files you did not change come back exactly as they were.',
-    }
-    : {
-      id: 'download',
-      icon: 'download',
-      target: ['download', 'preview'],
-      view: 'preview',
-      title: 'Download',
-      body: `The download key saves your ${noun}${site ? ' as a ZIP of pages' : ' as a ZIP or HTML file'} you can open in any browser or host anywhere.`,
-      ...(studioMode === 'app' ? { tips: ['For a React app it asks first: HTML file, or a React project to keep building with npm.'] } : {}),
-    });
+  steps.push({
+    id: 'download',
+    icon: 'download',
+    target: ['download', 'preview'],
+    view: 'preview',
+    title: 'Download',
+    body: `The download key saves your ${noun}${site ? ' as a ZIP of pages' : ' as a ZIP or HTML file'} you can open in any browser or host anywhere.`,
+    ...(studioMode === 'app' ? { tips: ['For a React app it asks first: HTML file, or a React project to keep building with npm.'] } : {}),
+  });
 
-  if (!codebase) {
-    steps.push({
-      id: 'share',
-      icon: 'share',
-      target: ['publish', 'preview'],
-      view: 'preview',
-      title: 'Share it',
-      body: `Publish puts your ${noun} online at a free surge.sh address you can send to anyone.`,
-      tips: ['Open in a new tab runs it in your browser.'],
-    });
-  }
+  steps.push({
+    id: 'share',
+    icon: 'share',
+    target: ['publish', 'preview'],
+    view: 'preview',
+    title: 'Share it',
+    body: `Publish puts your ${noun} online at a free surge.sh address you can send to anyone.`,
+    tips: ['Open in a new tab runs it in your browser.'],
+  });
 
   steps.push({
     id: 'chats',

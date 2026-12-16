@@ -45,7 +45,7 @@ for (const wideScreen of [true, false]) {
   }
 }
 
-for (const studioMode of ['app', 'website', 'game', 'codebase']) {
+for (const studioMode of ['app', 'website', 'game']) {
   for (const wideScreen of [true, false]) {
     for (const hasCode of [true, false]) {
       for (const isForcedMobile of [false, true]) {
@@ -70,19 +70,11 @@ for (const studioMode of ['app', 'website', 'game', 'codebase']) {
         // The download key has its own spotlit step in every studio.
         assert.ok(download, `${label}: download step`);
         assert.equal(download.target[0], 'download');
-        if (studioMode === 'codebase') {
-          // Imported sites have no Publish or Open key, and export a project zip.
-          assert.ok(!share, `${label}: no Publish step`);
-          assert.match(text(download), /\.zip/);
-          assert.doesNotMatch(text(download), /Publish|Open in a new tab/);
-          assert.match(text(steps.find((step) => step.id === 'preview')), /Files tab/);
-        } else {
-          assert.equal(share.target[0], 'publish');
-          assert.match(text(share), /Publish/);
-          // Left to right, as in the toolbar: download key, then Publish.
-          assert.equal(steps.indexOf(download) + 1, steps.indexOf(share), `${label}: download before Publish`);
-          assert.equal(/React project/.test(text(download)), studioMode === 'app', `${label}: React project choice`);
-        }
+        assert.equal(share.target[0], 'publish');
+        assert.match(text(share), /Publish/);
+        // Left to right, as in the toolbar: download key, then Publish.
+        assert.equal(steps.indexOf(download) + 1, steps.indexOf(share), `${label}: download before Publish`);
+        assert.equal(/React project/.test(text(download)), studioMode === 'app', `${label}: React project choice`);
         assert.equal(steps.some((step) => step.id === 'edit'), studioMode === 'website' && hasCode, `${label}: edit step`);
         if (studioMode === 'website' && hasCode) {
           assert.equal(steps.find((step) => step.id === 'edit').target[0], 'edit', `${label}: edit targets edit button`);
@@ -101,7 +93,7 @@ assert.equal(hasBuildToTour([{ editMode: 'clarify', clarifyingQuestions: [{ ques
 assert.equal(hasBuildToTour([{ editMode: 'clarify', imageConfirm: { matches: [] } }]), false, 'image confirmation waiting');
 assert.equal(hasBuildToTour([{ editMode: 'ask', reply: 'An answer' }]), false, 'Ask answer only');
 assert.equal(hasBuildToTour([{ editMode: 'clarify' }, { editMode: 'full-generation' }]), true, 'built after answering');
-assert.equal(hasBuildToTour([{ editMode: 'import' }]), true, 'imported codebase');
+assert.equal(hasBuildToTour([{ editMode: 'import' }]), true, 'imported site');
 assert.equal(hasBuildToTour([{ code: '<p>saved</p>' }]), true, 'version saved without editMode');
 
 console.log('tour steps ok');

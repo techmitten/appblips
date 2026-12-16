@@ -7,30 +7,13 @@ import { migratePreviewStorage, clearPreviewStorage } from '../lib/previewStorag
 import { migrateChatSessions } from '../lib/chatSessions';
 import { clearStartFresh, isStartFresh, safeStorage } from '../lib/config';
 import { LANDING_PAGE, versionFiles } from '../lib/pages';
-import { normalizeStudioMode } from '../lib/constants';
-import { packVersions, referencedTextHashes, unpackVersions } from '../lib/codebase/versions';
-import { blobBytes, blobText, ensureBlobs, putBlobs } from '../lib/blobStore';
+import { isRetiredProject, normalizeStudioMode } from '../lib/constants';
+import { blobBytes, putBlobs } from '../lib/blobStore';
 import { normalizeGallery } from '../lib/galleryImages';
 import { normalizeSeoProfile } from '../lib/seo';
 import { normalizeChatUsage } from '../lib/tokenUsage';
 import { parseDraftId, parseRemixUrl } from '../lib/remix';
 import { logError, logWarn } from '../lib/errorLog';
-
-// Imported codebases save versions as file-hash trees with the text in the
-// blob store (lib/codebase/versions.js). Loading one fills the blob cache
-// first so unpacking stays synchronous. Returns the versions unchanged for
-// every other studio.
-async function hydrateVersions(projectId, data) {
-  if (data?.studioMode !== 'codebase') return data?.versions || [];
-  await ensureBlobs(projectId, referencedTextHashes(data.versions));
-  const { versions, missing } = unpackVersions(data.versions, blobText);
-  if (missing.length) logWarn(`${missing.length} file(s) of project ${projectId} are missing from its blobs folder`);
-  return versions;
-}
-
-// Codebase saves are async (hash + write blobs before the row), so they run
-// one at a time: two fire-and-forget saves must land in the order they were made.
-let codebaseSaveChain = Promise.resolve();
 
 // Project persistence: the saved-apps list, load/save/rename/delete, the
 // auto-save-name debounce, and the resume-last-project effect. AppBlips is
@@ -43,8 +26,8 @@ let codebaseSaveChain = Promise.resolve();
 // all stable React state setters.
 export default function useProjects({ workspace }) {
   const {
-    versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, singleFileProject, codebaseMeta, galleryImages, seoProfile, chatUsageRef,
-    setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage,
+    versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, singleFileProject, galleryImages, seoProfile, chatUsageRef,
+    setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setGalleryImages, setSeoProfile, setChatUsage,
     setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt,
     setIsResumingProject, clearStreamingState, setAgentSession,
   } = workspace;
@@ -90,10 +73,14 @@ export default function useProjects({ workspace }) {
       }
 
       const projectData = row.data || {};
+      if (isRetiredProject(projectData)) {
+        safeStorage('local')?.removeItem('orion-current-project-id');
+        return;
+      }
       // Upgrade legacy rows (no per-version session ids) to the grouped
       // chat-session model using the old single cutoff.
       const migrated = migrateChatSessions(
-        await hydrateVersions(projectId, projectData), projectData.chatContextStartIndex, projectData.currentChatSessionId
+        projectData.versions || [], projectData.chatContextStartIndex, projectData.currentChatSessionId
       );
 
       clearStreamingState();
@@ -106,7 +93,6 @@ export default function useProjects({ workspace }) {
       setSingleFileProject(projectData.singleFile === true);
       if (projectData.studioMode === 'agent') openAgentChat(projectId, projectData.agent);
       else setAgentSession?.(null);
-      setCodebaseMeta(projectData.codebase || null);
       // The bytes load in the background (useImageGallery); a backup restored
       // elsewhere has the list but not the images.
       setGalleryImages(normalizeGallery(projectData.images));
@@ -123,7 +109,7 @@ export default function useProjects({ workspace }) {
     } catch (err) {
       logError(`Could not load project ${projectId}`, err);
     }
-  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat, setAgentSession]);
+  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat, setAgentSession]);
 
   const saveProject = useCallback(async (params = {}) => {
     const {
@@ -135,7 +121,6 @@ export default function useProjects({ workspace }) {
       sessionIdToSave = currentChatSessionId,
       studioModeToSave = studioMode,
       singleFileToSave = singleFileProject,
-      codebaseToSave = codebaseMeta,
       imagesToSave = galleryRef.current,
       seoToSave = seoRef.current,
       // Tokens used per chat session (lib/tokenUsage.js), read at save time
@@ -156,10 +141,9 @@ export default function useProjects({ workspace }) {
         currentChatSessionId: sessionIdToSave ?? null,
         studioMode: mode,
       };
-      if (mode === 'codebase' && codebaseToSave) projectData.codebase = codebaseToSave;
-      if (singleFileToSave && mode !== 'codebase' && mode !== 'agent') projectData.singleFile = true;
-      if (mode !== 'codebase' && imagesToSave?.length) projectData.images = imagesToSave;
-      if (mode !== 'codebase' && seoToSave) projectData.seo = seoToSave;
+      if (singleFileToSave && mode !== 'agent') projectData.singleFile = true;
+      if (imagesToSave?.length) projectData.images = imagesToSave;
+      if (seoToSave) projectData.seo = seoToSave;
       if (chatUsageToSave && Object.keys(chatUsageToSave).length) projectData.chatUsage = chatUsageToSave;
 
       const rows = readProjectRows();
@@ -180,22 +164,12 @@ export default function useProjects({ workspace }) {
     };
 
     try {
-      if (mode === 'codebase') {
-        const run = codebaseSaveChain.then(async () => {
-          const { versions: packed, texts } = await packVersions(versionsToSave);
-          await putBlobs(projectId, texts);
-          writeRow(packed);
-        });
-        codebaseSaveChain = run.catch(() => {});
-        await run;
-      } else {
-        writeRow(versionsToSave);
-        // Gallery images uploaded before the project had an id are only in
-        // memory until now; putBlobs skips the ones already stored. The row
-        // is written first so a save stays synchronous for its callers.
-        const imageBytes = new Map((imagesToSave || []).map((image) => [image.hash, blobBytes(image.hash)]).filter(([, bytes]) => bytes));
-        if (imageBytes.size) putBlobs(projectId, imageBytes).catch((err) => logError(`Could not store the images of project ${projectId}`, err));
-      }
+      writeRow(versionsToSave);
+      // Gallery images uploaded before the project had an id are only in
+      // memory until now; putBlobs skips the ones already stored. The row
+      // is written first so a save stays synchronous for its callers.
+      const imageBytes = new Map((imagesToSave || []).map((image) => [image.hash, blobBytes(image.hash)]).filter(([, bytes]) => bytes));
+      if (imageBytes.size) putBlobs(projectId, imageBytes).catch((err) => logError(`Could not store the images of project ${projectId}`, err));
 
       if (!currentProjectId || currentProjectId !== projectId) {
         migratePreviewStorage(currentProjectId || 'draft', projectId);
@@ -214,7 +188,7 @@ export default function useProjects({ workspace }) {
         ? 'This project could not be saved: the browser\'s storage for AppBlips is full. Export your projects from Settings → Data, delete some, and try again.'
         : `This project could not be saved: ${err?.message || err}. Export it from Settings → Data before leaving the page.`);
     }
-  }, [versions, currentVersionIndex, projectName, currentProjectId, studioMode, singleFileProject, codebaseMeta, chatContextStartIndex, currentChatSessionId, chatUsageRef, loadUserProjects, setCurrentProjectId]);
+  }, [versions, currentVersionIndex, projectName, currentProjectId, studioMode, singleFileProject, chatContextStartIndex, currentChatSessionId, chatUsageRef, loadUserProjects, setCurrentProjectId]);
 
   // Saves an Agent chat as a project row ({ items, messages } from
   // AgentWorkspace). -> the project id. Adopts it as the open project, like
@@ -316,18 +290,12 @@ export default function useProjects({ workspace }) {
 
   // Loading a project straight from the saved-apps list.
   const loadProject = async (project) => {
-    let hydrated;
-    try {
-      hydrated = await hydrateVersions(project.id, project);
-    } catch (err) {
-      logError(`Could not load the files of project ${project.id}`, err);
-      return;
-    }
+    if (isRetiredProject(project)) return;
     clearStreamingState();
     setCurrentProjectId(project.id);
     setProjectName(project.name);
     const migrated = migrateChatSessions(
-      hydrated, project.chatContextStartIndex, project.currentChatSessionId
+      project.versions || [], project.chatContextStartIndex, project.currentChatSessionId
     );
     setVersions(migrated.versions);
     setCurrentVersionIndex(project.currentVersionIndex);
@@ -337,7 +305,6 @@ export default function useProjects({ workspace }) {
     setSingleFileProject(project.singleFile === true);
     if (project.studioMode === 'agent') openAgentChat(project.id, project.agent);
     else setAgentSession?.(null);
-    setCodebaseMeta(project.codebase || null);
     // As in loadProjectById: the gallery is per project, and the next save
     // writes whatever is loaded here into this project.
     setGalleryImages(normalizeGallery(project.images));

@@ -25,9 +25,8 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-// Imported codebases keep their files in a blob store a JSON file can't
-// carry, so they are left out of backups; they leave as a project .zip
-// (Export in the workspace) instead.
+// React + Vite projects (no longer supported) kept their files in a blob
+// store a JSON file can't carry, so they are left out of backups.
 export const isBackupable = (row) => row?.data?.studioMode !== 'codebase';
 
 export function buildBackup(rows, appDataFor, now = new Date()) {

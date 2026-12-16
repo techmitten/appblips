@@ -7,7 +7,7 @@ import '../styles/app/code-editor.css';
 import '../styles/app/empty-state.css';
 import '../styles/app/build-blueprint.css';
 import {
-  Play, TerminalSquare, FolderTree, Smartphone, Tablet, Monitor, RotateCcwSquare, Undo2, Redo2,
+  Play, TerminalSquare, Smartphone, Tablet, Monitor, RotateCcwSquare, Undo2, Redo2,
   ZoomIn, ZoomOut, Expand, ExternalLink, Globe, RotateCw, MousePointerClick
 } from 'lucide-react';
 import DeviceMockup from './DeviceMockup';
@@ -124,20 +124,7 @@ export default function PreviewPane({
   codeActivePage = 'index.html',
   codeWritingPage = null,
   onSelectCodePage,
-  // Imported codebases (studioMode 'codebase'): the preview shows a client
-  // route instead of pages, and the code view lists the project's files.
-  exportTip,
-  route = null,
-  onNavigateRoute = null,
-  isPreviewBuilding = false,
-  codeFiles = null,
-  codeFile = null,
-  codeFileIsBinary = false,
-  onSelectCodeFile,
-  codeFileChanges,
-  codeEntryFile = null,
   codeProjectKey,
-  codeAssetUrl = null,
 }) {
   // Click-to-edit dock: a floating pill at the bottom of the canvas on
   // desktop; the phone layout on touch screens or when the pane is too
@@ -199,15 +186,15 @@ export default function PreviewPane({
             {showCodeView && (
               <button
                 onClick={() => onTabChange('code')}
-                aria-label={codeFiles ? 'Files' : 'Code'}
+                aria-label="Code"
                 aria-pressed={activeTab === 'code'}
-                data-tip={codeFiles ? 'Browse the project\'s files' : 'Read the generated HTML'}
+                data-tip="Read the generated HTML"
                 className={`nav-segmented-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold ${
                   activeTab === 'code' ? 'nav-segmented-btn-active' : ''
                 }`}
               >
-                {codeFiles ? <FolderTree size={16} /> : <TerminalSquare size={16} />}
-                <span>{codeFiles ? 'Files' : 'Code'}</span>
+                <TerminalSquare size={16} />
+                <span>Code</span>
               </button>
             )}
           </div>
@@ -412,7 +399,6 @@ export default function PreviewPane({
               onExportReactProject={onExportReactProject}
               onBuildAndroid={onBuildAndroid}
               showLabel={!onPublish}
-              tip={exportTip}
             />
           )}
 
@@ -503,7 +489,7 @@ export default function PreviewPane({
       {/* A real phone or tablet has no desktop-style browser bar, so the
           touch mockups leave it out. */}
       {activeTab === 'preview' && !PREVIEW_MODES[previewMode].isTouchChrome && (
-        <BrowserBar {...{ hasCode, navState, route, onNavigateRoute }} title={browserTitle}
+        <BrowserBar {...{ hasCode, navState }} title={browserTitle}
           onBack={onNavBack} onForward={onNavForward} onReload={onReloadPreview} />
       )}
 
@@ -532,8 +518,8 @@ export default function PreviewPane({
             iframeRef={iframeRef}
             shutterCount={shutterCount}
             srcDoc={previewSrcDoc}
-            isGenerating={isGenerating || isPreviewBuilding}
-            generationStatus={generationStatus || (isPreviewBuilding ? 'Building the preview…' : null)}
+            isGenerating={isGenerating}
+            generationStatus={generationStatus}
             thinkingSince={thinkingSince}
             streamingReasoning={streamingReasoning}
             studioMode={studioMode}
@@ -555,14 +541,7 @@ export default function PreviewPane({
         ) : (
           <CodeView
             code={code}
-            files={codeFiles}
-            activeFile={codeFile}
-            activeFileIsBinary={codeFileIsBinary}
-            onSelectFile={onSelectCodeFile}
-            fileChanges={codeFileChanges}
-            entryFile={codeEntryFile}
             projectKey={codeProjectKey}
-            assetUrl={codeAssetUrl}
             pages={codePages}
             activePage={codeActivePage}
             writingPage={codeWritingPage}

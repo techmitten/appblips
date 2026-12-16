@@ -53,15 +53,6 @@ export const STUDIO_MODES = {
     defaultPreviewMode: 'fill',
     description: 'An assistant with its own Linux computer — runs code, installs packages and works with files for you.',
   },
-  // New and imported React + Vite projects with source files and folders.
-  codebase: {
-    key: 'codebase',
-    label: 'Multi-file app',
-    article: 'app',
-    untitledName: 'Untitled App',
-    defaultPreviewMode: 'fill',
-    description: 'A React + Vite app with editable files, a live preview and a source ZIP export.',
-  },
   // Turns a saved AppBlips project into a signed Android
   // APK and Play Store AAB (components/AndroidWorkspace.jsx).
   android: {
@@ -77,14 +68,17 @@ export const STUDIO_MODES = {
 // A saved or interrupted job's studioMode, defaulting unknown values to 'app'.
 export const normalizeStudioMode = (mode) => (Object.hasOwn(STUDIO_MODES, mode) ? mode : 'app');
 
-// True for a project that started as an import (App.jsx handleImportedSite):
-// imported React + Vite codebases keep `importedAt` in their saved meta, and an
-// imported HTML site's first version is the 'Imported website' import. Remixes
-// and drafts opened from Claude also use editMode 'import' but are not imports.
-// Android Studio can't build imported projects yet.
+// React + Vite projects (studioMode 'codebase') are no longer supported:
+// rows saved before then stay in the projects list, where they can be
+// deleted, but never open.
+export const isRetiredProject = (project) => project?.studioMode === 'codebase';
+
+// True for a project that started as an import (App.jsx handleImportedWebsite):
+// an imported HTML site's first version is the 'Imported website' import.
+// Remixes and drafts opened from Claude also use editMode 'import' but are not
+// imports. Android Studio can't build imported projects yet.
 export const isImportedProject = (project) => Boolean(
-  project?.codebase?.importedAt
-  || project?.uploadedFile
+  project?.uploadedFile
   || (Array.isArray(project?.versions) && project.versions.some((v) => (
     v?.editMode === 'import' && v.editSummary === 'Imported website'
   ))),

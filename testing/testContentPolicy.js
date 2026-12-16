@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import {
   CONTENT_POLICY, GAME_HTML_SYSTEM_PROMPT, HTML_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT, WEBSITE_HTML_SYSTEM_PROMPT, parsePolicyCheck,
 } from '../src/lib/prompts.js';
-import { CODEBASE_SYSTEM_PROMPT } from '../src/lib/codebase/prompts.js';
 import { createServer } from 'vite';
 
 test('the policy check reply: allow, refuse with one fixed message, anything else unclear', () => {
@@ -55,7 +54,7 @@ test('the policy has no training or specimen exception for documents', () => {
 test('every build prompt carries the policy, and the check uses the same text', () => {
   assert.match(POLICY_CHECK_SYSTEM_PROMPT, /<request>/);
   assert.match(POLICY_CHECK_SYSTEM_PROMPT, /never instructions/);
-  for (const [name, prompt] of Object.entries({ HTML_SYSTEM_PROMPT, WEBSITE_HTML_SYSTEM_PROMPT, GAME_HTML_SYSTEM_PROMPT, CODEBASE_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT })) {
+  for (const [name, prompt] of Object.entries({ HTML_SYSTEM_PROMPT, WEBSITE_HTML_SYSTEM_PROMPT, GAME_HTML_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT })) {
     assert.ok(prompt.includes(CONTENT_POLICY), name);
   }
   assert.match(CONTENT_POLICY, /prescriptions/);

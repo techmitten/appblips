@@ -3,7 +3,6 @@
 // checks the parts around it: reading the reply and building the prompt.
 import assert from 'node:assert/strict';
 import { parseWebsiteAddons, buildWebsiteAddonDirective, describeWebsiteAddons, buildWebsiteInitialGenerationPrompt, buildHtmlSystemPrompt } from '../src/lib/prompts.js';
-import { CODEBASE_SYSTEM_PROMPT } from '../src/lib/codebase/prompts.js';
 
 const replies = {
   'swiper, glightbox': ['swiper', 'glightbox'],
@@ -44,7 +43,7 @@ assert.equal(describeWebsiteAddons(['swiper', 'glightbox']), 'Add-ons: Swiper (c
 assert.match(describeWebsiteAddons([]), /^Add-ons: none\. This site doesn't need any/);
 assert.match(describeWebsiteAddons([], { failed: true }), /didn't answer/);
 
-// Maps default to OpenStreetMap (keyless) across Website, App, and Codebase prompts,
+// Maps default to OpenStreetMap (keyless) across Website and App prompts,
 // avoiding tile.openstreetmap.org (403 in sandboxed previews) and API-key providers.
 const websiteMapLine = systemLines.find((line) => line.startsWith('- Map embed'));
 assert.ok(websiteMapLine.includes('https://www.openstreetmap.org/export/embed.html'));
@@ -55,9 +54,5 @@ const appPrompt = buildHtmlSystemPrompt('app');
 assert.match(appPrompt, /"leaflet": "https:\/\/esm\.sh\/leaflet@1\.9\.4"/);
 assert.match(appPrompt, /tile\.openstreetmap\.fr\/osmfr/);
 assert.doesNotMatch(appPrompt, /basemaps\.cartocdn\.com/);
-
-assert.match(CODEBASE_SYSTEM_PROMPT, /tile\.openstreetmap\.fr\/osmfr/);
-assert.match(CODEBASE_SYSTEM_PROMPT, /openstreetmap\.org\/export\/embed\.html/);
-assert.doesNotMatch(CODEBASE_SYSTEM_PROMPT, /basemaps\.cartocdn\.com/);
 
 console.log('ok');

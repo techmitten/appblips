@@ -19,8 +19,8 @@ import { unzip } from 'fflate';
 import { LANDING_PAGE, MAX_FILES, MAX_FILES_BYTES, MAX_PAGES, filesSize, pageNames, usesProjectFiles } from './pages.js';
 import { MAX_GALLERY_BYTES, MAX_GALLERY_IMAGES, galleryName, galleryPath } from './galleryImages.js';
 import { bytesToBase64 } from './siteImages.js';
-import { sha256Hex } from './codebase/hash.js';
-import { SKIP_DIRS, formatBytes, normalizeProjectPath } from './codebase/paths.js';
+import { sha256Hex } from './hash.js';
+import { SKIP_DIRS, formatBytes, normalizeProjectPath } from './projectPaths.js';
 import {
   EXPORT_MANIFEST_FILE, HTML_EXPORT_STUDIOS, NOT_APPBLIPS_ERROR,
   parseExportManifest, parseHtmlExportMarker, stripHtmlExportMarker,
@@ -635,10 +635,9 @@ export async function importStaticZip(bytes, options = {}) {
   return importStaticSite(raw, options);
 }
 
-// Which importer a .zip needs: 'codebase' when it holds a React + Vite
-// project (a package.json listing vite and react next to the shallowest
-// one), 'static' when it holds HTML pages, else 'codebase' (whose import
-// explains what's wrong).
+// What a .zip holds: 'package' for a Node project (a package.json listing
+// vite, react or next at the top or one folder down), which AppBlips can't
+// import; 'static' when it holds HTML pages; else 'unknown'.
 export async function detectZipKind(bytes) {
   const names = [];
   let raw;
@@ -650,14 +649,18 @@ export async function detectZipKind(bytes) {
       return /(^|\/)package\.json$/.test(name) && name.split('/').length <= 2 && info.originalSize < 512 * 1024;
     });
   } catch {
-    return 'codebase';
+    fail('This file could not be opened as a .zip archive.');
   }
   for (const bytesOfPkg of Object.values(raw)) {
     try {
       const pkg = JSON.parse(new TextDecoder().decode(bytesOfPkg));
       const deps = { ...(pkg.devDependencies || {}), ...(pkg.dependencies || {}) };
-      if (deps.vite || deps.react || deps.next) return 'codebase';
+      if (deps.vite || deps.react || deps.next) return 'package';
     } catch { /* not JSON: not a project manifest we can use */ }
   }
-  return names.some(isHtmlPath) ? 'static' : 'codebase';
+  return names.some(isHtmlPath) ? 'static' : 'unknown';
 }
+
+// Shown when a .zip is a React + Vite (or other Node) project.
+export const PACKAGE_ZIP_ERROR = 'React + Vite projects can\'t be imported. Import a single .html file, or a .zip of a multi-file App, Website or Game exported from AppBlips.';
+export const UNKNOWN_ZIP_ERROR = 'This zip has no HTML pages to import. Import a single .html file, or a .zip of a multi-file App, Website or Game exported from AppBlips.';

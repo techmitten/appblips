@@ -95,9 +95,9 @@ try {
   assert.ok(!requests.some((r) => r.tools?.some((t) => t.function?.name === 'ask_clarifying_questions')));
   stored = SHEETS_ON;
 
-  // 6. Other callers (imported codebases) still get plain text back.
+  // 6. Without the Sheets check, the reply is plain text.
   introAnswer = { content: 'Sure.' };
-  assert.equal(await generateChatReply({ prompt: 'Add a guestbook', currentCode: 'codebase', studioMode: 'codebase' }), 'Sure.');
+  assert.equal(await generateChatReply({ prompt: 'Add a guestbook', currentCode: '<html></html>', studioMode: 'app' }), 'Sure.');
 
   // 7. If the opening reply fails, the build still goes ahead.
   requests = [];

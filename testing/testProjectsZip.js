@@ -22,7 +22,6 @@ const run = async (rows) => {
   const result = await buildProjectsZip(rows, {
     loadBlobs: async (id, hashes) => { loaded.push([id, [...hashes]]); },
     bytesOf: (hash) => blobs.get(hash),
-    textOf: (hash) => (blobs.has(hash) && hash === TXT_HASH ? new TextDecoder().decode(blobs.get(hash)) : undefined),
     transformPage: (html) => `<!-- x -->${html}`,
     now: NOW,
   });
@@ -60,17 +59,16 @@ test('the current version of each project lands in its own folder', async () => 
   assert.deepEqual([...files[`${ROOT}my-shop/images/logo.png`]], [1, 2, 3]);
 });
 
-test('imported codebases come out file by file, missing files reported', async () => {
-  const { files, missing } = await run([{
+test('React + Vite projects (no longer supported) are left out', async () => {
+  const { zip, projects } = await run([{
     id: 'cb', name: 'Imported',
     data: {
       studioMode: 'codebase', currentVersionIndex: 0,
-      versions: [{ tree: { 'src/main.js': TXT_HASH, 'src/gone.js': 'd'.repeat(64) }, assets: { 'public/a.png': ASSET_HASH, 'public/b.png': 'e'.repeat(64) } }],
+      versions: [{ tree: { 'src/main.js': TXT_HASH }, assets: { 'public/a.png': ASSET_HASH } }],
     },
   }]);
-  assert.equal(strFromU8(files[`${ROOT}imported/src/main.js`]), 'export default 1;');
-  assert.deepEqual([...files[`${ROOT}imported/public/a.png`]], [9, 9]);
-  assert.deepEqual(missing.map((m) => m.path).sort(), ['public/b.png', 'src/gone.js']);
+  assert.equal(zip, null);
+  assert.equal(projects, 0);
 });
 
 test('no projects means no zip', async () => {

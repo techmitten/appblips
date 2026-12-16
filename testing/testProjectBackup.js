@@ -69,7 +69,7 @@ test('merge adds new apps and replaces only with newer copies', () => {
   assert.equal(existing[1].updatedAt, '2026-03-01T00:00:00.000Z'); // input not mutated
 });
 
-test('imported codebases are left out of backups and refused on import', () => {
+test('React + Vite projects are left out of backups and refused on import', () => {
   // Their files live in a blob store a JSON backup can't carry.
   const site = { id: 's1', name: 'Site', updatedAt: new Date().toISOString(), data: { studioMode: 'codebase', versions: [{ tree: { 'src/App.tsx': 'a'.repeat(64) } }] } };
   const app = { id: 'a1', name: 'App', updatedAt: new Date().toISOString(), data: { versions: [{ files: { 'index.html': '<h1>x</h1>' } }] } };

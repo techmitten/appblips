@@ -222,8 +222,7 @@ const cleanStreamedPath = (raw) => {
 // Which file a partially streamed tool call is writing, or null while that is
 // not known yet. `file` (edits) is null/absent for the landing page, but an
 // absent key is indistinguishable from "not streamed yet", so only an explicit
-// value counts; `name` is create_page's / create_file's target, and `path` is
-// used by codebase tools (including multi-file apply_file_changes batches).
+// value counts; `name` (or `path`) is create_page's / create_file's target.
 export const sniffStreamedPage = (toolName, argsJson) => {
   if (toolName === 'create_page') {
     const m = /"name"\s*:\s*"([a-z0-9-]{1,40}\.html)"/.exec(argsJson);
@@ -236,16 +235,6 @@ export const sniffStreamedPage = (toolName, argsJson) => {
   if (toolName === 'apply_surgical_edits') {
     const m = /"(?:file|path)"\s*:\s*(?:"([^"]+)"|null)/.exec(argsJson);
     if (m) return m[1] ? cleanStreamedPath(m[1]) : 'index.html';
-  }
-  if (toolName === 'apply_file_changes') {
-    let latest = null;
-    const re = /"path"\s*:\s*"([^"]+)"/g;
-    let m;
-    while ((m = re.exec(argsJson)) !== null) {
-      const cleaned = cleanStreamedPath(m[1]);
-      if (cleaned) latest = cleaned;
-    }
-    return latest;
   }
   return null;
 };

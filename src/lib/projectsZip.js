@@ -1,12 +1,11 @@
 // Settings → Data → "Download all projects": every saved project's current
 // version as files in one .zip, one folder per project. Unlike the JSON
 // backup (lib/projectBackup.js) it is for using the code outside AppBlips,
-// not for importing back, so it carries no version history and includes
-// imported codebases too.
+// not for importing back, so it carries no version history. React + Vite
+// projects (no longer supported) are left out.
 //
 //   aicodezero-projects-2026-11-28/
 //     my-shop/index.html, about.html, images/logo.png, sitemap.xml
-//     imported-site/package.json, src/App.jsx, public/hero.jpg
 //
 // No React and no storage access, so testing/testProjectsZip.js can run it
 // in node: the caller passes in how to load blobs and transform pages.
@@ -15,7 +14,6 @@ import { LANDING_PAGE, fileNames, isPageFile, pageNames, validateFileName, versi
 import { slugifyName } from './helpers.js';
 import { galleryExportFiles, inlineGalleryImages, normalizeGallery } from './galleryImages.js';
 import { isSeoEnabled, normalizeSeoProfile, seoExtraFiles } from './seo.js';
-import { referencedTextHashes, unpackVersions } from './codebase/versions.js';
 import { EXPORT_MANIFEST_FILE, buildExportManifest, normalizeExportStudio, stampHtmlExportMarker } from './exportMarker.js';
 
 const STORED = /\.(png|jpe?g|gif|webp|avif|ico|woff2?|mp4|webm|mp3|ogg|zip|gz|pdf)$/i;
@@ -42,12 +40,12 @@ const folderNamer = () => {
 
 // rows: project rows (lib/projectsStorage.js).
 // loadBlobs(projectId, hashes): fills the blob cache (blobStore.ensureBlobs).
-// bytesOf(hash) / textOf(hash): read the cache (blobStore.blobBytes / blobText).
+// bytesOf(hash): reads the cache (blobStore.blobBytes).
 // transformPage(html): the export transform (lib/exportPages.js).
 // compileFiles(files): compiles a multi-file app's JSX scripts (jsxCompile.js).
 // Returns { zip: Uint8Array, projects, missing: [{ project, path }] } or
 // { zip: null } when no project has any files.
-export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, transformPage = (html) => html, compileFiles = (files) => files, now = new Date() }) {
+export async function buildProjectsZip(rows, { loadBlobs, bytesOf, transformPage = (html) => html, compileFiles = (files) => files, now = new Date() }) {
   const root = `${projectsZipName(now)}/`;
   const folderFor = folderNamer();
   const entries = {};
@@ -63,24 +61,7 @@ export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, trans
     if (!version) continue;
     const name = row.name || 'Untitled';
 
-    if (data.studioMode === 'codebase') {
-      const assets = version.assets || {};
-      await loadBlobs(row.id, [...referencedTextHashes([version]), ...Object.values(assets)]);
-      const { versions: [unpacked], missing: lost } = unpackVersions([version], textOf);
-      const files = unpacked?.files || {};
-      if (!Object.keys(files).length && !Object.keys(assets).length) continue;
-      const dir = `${root}${folderFor(name)}/`;
-      for (const [path, text] of Object.entries(files)) add(dir + path, text);
-      for (const [path, hash] of Object.entries(assets)) {
-        const bytes = bytesOf(hash);
-        if (bytes) add(dir + path, bytes);
-        else missing.push({ project: name, path });
-      }
-      if (lost.length) missing.push(...Object.entries(version.tree || {}).filter(([, hash]) => lost.includes(hash)).map(([path]) => ({ project: name, path })));
-      add(dir + EXPORT_MANIFEST_FILE, buildExportManifest('codebase'));
-      projects += 1;
-      continue;
-    }
+    if (data.studioMode === 'codebase') continue;
 
     const pages = versionFiles(version);
     const names = pageNames(pages).filter((page) => typeof pages[page] === 'string');

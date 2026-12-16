@@ -6,7 +6,7 @@ import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
 import { formatModifiedTime, formatRelativeTime } from '../lib/helpers';
 import { isProjectNameTaken, projectVersionCount } from '../lib/projectsStorage';
-import { normalizeStudioMode } from '../lib/constants';
+import { isRetiredProject, normalizeStudioMode } from '../lib/constants';
 
 // One identifying icon per studio. Tints come from the indigo/sky ramps, which
 // the dark theme remaps (dark fill, light glyph), so both themes stay legible.
@@ -14,7 +14,7 @@ const STUDIO_ICONS = {
   app: { Icon: Smartphone, label: 'App', tile: 'bg-indigo-100 text-indigo-700 ring-indigo-200/80 dark:ring-indigo-400/25' },
   website: { Icon: AppWindow, label: 'Website', tile: 'bg-sky-100 text-sky-700 ring-sky-200/80 dark:ring-sky-400/25' },
   game: { Icon: Gamepad2, label: 'Game', tile: 'bg-violet-100 text-violet-700 ring-violet-200/80 dark:ring-violet-400/25' },
-  codebase: { Icon: FileCode2, label: 'React project', tile: 'bg-emerald-100 text-emerald-700 ring-emerald-200/80 dark:ring-emerald-400/25' },
+  codebase: { Icon: FileCode2, label: 'React + Vite project (no longer supported)', tile: 'bg-emerald-100 text-emerald-700 ring-emerald-200/80 dark:ring-emerald-400/25' },
   agent: { Icon: Bot, label: 'Agent chat', tile: 'bg-teal-100 text-teal-700 ring-teal-200/80 dark:ring-teal-400/25' },
 };
 
@@ -23,14 +23,13 @@ const FILTERS = [
   { key: 'app', label: 'Apps' },
   { key: 'website', label: 'Websites' },
   { key: 'game', label: 'Games' },
-  { key: 'codebase', label: 'React projects' },
   { key: 'agent', label: 'Agent' },
 ];
 
 // Filters for studios that only some people use appear once there is one.
-const OPTIONAL_FILTERS = new Set(['codebase', 'agent']);
+const OPTIONAL_FILTERS = new Set(['agent']);
 
-const studioOf = (project) => normalizeStudioMode(project.studioMode);
+const studioOf = (project) => (isRetiredProject(project) ? 'codebase' : normalizeStudioMode(project.studioMode));
 
 // Touch screens: focusing the search on open would throw up the on-screen
 // keyboard over the list the person came to see.
@@ -64,7 +63,6 @@ export default function ProjectsListModal({
     app: projects.filter((p) => studioOf(p) === 'app').length,
     website: projects.filter((p) => studioOf(p) === 'website').length,
     game: projects.filter((p) => studioOf(p) === 'game').length,
-    codebase: projects.filter((p) => studioOf(p) === 'codebase').length,
     agent: projects.filter((p) => studioOf(p) === 'agent').length,
   };
   const trimmedQuery = query.trim().toLowerCase();
@@ -338,7 +336,9 @@ export default function ProjectsListModal({
                         <button
                           type="button"
                           onClick={() => onLoadProject(project)}
-                          className="min-w-0 flex-1 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-indigo-400/60"
+                          disabled={isRetiredProject(project)}
+                          title={isRetiredProject(project) ? 'React + Vite projects can no longer be opened. You can delete this one.' : undefined}
+                          className="min-w-0 disabled:cursor-not-allowed disabled:opacity-60 flex-1 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-indigo-400/60"
                         >
                           <span className="flex items-center gap-2">
                             <span className="truncate text-sm font-semibold text-slate-900" title={name}>

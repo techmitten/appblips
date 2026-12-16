@@ -1,4 +1,4 @@
-// Packages an AppBlips project (HTML studio, Codebase studio, or user upload)
+// Packages an AppBlips project (App, Website or Game studio)
 // into a zip Blob ready for POST /api/android-build/jobs.
 import { zipSync, strToU8 } from 'fflate';
 
@@ -38,11 +38,11 @@ export function latestProjectVersion(project) {
   return versions[versions.length - 1] || null;
 }
 
-// Packages a saved AppBlips project into { kind: 'html'|'codebase', zip: Blob, fileName }.
+// Packages a saved AppBlips project into { kind: 'html', zip: Blob, fileName }.
 export async function packageProjectForAndroid(project) {
   if (!project) throw new Error('Pick a project to build.');
 
-  const [{ normalizeStudioMode, isImportedProject }, { blobBytes, ensureBlobs }] = await Promise.all([
+  const [{ isImportedProject, isRetiredProject }, { blobBytes, ensureBlobs }] = await Promise.all([
     import('./constants.js'),
     import('./blobStore.js'),
   ]);
@@ -50,30 +50,11 @@ export async function packageProjectForAndroid(project) {
   if (isImportedProject(project)) {
     throw new Error('Imported projects can\'t be built in Android Studio yet. Pick a project you made in AppBlips.');
   }
-  const studio = normalizeStudioMode(project.studioMode);
+  if (isRetiredProject(project)) {
+    throw new Error('React + Vite projects are no longer supported. Pick an App, Website or Game project.');
+  }
   const version = latestProjectVersion(project);
   if (!version) throw new Error('This project has no built version yet.');
-
-  if (studio === 'codebase') {
-    const { exportCodebaseZip } = await import('./codebase/export.js');
-    const files = version.files || {};
-    const assets = version.assets || {};
-    if (project.id && Object.keys(assets).length) {
-      await ensureBlobs(project.id, Object.values(assets));
-    }
-    const { zip } = exportCodebaseZip({
-      files,
-      assets,
-      bytesOf: blobBytes,
-      folder: project.name || 'app',
-      includeManifest: false,
-    });
-    return {
-      kind: 'codebase',
-      zip: new Blob([zip], { type: 'application/zip' }),
-      fileName: 'project.zip',
-    };
-  }
 
   // HTML studios: app, website, game.
   const [{ versionFiles }, { loadExportFilesTransform }, { galleryExportFiles }] = await Promise.all([

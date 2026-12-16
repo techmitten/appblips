@@ -60,15 +60,7 @@ export default `  // Dead-link guard. The frame's document is about:srcdoc, so a
       post('open-link', { url: /^[/][/]/.test(raw) ? 'https:' + raw : new URL(raw, document.baseURI).href });
       return;
     }
-    // In an imported codebase a relative link is a client-side route: let it
-    // reach the app's router (react-router's <Link> handles it and calls
-    // preventDefault); onUnhandledRouteClick catches plain <a href="/x">.
-    if (PROJECT_MODE && (a.tagName === 'A' || a.tagName === 'AREA')) return;
     e.preventDefault();
-    if (PROJECT_MODE && typeof window.__aicodezeroRouterNavigate === 'function') {
-      try { window.__aicodezeroRouterNavigate(raw); } catch (err) { /* router rejected it */ }
-      return;
-    }
     // A relative link may be an internal page ("about.html", "/pricing").
     // The parent owns the page set and swaps the document itself; it ignores
     // anything that is not one of the project's pages.
@@ -77,26 +69,6 @@ export default `  // Dead-link guard. The frame's document is about:srcdoc, so a
     }
   }
   document.addEventListener('click', onLinkClick, true);
-  // Bubble phase, after the app's own handlers: a relative link nobody
-  // handled would navigate the frame away, so cancel it and hand it to the
-  // router shim (codebase/routerShim.js) when there is one.
-  function onUnhandledRouteClick(e) {
-    if (e.defaultPrevented || (editingActive && !followingLink)) return;
-    var a = e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
-    if (!a) return;
-    var raw = (a.getAttribute('href') || '').trim();
-    if (!raw || raw.charAt(0) === '#' || /^[a-z][a-z0-9+.-]*:/i.test(raw) || /^[/][/]/.test(raw)) return;
-    e.preventDefault();
-    if (typeof window.__aicodezeroRouterNavigate === 'function') {
-      try { window.__aicodezeroRouterNavigate(raw); } catch (err) { /* router rejected it */ }
-    }
-  }
-  if (PROJECT_MODE) {
-    window.addEventListener('click', onUnhandledRouteClick);
-    window.__aicodezeroReportRoute = function (path) {
-      post('route-changed', { path: String(path || '/').slice(0, 2000) });
-    };
-  }
   // A form with no real destination would navigate the frame to a blank page.
   // Cancel the native submit; the app's own submit handlers still run.
   document.addEventListener('submit', function (e) {

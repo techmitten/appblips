@@ -80,13 +80,13 @@ Short answers to the questions people ask most.
 
 <AccordionGroup>
   <Accordion title="Can I export what I build?">
-    Yes. Click **Export** or the download button in the preview toolbar. Single-file projects download as HTML. Multi-file apps and games, and multi-page websites, download as ZIPs. Imported React + Vite projects download as a source ZIP. See [Export your project](/features/exporting).
+    Yes. Click the download button in the preview toolbar. Single-file projects download as HTML. Multi-file apps and games, and multi-page websites, download as ZIPs. See [Export your project](/features/exporting).
 
-    React + Vite source requires Node.js to build or run locally. Standalone HTML exports open in a browser, and pages that load libraries from the internet need a connection.
+    An app's **React project (.zip)** download needs Node.js to build or run locally. Standalone HTML exports open in a browser, and pages that load libraries from the internet need a connection.
   </Accordion>
 
-  <Accordion title="Can I publish a React + Vite app from AppBlips?">
-    Use **Export** to download the source, then [build it for a web host](/features/exporting#run-or-build-a-react-project). Apps, websites and games you build in AppBlips can use **Publish**.
+  <Accordion title="Can I still use React + Vite projects?">
+    No. React + Vite projects are no longer supported, so a React + Vite `.zip` can't be imported. Ones you saved earlier show in your projects list as **React + Vite project (no longer supported)** and can only be deleted. See [Import a site](/features/importing-sites#react-vite-projects-are-no-longer-supported).
   </Accordion>
 
   <Accordion title="How do I undo a change?">
@@ -112,7 +112,7 @@ Short answers to the questions people ask most.
     - **GitHub:** to check for new versions at startup and every hour. The AppImage also downloads updates from there. Turn this off in **Settings → Workspace → Check for updates**. The Snap version checks the Snap Store instead, and the Microsoft Store version only checks GitHub for announcements. web.appblips.com doesn't check, since it always runs the latest version.
     - **AppBlips website (appblips.com):** the app checks the date of the Privacy Policy and Terms of Service so it can ask you to agree again if they change. Links to the policies open there.
     - **Google Fonts:** for the fonts AppBlips uses.
-    - **Code libraries:** the preview can load packages from public CDNs such as esm.sh or jsDelivr. HTML exports keep their CDN links. React + Vite source exports list npm dependencies in `package.json`.
+    - **Code libraries:** the preview can load packages from public CDNs such as esm.sh or jsDelivr. HTML exports keep their CDN links. An app's **React project (.zip)** lists npm dependencies in `package.json`.
     - **Hugging Face:** the first time you use voice input, after you agree, AppBlips downloads the speech model (about 76 MB) from there. It's kept on your device, and your recordings never leave it.
 
     - **Umami (hosted web version):** AppBlips loads Umami on the hosted web version to understand overall page visits and usage. Umami does not use cookies or collect personal data, and your prompts and generated app code are never sent to analytics. Desktop, Android, and self-hosted builds never load this script.

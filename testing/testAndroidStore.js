@@ -6,7 +6,7 @@ import {
   createAndroidPrefsStorage,
   createAndroidProjectBackend,
 } from '../src/lib/androidStore.js';
-import { sha256Hex, toBytes } from '../src/lib/codebase/hash.js';
+import { sha256Hex, toBytes } from '../src/lib/hash.js';
 
 const DIRECTORY = 'DATA';
 const ENCODING = 'utf8';

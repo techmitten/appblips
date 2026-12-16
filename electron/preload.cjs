@@ -22,7 +22,7 @@ if (window.location.protocol === 'appblips:') {
     appData: {
       save: call('desktop:appData:save'),
     },
-    // Content-addressed files of imported codebases (projectStore.putBlobs).
+    // Content-addressed files: My images and review photos (projectStore.putBlobs).
     blobs: {
       put: call('desktop:blobs:put'),
       get: call('desktop:blobs:get'),

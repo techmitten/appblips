@@ -3,13 +3,13 @@ import { createPortal } from 'react-dom';
 import { Download, FileCode2, FolderDown, Smartphone } from 'lucide-react';
 
 // The preview toolbar's single download key. With one format (websites,
-// games, plain apps, imported codebases) it downloads straight away; React
+// games, plain apps) it downloads straight away; React
 // apps can also leave as a Vite project, so there it opens a menu to pick
 // the HTML file or the React project. A ghost key like the toolbar keys
 // beside it; `showLabel` (no Publish key in the row) adds the "Export" label. The menu is
 // position: fixed under the key because the toolbar row clips overflow on
 // narrow widths.
-export default function ExportButton({ onExportHtml, onExportReactProject = null, onBuildAndroid = null, disabled = false, showLabel = false, tip }) {
+export default function ExportButton({ onExportHtml, onExportReactProject = null, onBuildAndroid = null, disabled = false, showLabel = false }) {
   const [menuOpen, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const triggerRef = useRef(null);
@@ -93,7 +93,7 @@ export default function ExportButton({ onExportHtml, onExportReactProject = null
         aria-haspopup={hasChoice ? 'menu' : undefined}
         aria-expanded={hasChoice ? open : undefined}
         aria-controls={hasChoice && open ? menuId : undefined}
-        data-tip={open ? undefined : (hasChoice ? 'Download as an HTML file or a React project' : tip || 'Download this app as an HTML file')}
+        data-tip={open ? undefined : (hasChoice ? 'Download as an HTML file or a React project' : 'Download this app as an HTML file')}
         data-tip-align="end"
       >
         <Download size={16} />

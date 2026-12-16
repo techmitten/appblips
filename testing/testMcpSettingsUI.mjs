@@ -112,11 +112,7 @@ try {
     if (system.startsWith('You choose the best studio')) delta.content = 'app';
     if (mcp && !outcome) {
       delta = { tool_calls: [{ index: 0, ...call, function: { ...call.function, name: mcp.function.name } }] };
-    } else if (outcome && system.startsWith('You are working on a React + Vite web project.')
-      && !messages.some(({ tool_call_id }) => tool_call_id === 'codebase-edit')) {
-      const changes = [{ action: 'edit', path: 'src/App.jsx', edits: [{ search: '<h1>My App</h1>', replace: '<h1>React result from MCP</h1>' }] }];
-      delta = { tool_calls: [{ index: 0, id: 'codebase-edit', type: 'function', function: { name: 'apply_file_changes', arguments: JSON.stringify({ changes }) } }] };
-    } else if (outcome && (system.includes('coding assistant') || system.startsWith('You are a helpful assistant for a user working on a React + Vite app'))) {
+    } else if (outcome && system.includes('coding assistant')) {
       delta.content = JSON.parse(outcome.content).success ? 'MCP answered: hello from MCP' : 'MCP call declined.';
     } else if (outcome) {
       receivedModelToolResult = true;
@@ -249,21 +245,6 @@ try {
   await expect(approval).toHaveCount(0);
   assert.equal(calls, 1);
 
-  await openSettings();
-  await page.getByRole('tab', { name: 'AI', exact: true }).click();
-  await page.getByRole('switch', { name: 'Multi-file projects', exact: true }).click();
-  await done.click();
-  await page.getByRole('button', { name: 'New project', exact: true }).click();
-  await page.locator('#prompt').fill('Build a React app using the Remote Echo MCP tool.');
-  await page.getByRole('button', { name: 'App studio', exact: true }).click();
-  await page.getByRole('button', { name: 'Build App', exact: true }).click();
-  await approval.getByRole('button', { name: 'Allow once', exact: true }).click();
-  await preview.getByRole('heading', { name: 'React result from MCP' }).waitFor({ timeout: 60_000 });
-  assert.equal(calls, 2);
-  await ask('Use the Remote Echo MCP tool to answer this React question.');
-  await approval.getByRole('button', { name: 'Allow once', exact: true }).click();
-  await page.getByText('MCP answered: hello from MCP', { exact: true }).waitFor();
-  assert.equal(calls, 3);
   assert.equal(exchanges, 1);
 
   await openSettings();

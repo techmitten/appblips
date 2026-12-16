@@ -8,11 +8,11 @@
 //   aicodezero/prefs.json            app settings & UI preferences (safeStorage('local'))
 //   aicodezero/projects/<id>.json    saved project rows ({ id, name, updatedAt, data })
 //   aicodezero/app-data/<id>.json    each generated app's isolated storage map
-//   aicodezero/blobs/<sha256>        content-addressed codebase files & binary assets
+//   aicodezero/blobs/<sha256>        content-addressed images (My images)
 //
 // Factory functions accept injectable filesystem bindings so Node unit tests can
 // verify the full store without an Android device.
-import { HASH_RE } from './codebase/paths.js';
+import { HASH_RE } from './projectPaths.js';
 import { logWarn } from './errorLog.js';
 import { bytesToBase64 } from './siteImages.js';
 

@@ -1,6 +1,6 @@
 // Read-only highlighting for the code view: HTML pages (including the JS/JSX
-// and CSS inside their <script> and <style> blocks) and imported codebase
-// files (TS/JS/JSX, CSS, JSON). This is a single-pass tokenizer, not a parser:
+// and CSS inside their <script> and <style> blocks) and the stylesheets and
+// scripts beside them. This is a single-pass tokenizer, not a parser:
 // good enough to tell comments, strings, keywords and calls apart at a
 // glance. Output uses the same `.code-line` / `.line-number` markup as
 // syntaxHighlightHtml (still used line by line for the live code peek).

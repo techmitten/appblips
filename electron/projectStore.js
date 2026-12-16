@@ -9,33 +9,28 @@
 //     app-data.json  the generated app's own localStorage (lib/previewStorage.js)
 //     site/*.html    the current version's pages, rewritten on every save. A
 //                    read-only convenience copy: project.json is the source of truth.
-//     blobs/<sha256> imported codebases (studioMode 'codebase'): file contents,
-//                    stored once each; versions in project.json reference them by
-//                    hash. site/ then holds the whole project tree instead of pages.
-//                    Any project: the screenshots a code review cites as evidence
-//                    (qualityReview.problems[].photo, lib/reviewPhotos.js).
+//     blobs/<sha256> My images uploads and the screenshots a code review cites
+//                    as evidence (qualityReview.problems[].photo,
+//                    lib/reviewPhotos.js), stored once each and referenced by
+//                    hash. React + Vite projects (no longer supported) also kept
+//                    their file contents here.
 //
 // The renderer only ever names a project by id; folder names are derived here
 // from the project name and never accepted from IPC. App data for an id with no
 // folder yet ('draft', or a project mid-first-save) lives in `orphanDir`.
 // Every operation on one id runs through that id's queue, so a project save and
 // the app-data migration that follows it land on disk in the order they were sent.
-import { mkdir, readdir, readFile, rename, rm, writeFile, cp, copyFile, stat, lstat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, writeFile, cp, copyFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { dirname, join, resolve, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { versionFiles, validateFileName, MAX_FILES } from '../src/lib/pages.js';
-import { HASH_RE, validateProjectPath, MAX_CODEBASE_FILES } from '../src/lib/codebase/paths.js';
+import { HASH_RE } from '../src/lib/projectPaths.js';
 
 export const PROJECT_FILE = 'project.json';
 export const APP_DATA_FILE = 'app-data.json';
 export const SITE_DIR = 'site';
 export const BLOBS_DIR = 'blobs';
-// Written in site/ for codebase projects: the paths AppBlips put there, so a
-// later save deletes only its own stale files (never a node_modules the user
-// installed by hand).
-// fixed AppBlips id: kept so existing project folders survive any rename.
-const SITE_MANIFEST = '.appblips-tree.json';
 const MAX_BLOB_BATCH_BYTES = 16 * 1024 * 1024;
 const MAX_BLOB_BATCH_COUNT = 2000;
 // Unreferenced blobs younger than this are kept: the renderer writes a new
@@ -96,8 +91,9 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 const isCodebaseRow = (row) => row?.data?.studioMode === 'codebase';
 
-// Every blob a row references: its versions (codebase files and assets,
-// review photos) and the images uploaded to its gallery ("My images").
+// Every blob a row references: its versions (review photos, and the files of
+// a React + Vite project saved before they were retired) and the images
+// uploaded to its gallery ("My images").
 function referencedBlobs(row) {
   const hashes = new Set();
   for (const image of Array.isArray(row?.data?.images) ? row.data.images : []) {
@@ -239,7 +235,7 @@ export function createProjectStore({ root, orphanDir, trash } = {}) {
   // scripts). Stale .html, .css and .js files from removed ones are deleted;
   // anything else a user put in site/ is left alone.
   async function writeSiteMirror(dir, row) {
-    if (isCodebaseRow(row)) return writeCodebaseMirror(dir, row);
+    if (isCodebaseRow(row)) return;
     const version = currentVersion(row);
     if (!version) return;
     const files = versionFiles(version);
@@ -251,72 +247,6 @@ export function createProjectStore({ root, orphanDir, trash } = {}) {
       if (/\.(?:html|css|js)$/.test(existing) && !names.includes(existing)) await rm(join(siteDir, existing), { force: true });
     }
     for (const name of names) await writeFileAtomic(join(siteDir, name), files[name]);
-  }
-
-  // A codebase's current version as a real project folder (open it in an
-  // editor, or npm install && npm run build). Only changed files are copied;
-  // paths are re-validated here because they come from the renderer.
-  async function writeCodebaseMirror(dir, row) {
-    const version = currentVersion(row);
-    if (!version) return;
-    const siteDir = join(dir, SITE_DIR);
-    const blobs = join(dir, BLOBS_DIR);
-    const wanted = new Map();
-    for (const map of [version.tree, version.assets]) {
-      if (!map || typeof map !== 'object') continue;
-      for (const [path, hash] of Object.entries(map)) {
-        if (wanted.size >= MAX_CODEBASE_FILES) break;
-        if (typeof hash !== 'string' || !HASH_RE.test(hash) || validateProjectPath(path)) continue;
-        wanted.set(path, hash);
-      }
-    }
-    let previous = {};
-    try {
-      const manifest = await readJson(join(siteDir, SITE_MANIFEST));
-      if (manifest && typeof manifest === 'object' && !Array.isArray(manifest)) previous = manifest;
-    } catch (err) {
-      if (err.code !== 'ENOENT') console.warn('[projectStore] ignoring unreadable site manifest', siteDir, readError(err));
-    }
-    await mkdir(siteDir, { recursive: true });
-    const inSite = (path) => {
-      const full = resolve(siteDir, path);
-      if (!full.startsWith(siteDir + sep)) throw new Error('Path escapes the site folder.');
-      return full;
-    };
-    // The lexical check above can't see a link the user (or a package
-    // manager) put inside site/: a write through one would land outside.
-    // Every existing component of the path must be a plain folder or file.
-    const throughLink = async (path) => {
-      let at = siteDir;
-      for (const segment of path.split('/')) {
-        at = join(at, segment);
-        try {
-          if ((await lstat(at)).isSymbolicLink()) return true;
-        } catch {
-          return false; // not there yet: nothing to follow
-        }
-      }
-      return false;
-    };
-    for (const path of Object.keys(previous)) {
-      if (!wanted.has(path) && !validateProjectPath(path) && !(await throughLink(path))) await rm(inSite(path), { force: true });
-    }
-    const written = {};
-    for (const [path, hash] of wanted) {
-      const target = inSite(path);
-      if (previous[path] !== hash || !existsSync(target)) {
-        const source = join(blobs, hash);
-        if (!existsSync(source)) continue;
-        if (await throughLink(path)) {
-          console.warn('[projectStore] not writing through a link in the site folder:', path);
-          continue;
-        }
-        await mkdir(dirname(target), { recursive: true });
-        await copyFile(source, target);
-      }
-      written[path] = hash;
-    }
-    await writeFileAtomic(join(siteDir, SITE_MANIFEST), JSON.stringify(written));
   }
 
   // Deletes blobs no version references any more, at most every few minutes

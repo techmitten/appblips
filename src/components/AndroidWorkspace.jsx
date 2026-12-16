@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { suggestPackageId, packageIdError } from '../../build-server/lib/packageId.js';
 import { APP_NAME_MAX } from '../../build-server/lib/meta.js';
-import { DOCS_URL, isImportedProject, normalizeStudioMode } from '../lib/constants.js';
+import { DOCS_URL, isImportedProject, isRetiredProject, normalizeStudioMode } from '../lib/constants.js';
 import {
   loadAndroidClerk, getAndroidClerkUser, subscribeAndroidClerk,
   openAndroidSignIn, signOutAndroid, clearPendingAndroidAuth,
@@ -212,7 +212,7 @@ export default function AndroidWorkspace({
   const restoredProjectRef = useRef(Boolean(initialProject));
 
   const buildableProjects = useMemo(
-    () => (projects || []).filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p)),
+    () => (projects || []).filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p) && !isRetiredProject(p)),
     [projects],
   );
 

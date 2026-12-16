@@ -49,12 +49,12 @@ export default function DataSettings() {
     setStatus({ kind: 'ok', text: `Exported ${plural(rows.length, 'app')}.${sitesNote}` });
   };
 
-  // Every project's current version as files (lib/projectsZip.js), imported
-  // codebases included. Not re-importable: that is what Export is for.
+  // Every project's current version as files (lib/projectsZip.js). Not
+  // re-importable: that is what Export is for.
   const downloadZip = async () => {
     setZipStatus({ kind: 'busy', text: 'Preparing the .zip…' });
     try {
-      const [{ buildProjectsZip, projectsZipName }, { loadExportPageTransform }, { ensureBlobs, blobBytes, blobText }, { compileJsxFiles }] = await Promise.all([
+      const [{ buildProjectsZip, projectsZipName }, { loadExportPageTransform }, { ensureBlobs, blobBytes }, { compileJsxFiles }] = await Promise.all([
         import('../lib/projectsZip'),
         import('../lib/exportPages'),
         import('../lib/blobStore'),
@@ -63,7 +63,6 @@ export default function DataSettings() {
       const { zip, projects, missing } = await buildProjectsZip(readProjectRows(), {
         loadBlobs: ensureBlobs,
         bytesOf: blobBytes,
-        textOf: blobText,
         transformPage: await loadExportPageTransform(),
         compileFiles: compileJsxFiles,
       });

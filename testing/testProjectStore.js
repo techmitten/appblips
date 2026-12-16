@@ -187,24 +187,25 @@ test('a fresh provider store needs onboarding and a legacy file does not replay 
   }
 });
 
-// --- Imported codebases (studioMode 'codebase'): blobs + project-tree mirror ---
+// --- Blobs: My images and review photos, stored by content hash ---
 import { createHash } from 'node:crypto';
 import { utimes } from 'node:fs/promises';
 
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 const blob = (text) => ({ hash: sha(text), bytes: new TextEncoder().encode(text) });
-const codebaseRow = (id, name, trees) => ({
+// An app whose My images list holds these blobs.
+const imagesRow = (id, name, hashes) => ({
   id,
   name,
   updatedAt: new Date().toISOString(),
   data: {
-    studioMode: 'codebase',
-    versions: trees.map((tree) => ({ tree, assets: {} })),
-    currentVersionIndex: trees.length - 1,
+    versions: [{ files: { 'index.html': '<h1>x</h1>' } }],
+    currentVersionIndex: 0,
+    images: hashes.map((hash, i) => ({ hash, name: `image-${i}.jpg`, type: 'image/jpeg' })),
   },
 });
 
-test('codebase blobs: content must match its hash; read back by id', () => withStore(async (store) => {
+test('blobs: content must match its hash; read back by id', () => withStore(async (store) => {
   await assert.rejects(store.putBlobs('1', [{ hash: sha('a'), bytes: new TextEncoder().encode('b') }]), /does not match/);
   await assert.rejects(store.putBlobs('../x', [blob('a')]), /Invalid project id/);
   await assert.rejects(store.putBlobs('1', [{ hash: 'nothex', bytes: new Uint8Array(1) }]), /Invalid blob/);
@@ -216,57 +217,46 @@ test('codebase blobs: content must match its hash; read back by id', () => withS
   assert.equal((await store.readBlob('1', sha('world'))).toString(), 'world');
 }));
 
-test('codebase: orphan blobs move in on first save; site/ is the real project tree', () => withStore(async (store, dir) => {
-  const app = 'export default 1';
-  const pkg = '{"name":"acme"}';
-  await store.putBlobs('42', [blob(app), blob(pkg)]);
-  assert.ok(existsSync(join(dir, 'app-data', 'blobs', '42', sha(app))), 'kept aside before the project has a folder');
-  await store.save(codebaseRow('42', 'Acme Site', [{ 'src/App.tsx': sha(app), 'package.json': sha(pkg) }]));
+test('orphan blobs move in on first save', () => withStore(async (store, dir) => {
+  const image = 'jpeg bytes';
+  await store.putBlobs('42', [blob(image)]);
+  assert.ok(existsSync(join(dir, 'app-data', 'blobs', '42', sha(image))), 'kept aside before the project has a folder');
+  await store.save(imagesRow('42', 'Acme Site', [sha(image)]));
   const folder = join(store.root, 'Acme Site');
-  assert.ok(existsSync(join(folder, 'blobs', sha(app))));
+  assert.ok(existsSync(join(folder, 'blobs', sha(image))));
   assert.ok(!existsSync(join(dir, 'app-data', 'blobs', '42')), 'orphan blobs adopted');
-  assert.equal(await readFile(join(folder, 'site', 'src', 'App.tsx'), 'utf8'), app);
-  assert.equal(await readFile(join(folder, 'site', 'package.json'), 'utf8'), pkg);
-  // project.json holds hashes, not file contents
-  const saved = await readFile(join(folder, 'project.json'), 'utf8');
-  assert.ok(!saved.includes('export default 1'));
-
-  // Next version drops App.tsx: only files AppBlips wrote are removed.
-  await mkdir(join(folder, 'site', 'node_modules', 'react'), { recursive: true });
-  await writeFile(join(folder, 'site', 'node_modules', 'react', 'index.js'), 'user installed');
-  const page = 'export const About = 1';
-  await store.putBlobs('42', [blob(page)]);
-  await store.save(codebaseRow('42', 'Acme Site', [
-    { 'src/App.tsx': sha(app), 'package.json': sha(pkg) },
-    { 'src/About.tsx': sha(page), 'package.json': sha(pkg) },
-  ]));
-  assert.ok(!existsSync(join(folder, 'site', 'src', 'App.tsx')));
-  assert.equal(await readFile(join(folder, 'site', 'src', 'About.tsx'), 'utf8'), page);
-  assert.equal(await readFile(join(folder, 'site', 'node_modules', 'react', 'index.js'), 'utf8'), 'user installed');
 }));
 
-test('codebase mirror refuses paths that escape the site folder', () => withStore(async (store) => {
-  const text = 'x';
-  await store.putBlobs('7', [blob(text)]);
-  await store.save(codebaseRow('7', 'Evil', [{ '../../outside.txt': sha(text), 'ok.txt': sha(text) }]));
-  const folder = join(store.root, 'Evil');
-  assert.ok(existsSync(join(folder, 'site', 'ok.txt')));
-  assert.ok(!existsSync(join(store.root, 'outside.txt')));
-  assert.ok(!existsSync(join(folder, 'outside.txt')));
+test('a React + Vite project (no longer supported) keeps its folder and blobs when saved', () => withStore(async (store) => {
+  const app = 'export default 1';
+  await store.putBlobs('43', [blob(app)]);
+  const retired = (name) => ({ id: '43', name, updatedAt: new Date().toISOString(), data: {
+    studioMode: 'codebase', versions: [{ tree: { 'src/App.tsx': sha(app) }, assets: {} }], currentVersionIndex: 0,
+  } });
+  await store.save(retired('Old React'));
+  const folder = join(store.root, 'Old React');
+  await mkdir(join(folder, 'site', 'src'), { recursive: true });
+  await writeFile(join(folder, 'site', 'src', 'App.tsx'), app);
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  await utimes(join(folder, 'blobs', sha(app)), twoHoursAgo, twoHoursAgo);
+  const again = createProjectStore({ root: store.root, orphanDir: join(store.root, '..', 'app-data') });
+  await again.save(retired('Old React'));
+  assert.equal(await readFile(join(folder, 'site', 'src', 'App.tsx'), 'utf8'), app, 'site/ left alone');
+  assert.ok(existsSync(join(folder, 'blobs', sha(app))), 'its files are still referenced');
 }));
 
-test('codebase blob GC deletes only old unreferenced blobs', () => withStore(async (store) => {
+test('blob GC deletes only old unreferenced blobs', () => withStore(async (store) => {
   const keep = 'keep';
   const old = 'old';
   const fresh = 'fresh';
-  await store.save(codebaseRow('9', 'GC', [{ 'a.txt': sha(keep) }]));
+  await store.save(imagesRow('9', 'GC', [sha(keep)]));
   await store.putBlobs('9', [blob(keep), blob(old), blob(fresh)]);
   const blobs = join(store.root, 'GC', 'blobs');
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
   await utimes(join(blobs, sha(old)), twoHoursAgo, twoHoursAgo);
   // A new store instance has no GC throttle history.
   const again = createProjectStore({ root: store.root, orphanDir: join(store.root, '..', 'app-data') });
-  await again.save(codebaseRow('9', 'GC', [{ 'a.txt': sha(keep) }]));
+  await again.save(imagesRow('9', 'GC', [sha(keep)]));
   assert.ok(existsSync(join(blobs, sha(keep))));
   assert.ok(existsSync(join(blobs, sha(fresh))), 'young unreferenced blob kept (its row may not be saved yet)');
   assert.ok(!existsSync(join(blobs, sha(old))));
@@ -287,18 +277,18 @@ test('review photos: orphan blobs move into an app project; GC keeps cited ones'
   assert.ok(!existsSync(join(dir, 'app-data', 'blobs', '55')));
   assert.equal((await store.readBlob('55', sha(photo))).toString(), photo);
 
-  // A codebase's GC must not delete a photo its versions cite.
-  const tree = 'tree';
-  await store.save(codebaseRow('56', 'Reviewed Codebase', [{ 'a.txt': sha(tree) }]));
-  await store.putBlobs('56', [blob(tree), blob(photo)]);
-  const codebaseBlobs = join(store.root, 'Reviewed Codebase', 'blobs');
+  // GC in a project with other blobs must not delete a photo its versions cite.
+  const image = 'image';
+  await store.save(imagesRow('56', 'Reviewed Gallery', [sha(image)]));
+  await store.putBlobs('56', [blob(image), blob(photo)]);
+  const galleryBlobs = join(store.root, 'Reviewed Gallery', 'blobs');
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-  await utimes(join(codebaseBlobs, sha(photo)), twoHoursAgo, twoHoursAgo);
-  const cited = codebaseRow('56', 'Reviewed Codebase', [{ 'a.txt': sha(tree) }]);
+  await utimes(join(galleryBlobs, sha(photo)), twoHoursAgo, twoHoursAgo);
+  const cited = imagesRow('56', 'Reviewed Gallery', [sha(image)]);
   cited.data.versions[0].qualityReview = { problems: [{ photo: sha(photo) }] };
   const again = createProjectStore({ root: store.root, orphanDir: join(dir, 'app-data') });
   await again.save(cited);
-  assert.ok(existsSync(join(codebaseBlobs, sha(photo))));
+  assert.ok(existsSync(join(galleryBlobs, sha(photo))));
 }));
 
 // --- My images: the gallery's blobs belong to the row, not to a version ---
@@ -351,14 +341,14 @@ test('missingBlobs reports what is not on disk, so deleted blobs are stored agai
   const kept = 'kept';
   const gone = 'gone';
   await store.putBlobs('5', [blob(kept), blob(gone)]);
-  await store.save(codebaseRow('5', 'Blobs', [{ 'a.txt': sha(kept) }]));
+  await store.save(imagesRow('5', 'Blobs', [sha(kept)]));
   assert.deepEqual(await store.missingBlobs('5', [sha(kept), sha(gone), sha('never')]), [sha('never')]);
   // An hour later the cleanup removes the unreferenced blob...
   const blobs = join(store.root, 'Blobs', 'blobs');
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
   await utimes(join(blobs, sha(gone)), twoHoursAgo, twoHoursAgo);
   const again = createProjectStore({ root: store.root, orphanDir: join(store.root, '..', 'app-data') });
-  await again.save(codebaseRow('5', 'Blobs', [{ 'a.txt': sha(kept) }]));
+  await again.save(imagesRow('5', 'Blobs', [sha(kept)]));
   assert.ok(!existsSync(join(blobs, sha(gone))));
   // ...and a version that brings the content back learns it must be sent.
   assert.deepEqual(await again.missingBlobs('5', [sha(kept), sha(gone)]), [sha(gone)]);
@@ -377,20 +367,4 @@ test('writes queued during a folder move wait for it', () => withStore(async (st
   await saved;
   assert.ok(existsSync(join(target, 'One', 'app-data.json')));
   assert.ok(!existsSync(join(dir, 'Projects', 'One')));
-}));
-
-test('the site mirror never writes through a link inside site/', { skip: process.platform === 'win32' }, () => withStore(async (store, dir) => {
-  const { symlink } = await import('node:fs/promises');
-  const first = 'first';
-  await store.putBlobs('8', [blob(first)]);
-  await store.save(codebaseRow('8', 'Linked', [{ 'ok.txt': sha(first) }]));
-  const folder = join(store.root, 'Linked');
-  const outside = join(dir, 'outside');
-  await mkdir(outside, { recursive: true });
-  await symlink(outside, join(folder, 'site', 'public'));
-  const second = 'second';
-  await store.putBlobs('8', [blob(second)]);
-  await store.save(codebaseRow('8', 'Linked', [{ 'ok.txt': sha(first) }, { 'ok.txt': sha(first), 'public/x.txt': sha(second) }]));
-  assert.ok(!existsSync(join(outside, 'x.txt')), 'wrote through the link');
-  assert.equal(await readFile(join(folder, 'site', 'ok.txt'), 'utf8'), first);
 }));

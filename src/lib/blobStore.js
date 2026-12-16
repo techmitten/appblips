@@ -1,12 +1,11 @@
-// Content-addressed file store for imported codebases (file text and binary
-// assets, keyed by sha256). The desktop app keeps blobs on disk in each
-// project's blobs/ folder (electron/projectStore.js, over IPC); the browser
-// dev build (`npm run dev`) uses IndexedDB. Reads are served from an
-// in-memory cache that load paths fill first (ensure), so unpacking a saved
-// version stays synchronous.
+// Content-addressed file store for My images (keyed by sha256). The desktop
+// app keeps blobs on disk in each project's blobs/ folder
+// (electron/projectStore.js, over IPC); the browser uses IndexedDB. Reads are
+// served from an in-memory cache that load paths fill first (ensure), so
+// reading bytes stays synchronous.
 import { desktopBridge, isDesktop } from './desktop.js';
-import { HASH_RE } from './codebase/paths.js';
-import { toBytes } from './codebase/hash.js';
+import { HASH_RE } from './projectPaths.js';
+import { toBytes } from './hash.js';
 
 const bytesCache = new Map(); // hash -> Uint8Array
 const textCache = new Map(); // hash -> string
@@ -15,7 +14,6 @@ const textCache = new Map(); // hash -> string
 // cleanup deletes blobs no version references any more, so a hash stored
 // once may be gone by the time the same content comes back.
 const stored = new Map();
-const decoder = new TextDecoder();
 let androidBlobs = null;
 
 /** Registers the Android Directory.Data blob backend. */
@@ -168,15 +166,6 @@ export async function ensureBlobs(projectId, hashes) {
     remember(hash, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
     known.add(hash);
   }
-}
-
-export function blobText(hash) {
-  if (textCache.has(hash)) return textCache.get(hash);
-  const bytes = bytesCache.get(hash);
-  if (!bytes) return undefined;
-  const text = decoder.decode(bytes);
-  textCache.set(hash, text);
-  return text;
 }
 
 export function blobBytes(hash) {

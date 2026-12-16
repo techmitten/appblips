@@ -31,8 +31,6 @@ With **Multi-file projects** on, a new app or game is a few plain files with no 
 
 You can watch each file appear in the **Code** tab as the AI writes it. Later changes can edit the files that need it or add new ones. Every tool, [connector](/features/connectors), [**Publish**](/features/publishing) and [**Export**](/features/exporting) work the same as for a single-file project.
 
-React + Vite projects come only from [importing a project](/features/importing-sites). Apps that were built as React + Vite projects before this change stay that way.
-
 ## Write your first prompt
 
 A prompt is the message that tells the AI what to build.
@@ -183,7 +181,7 @@ A site gets at most three, and simple sites usually get none. Name a library in 
 
 ## Automatic error fixing
 
-Before saving an HTML app, website or game, AppBlips checks for JavaScript syntax errors, broken links to project pages, and missing scripts or stylesheets. For React + Vite projects, it checks dependency conflicts and tries to bundle the app for preview. It asks the AI to fix problems it finds. If the checks still fail, the chat shows what failed and your previous version stays active.
+Before saving an HTML app, website or game, AppBlips checks for JavaScript syntax errors, broken links to project pages, and missing scripts or stylesheets. It asks the AI to fix problems it finds. If the checks still fail, the chat shows what failed and your previous version stays active.
 
 After the build opens in the preview, AppBlips watches for errors while it runs. The preview shows **An error was found** during a runtime repair, and you can click **Cancel** to stop. A saved fix becomes a version you can undo. It doesn't auto-fix errors in code you edited yourself. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
 

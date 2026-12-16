@@ -15,7 +15,7 @@ import {
   addAgentAttachments, formatFileSize as formatSize, MAX_AGENT_ATTACHMENTS, MAX_MESSAGE_IMAGES,
 } from '../lib/agentAttachments';
 import { blobBytes, cacheBlobs, ensureBlobs, putBlobs } from '../lib/blobStore';
-import { sha256Hex } from '../lib/codebase/hash';
+import { sha256Hex } from '../lib/hash';
 import { checkContent } from '../lib/moderation';
 import { AGENT_REOPENED_NOTE as REOPENED_NOTE, agentAttachedNote } from '../../electron/server/moderationPass.js';
 import { repairConversation, withoutOldImages } from '../../electron/server/agentContext.js';

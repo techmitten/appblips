@@ -11,7 +11,7 @@
 // Bytes live in the project's content-addressed blob store (blobStore.js);
 // the project row keeps only [{ hash, name, type, width, height, note, enabled? }].
 import { SITE_IMAGE_PATH_RE, MAX_SITE_IMAGES_BYTES, bytesToBase64 } from './siteImages.js';
-import { sha256Hex } from './codebase/hash.js';
+import { sha256Hex } from './hash.js';
 import { loadConnectors } from './connectors.js';
 
 export const MAX_GALLERY_IMAGES = 25;

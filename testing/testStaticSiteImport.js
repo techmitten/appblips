@@ -196,10 +196,11 @@ test('errors: no pages, no index among several, too many pages, too large', asyn
 });
 
 test('detectZipKind tells React + Vite projects from static sites', async () => {
-  assert.equal(await detectZipKind(zip({ 'site/package.json': JSON.stringify({ devDependencies: { vite: '5' }, dependencies: { react: '18' } }), 'site/index.html': '' })), 'codebase');
+  assert.equal(await detectZipKind(zip({ 'site/package.json': JSON.stringify({ devDependencies: { vite: '5' }, dependencies: { react: '18' } }), 'site/index.html': '' })), 'package');
   assert.equal(await detectZipKind(zip({ 'site/index.html': '', 'site/style.css': '' })), 'static');
   assert.equal(await detectZipKind(zip({ 'package.json': '{"devDependencies":{"sass":"1"}}', 'index.html': '' })), 'static');
-  assert.equal(await detectZipKind(zip({ 'readme.md': '' })), 'codebase');
+  assert.equal(await detectZipKind(zip({ 'readme.md': '' })), 'unknown');
+  await assert.rejects(detectZipKind(enc('not a zip')), /could not be opened/);
 });
 
 test('page names and library detection', () => {

@@ -30,7 +30,7 @@ try {
   };
 
   // A preview screenshot: the reply sees it and is told to acknowledge it.
-  for (const studioMode of ['app', 'website', 'game', 'codebase']) {
+  for (const studioMode of ['app', 'website', 'game']) {
     requests = [];
     const reply = await generateChatReply({ prompt: 'Fix this button', currentCode: '<html></html>', studioMode, attachment: shot });
     assert.match(reply, /^I can see your screenshot/);

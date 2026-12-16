@@ -50,14 +50,14 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 - **Studios und Projektformate** — Auto Studio wählt anhand deiner Eingabe App, Website oder Game. Standardmäßig verwenden App Studio und Game Studio separate HTML-, CSS- und JavaScript-Dateien, und Website Studio kann jede Seite als eigene HTML-Datei anlegen. Für eine einzelne HTML-Datei schaltest du vor dem ersten Build **Multi-file projects** unter **Settings → AI** aus. [Studio-Anleitung](docs/features/building-apps.mdx)
 - **Sofortige Live-Vorschau** — Verfolge das Rendering deines Projekts in einer isolierten Sandbox-Ansicht mit Umschalter für Desktop/Mobilgeräte und Zoom-Steuerung.
 - **Visuelles Bearbeiten per Klick** — Wähle Elemente direkt im Website Studio aus, um Texte zu bearbeiten, Bilder auszutauschen, Links zu aktualisieren oder über das Kontextmenü gezielte KI-Anpassungen auszulösen.
-- **Integrierter Code-Editor** — Unter **Files** kannst du den Quellcode von React- und Vite-Projekten ansehen und bearbeiten. Für HTML-Seiten sowie App- und Spieldateien öffnest du **Code**. Manuelle Änderungen werden als neue Versionen gespeichert.
+- **Integrierter Code-Editor** — Unter **Code** kannst du HTML-Seiten sowie App- und Spieldateien ansehen und bearbeiten. Manuelle Änderungen werden als neue Versionen gespeichert.
 - **Projekt-Bildergalerie („My Images“)** — Für HTML-Projekte kannst du eigene Bilder hochladen oder kostenlose Fotos von Pixabay verwenden und sie in deinen Prompts erwähnen.
 - **Lokale Spracheingabe** — Diktiere Prompts mithilfe eines integrierten Whisper-Modells, das vollständig lokal auf deinem Gerät läuft – es verlassen keinerlei Audiodaten deinen Rechner.
 - **Automatische Versionierung** — Jede KI-Generierung und manuelle Bearbeitung wird als Snapshot gespeichert, den du jederzeit rückgängig machen oder wiederherstellen kannst.
 
 ### KI & Integrationen
 - **Bring Your Own Key (BYOK)** — Verbinde einen API-Schlüssel von Anthropic, OpenAI, Gemini, xAI, DeepSeek oder OpenRouter mit konfigurierbaren Reasoning-Stufen der Modelle.
-- **Erweiterungen** — Ergänze unterstützte HTML-Projekte um Kontaktformulare, Analysen, Chats, Zahlungen und mehr. Bei KI-Änderungen an React- und Vite-Projekten kann Tavily für die Websuche eingesetzt werden. [Anleitung zu Erweiterungen](docs/features/connectors.mdx)
+- **Erweiterungen** — Ergänze unterstützte HTML-Projekte um Kontaktformulare, Analysen, Chats, Zahlungen und mehr. [Anleitung zu Erweiterungen](docs/features/connectors.mdx)
 - **Integriertes SEO** — Richte unter **Settings → Tools** Metadaten für HTML-Projekte ein. Geeignete Website-ZIP-Exporte und veröffentlichte Websites können `sitemap.xml` und `robots.txt` enthalten.
 
 ### Agent
@@ -65,10 +65,10 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 - **Läuft mit deinem Pollen, private Cloud-Sandbox** — Melde dich bei Pollinations an, und der Agent (Antworten, Websuche und Computer) läuft mit deinem eigenen Pollen. Kein API-Schlüssel nötig. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 10 Minuten Inaktivität. [Mehr erfahren](https://docs.appblips.com/features/agent).
 
 ### Import, Export & Veröffentlichung
-- **Flexibler Export** — Einzeldatei-Projekte lädst du als HTML herunter, mehrseitige Websites sowie Apps und Spiele mit mehreren Dateien als ZIP und React- und Vite-Projekte als Quellcode-ZIP. [Export-Anleitung](docs/features/exporting.mdx)
-- **Projekt-Import** — Importiere mit AppBlips exportierte Projekte erneut, einschließlich Einzeldatei-HTML-Seiten, mehrdateiiger `.zip`-Exporte und React-+-Vite-`.zip`-Projekte.
-- **Web-Veröffentlichung mit einem Klick** — Veröffentliche HTML-Apps, Websites und Spiele direkt aus AppBlips auf einer kostenlosen `*.surge.sh`-Adresse oder deiner eigenen Domain. Für React- und Vite-Projekte exportierst du den Quellcode und erstellst mit `npm install` und `npm run build` die Dateien für deinen Webhost.
-- **Projektsicherungen** — Unter **Settings → Data** sichert **Export all projects** deine HTML-Projekte samt Versionsverlauf. **Download all projects as a .zip** speichert die aktuellen Dateien einschließlich des Quellcodes von React- und Vite-Projekten. [Dateneinstellungen](docs/reference/settings.mdx#data)
+- **Flexibler Export** — Einzeldatei-Projekte lädst du als HTML herunter, mehrseitige Websites sowie Apps und Spiele mit mehreren Dateien als ZIP und Apps mit React auch als React-Projekt-ZIP. [Export-Anleitung](docs/features/exporting.mdx)
+- **Projekt-Import** — Importiere mit AppBlips exportierte Projekte erneut: Einzeldatei-HTML-Seiten und mehrdateiige `.zip`-Exporte. React-+-Vite-Projekte werden nicht mehr unterstützt.
+- **Web-Veröffentlichung mit einem Klick** — Veröffentliche HTML-Apps, Websites und Spiele direkt aus AppBlips auf einer kostenlosen `*.surge.sh`-Adresse oder deiner eigenen Domain.
+- **Projektsicherungen** — Unter **Settings → Data** sichert **Export all projects** deine Projekte samt Versionsverlauf. **Download all projects as a .zip** speichert die aktuellen Dateien. [Dateneinstellungen](docs/reference/settings.mdx#data)
 - **Community Explore** — Durchstöbere von der Community erstellte Websites und Spiele direkt in der App und reiche deine eigenen Kreationen ein.
 
 ---

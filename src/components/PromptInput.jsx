@@ -126,10 +126,10 @@ export default function PromptInput({
 
   // Skill commands (lib/skills.js): typing "/" at the start of the prompt
   // lists the skills; Tab or Enter fills one in, Escape hides the list until
-  // the prompt changes. Imported codebases have their own pipeline, without skills.
+  // the prompt changes.
   const [commandIndex, setCommandIndex] = useState(0);
   const [commandsDismissedFor, setCommandsDismissedFor] = useState(null);
-  const commandMatches = studioMode === 'codebase' || isGenerating || commandsDismissedFor === prompt ? [] : matchSkillCommands(prompt);
+  const commandMatches = isGenerating || commandsDismissedFor === prompt ? [] : matchSkillCommands(prompt);
   const activeCommand = commandMatches[Math.min(commandIndex, commandMatches.length - 1)];
   const chooseCommand = (skill) => {
     handleChange(`/${skill.command} `);

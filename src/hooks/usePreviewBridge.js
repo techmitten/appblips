@@ -59,7 +59,6 @@ export default function usePreviewBridge({
   onElementDrop,
   onInsertMenu,
   onNavigatePage,
-  onRouteChange,
   // Puter calls from the page's stand-in `puter` (lib/puterHelper.js):
   // ({ method, args, onChunk }) => Promise of the result (lib/puterHost.js).
   onPuterCall,
@@ -79,7 +78,6 @@ export default function usePreviewBridge({
   const onElementDropRef = useRef(onElementDrop);
   const onInsertMenuRef = useRef(onInsertMenu);
   const onNavigatePageRef = useRef(onNavigatePage);
-  const onRouteChangeRef = useRef(onRouteChange);
   const onPuterCallRef = useRef(onPuterCall);
   const recentTokensRef = useRef(new Set(previewToken ? [previewToken] : []));
   // The token of the document the iframe is navigating TO. `send` reads this
@@ -128,7 +126,6 @@ export default function usePreviewBridge({
     onElementDropRef.current = onElementDrop;
     onInsertMenuRef.current = onInsertMenu;
     onNavigatePageRef.current = onNavigatePage;
-    onRouteChangeRef.current = onRouteChange;
     onPuterCallRef.current = onPuterCall;
     currentTokenRef.current = previewToken;
     editingEnabledRef.current = editingEnabled;
@@ -254,12 +251,6 @@ export default function usePreviewBridge({
         // resolves to one of the project's own pages.
         const href = data.payload?.href;
         if (typeof href === 'string' && href.length < 500 && onNavigatePageRef.current) onNavigatePageRef.current(href);
-      }
-      else if (data.type === 'route-changed') {
-        // Imported codebases: the router shim reports each client-side route.
-        // Untrusted, so only a plain path of sane length is passed on.
-        const path = data.payload?.path;
-        if (typeof path === 'string' && path.length < 2000 && path.startsWith('/') && onRouteChangeRef.current) onRouteChangeRef.current(path);
       }
       else if (data.type === 'nav-state') {
         setNavState({ canGoBack: !!data.payload?.canGoBack, canGoForward: !!data.payload?.canGoForward });

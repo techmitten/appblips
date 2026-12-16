@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { handleChatProxy } from './server/chatProxy.js';
 import { SECURITY_HEADERS, MIME_TYPES } from './server/staticFiles.js';
 import { createProjectStore, isValidProjectId, writeFileAtomic, PROJECT_FILE } from './projectStore.js';
-import { HASH_RE, mimeTypeFor } from '../src/lib/codebase/paths.js';
+import { HASH_RE, mimeTypeFor } from '../src/lib/projectPaths.js';
 import { createProviderStore } from './providerStore.js';
 import { createSurgeStore } from './surgeStore.js';
 import { handleSurgeApi } from './server/surgeApi.js';
@@ -180,9 +180,9 @@ async function serveStatic(pathname) {
   }
 }
 
-// Images, fonts and other files of imported codebases, for the sandboxed
-// preview: appblips://assets/<projectId>/<sha256>.<ext>. A separate host, so
-// a different origin from appblips://app: even an SVG opened on its own could
+// My images files, for the sandboxed preview:
+// appblips://assets/<projectId>/<sha256>.<ext>. A separate host, so a
+// different origin from appblips://app: even an SVG opened on its own could
 // not reach the app's storage, and `CSP: sandbox` gives such a document an
 // opaque origin anyway. The preview frame is opaque-origin, so fonts and
 // fetch() need ACAO: *. Only content-addressed blobs of a known project id

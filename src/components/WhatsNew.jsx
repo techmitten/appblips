@@ -140,7 +140,7 @@ const UPDATES = [
     category: 'Workflow',
     Icon: FolderUp,
     title: 'Your next project can start with what you already have.',
-    description: 'Import an HTML page, a website ZIP or a React + Vite project, then keep editing with AI. Export your work or publish it when you’re ready to share.',
+    description: 'Import an AppBlips HTML page or a multi-file ZIP, then keep editing with AI. Export your work or publish it when you’re ready to share.',
     href: DOCS_URL,
     label: 'Read the docs',
   },

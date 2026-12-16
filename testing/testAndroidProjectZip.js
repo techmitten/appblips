@@ -35,13 +35,11 @@ test('latestProjectVersion picks currentVersionIndex or latest code version', ()
   assert.equal(latestProjectVersion({ versions: [] }), null);
 });
 
-test('isImportedProject spots imported codebases, imported sites and uploads', () => {
-  assert.equal(isImportedProject({ studioMode: 'codebase', codebase: { importedAt: '2026-01-01T00:00:00Z' }, versions: [] }), true);
+test('isImportedProject spots imported sites and uploads', () => {
   assert.equal(isImportedProject({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Imported website', files: {} }, { editMode: 'surgical' }] }), true);
   assert.equal(isImportedProject({ studioMode: 'website', versions: [{ editMode: 'import', editSummary: 'Remixed project', files: {} }] }), false);
   assert.equal(isImportedProject({ uploadedFile: { name: 'site.zip' } }), true);
   assert.equal(isImportedProject({ studioMode: 'app', versions: [{ code: '<h1>Hi</h1>' }] }), false);
-  assert.equal(isImportedProject({ studioMode: 'codebase', codebase: { route: '/' }, versions: [{ editMode: 'full' }] }), false);
   assert.equal(isImportedProject(null), false);
 });
 
@@ -51,4 +49,5 @@ test('packageProjectForAndroid refuses imported projects', async () => {
     /Imported projects/,
   );
   await assert.rejects(packageProjectForAndroid({ uploadedFile: { name: 'site.zip' } }), /Imported projects/);
+  await assert.rejects(packageProjectForAndroid({ studioMode: 'codebase', versions: [{ tree: {} }] }), /no longer supported/);
 });

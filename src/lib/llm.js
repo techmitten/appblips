@@ -79,7 +79,7 @@ import {
 // The studio's lowercase noun, used in prompts, labels and error copy. Games
 // ride the same single-file pipeline as apps -- only the prompts differ.
 const studioNoun = (studioMode) => (
-  studioMode === 'website' ? 'website' : studioMode === 'game' ? 'game' : studioMode === 'codebase' ? 'React project' : 'app'
+  studioMode === 'website' ? 'website' : studioMode === 'game' ? 'game' : 'app'
 );
 
 const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);
@@ -605,7 +605,7 @@ export const requestModelText = async ({
     if (tools) bodyObj.tools = tools;
     if (tool_choice) bodyObj.tool_choice = tool_choice;
     // The device's optional output limits apply to all calls, including code
-    // reviews, repairs, and codebase builds. Empty settings use provider defaults.
+    // reviews and repairs. Empty settings use provider defaults.
     const maxTokens = loadOutputTokenLimit(askMode);
     if (maxTokens != null) bodyObj.max_tokens = maxTokens;
     if (askMode) bodyObj.ask = true;

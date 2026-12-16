@@ -50,14 +50,14 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 - **Estudios y formatos** — Auto studio elige App, Website o Game según lo que pidas. De forma predeterminada, App Studio y Game Studio usan archivos separados de HTML, CSS y JavaScript, y Website Studio puede usar un archivo HTML por página. Para crear un único archivo HTML, desactiva **Multi-file projects** en **Settings → AI** antes de iniciar la primera compilación. [Guía de estudios](docs/features/building-apps.mdx)
 - **Vista previa instantánea en vivo** — Observa cómo se renderiza tu proyecto en una vista aislada (sandbox) con selector de escritorio/móvil y controles de zoom.
 - **Edición visual con un clic** — Selecciona elementos directamente en Website Studio para editar textos, cambiar imágenes, actualizar enlaces o solicitar mejoras puntuales con IA desde el menú contextual.
-- **Editor de código integrado** — Explora y edita el código fuente de React + Vite en **Files**. Usa **Code** para las páginas HTML y los archivos de aplicaciones y juegos. Los cambios manuales se guardan como versiones nuevas.
+- **Editor de código integrado** — Usa **Code** para explorar y editar las páginas HTML y los archivos de aplicaciones y juegos. Los cambios manuales se guardan como versiones nuevas.
 - **Galería de imágenes del proyecto («My Images»)** — En los proyectos HTML puedes subir tus imágenes o usar fotos gratuitas de Pixabay y mencionarlas en tus indicaciones.
 - **Entrada de voz local** — Dicta tus instrucciones mediante un modelo Whisper integrado que se ejecuta por completo en tu dispositivo; ningún audio sale de tu equipo.
 - **Control de versiones automático** — Cada generación y edición manual se guarda como una instantánea que puedes deshacer o restaurar en cualquier momento.
 
 ### IA e integraciones
 - **Trae tu propia clave (BYOK)** — Conecta una clave de API de Anthropic, OpenAI, Gemini, xAI, DeepSeek u OpenRouter con niveles configurables de razonamiento del modelo.
-- **Extensiones** — Añade formularios de contacto, analítica, chat, pagos y otras funciones a los proyectos HTML compatibles. Al editar proyectos de React + Vite, la IA puede usar Tavily para buscar en la web. [Guía de extensiones](docs/features/connectors.mdx)
+- **Extensiones** — Añade formularios de contacto, analítica, chat, pagos y otras funciones a los proyectos HTML compatibles. [Guía de extensiones](docs/features/connectors.mdx)
 - **SEO integrado** — Configura los metadatos de proyectos HTML en **Settings → Tools**. Los ZIP de sitios web y los sitios publicados pueden incluir `sitemap.xml` y `robots.txt` si tienen el SEO configurado.
 
 ### Agente
@@ -65,10 +65,10 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 - **Funciona con tu Pollen, sandbox privado en la nube** — Inicia sesión con Pollinations y el Agent (sus respuestas, búsquedas web y ordenador) funciona con tu propio Pollen. No necesitas clave de API. El ordenador se elimina al terminar el chat o tras unos 10 minutos de inactividad. [Más información](https://docs.appblips.com/features/agent).
 
 ### Importación, exportación y publicación
-- **Exportación flexible** — Descarga los proyectos de un solo archivo como HTML, los sitios de varias páginas y las aplicaciones y juegos de varios archivos como ZIP, y los proyectos de React + Vite como ZIP de código fuente. [Guía de exportación](docs/features/exporting.mdx)
-- **Importación de proyectos** — Vuelve a importar proyectos exportados con AppBlips, incluidas páginas HTML de un solo archivo, exportaciones `.zip` de varios archivos y proyectos `.zip` de React + Vite.
-- **Publicación web con un clic** — Publica aplicaciones HTML, sitios web y juegos desde AppBlips en una dirección gratuita `*.surge.sh` o en tu propio dominio. Para alojar un proyecto de React + Vite, exporta el código fuente y ejecuta `npm install` y `npm run build` para preparar los archivos.
-- **Copias de seguridad** — En **Settings → Data**, usa **Export all projects** para guardar los proyectos HTML con su historial o **Download all projects as a .zip** para guardar los archivos actuales, incluido el código fuente de React + Vite. [Configuración de datos](docs/reference/settings.mdx#data)
+- **Exportación flexible** — Descarga los proyectos de un solo archivo como HTML, los sitios de varias páginas y las aplicaciones y juegos de varios archivos como ZIP, y las aplicaciones que usan React también como ZIP de proyecto React. [Guía de exportación](docs/features/exporting.mdx)
+- **Importación de proyectos** — Vuelve a importar proyectos exportados con AppBlips: páginas HTML de un solo archivo y exportaciones `.zip` de varios archivos. Los proyectos de React + Vite ya no son compatibles.
+- **Publicación web con un clic** — Publica aplicaciones HTML, sitios web y juegos desde AppBlips en una dirección gratuita `*.surge.sh` o en tu propio dominio.
+- **Copias de seguridad** — En **Settings → Data**, usa **Export all projects** para guardar los proyectos con su historial o **Download all projects as a .zip** para guardar los archivos actuales. [Configuración de datos](docs/reference/settings.mdx#data)
 - **Explorar comunidad** — Navega por sitios web y juegos creados por la comunidad dentro de la aplicación y envía tus propias creaciones.
 
 ---

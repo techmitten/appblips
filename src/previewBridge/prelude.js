@@ -1,4 +1,4 @@
-// Preview bridge source, part 1 of 18. Opens the IIFE: codebase mode, the autofocus fix and the build mute.
+// Preview bridge source, part 1 of 18. Opens the IIFE: the autofocus fix and the build mute.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one
@@ -11,9 +11,6 @@ export default `(function () {
   'use strict';
 
   var TOKEN = '__ORION_TOKEN__';
-  // Imported codebases (studioMode 'codebase') are single-page React apps
-  // whose router owns in-app links; see onLinkClick.
-  var PROJECT_MODE = __ORION_PROJECT_MODE__;
   var CHANNEL = '${BRIDGE_CHANNEL}';
   var VERSION = ${BRIDGE_PROTOCOL_VERSION};
 

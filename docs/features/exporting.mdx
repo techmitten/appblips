@@ -4,7 +4,7 @@ sidebarTitle: "Exporting"
 description: "Download your project as files you can open, share or host anywhere."
 ---
 
-Exporting gives you your project as files you can use outside AppBlips. HTML projects are ready to open or host. React + Vite exports contain source files you can edit or build with Node.js.
+Exporting gives you your project as files you can use outside AppBlips. HTML projects are ready to open or host. An app's **React project (.zip)** contains source files you can edit or build with Node.js.
 
 ## Download a project
 
@@ -13,7 +13,7 @@ Exporting gives you your project as files you can use outside AppBlips. HTML pro
     Open it from **Projects** in the side panel.
   </Step>
   <Step title="Download the files">
-    Click **Export** in the preview toolbar for a React + Vite project. For an HTML app, website or game, click the download button next to **Publish** or **Update**.
+    Click the download button next to **Publish** or **Update**.
   </Step>
   <Step title="Save the file">
     The desktop app asks where to save it. A browser usually puts it in **Downloads**.
@@ -22,7 +22,6 @@ Exporting gives you your project as files you can use outside AppBlips. HTML pro
 
 What you get depends on the project:
 
-- **React + Vite project:** a source `.zip` that keeps the project's file paths. See [Run or build a React project](#run-or-build-a-react-project).
 - **Website studio project:** a single `.html` file for one page, or a `.zip` for multiple pages or extra SEO files. For a ZIP, unzip it and open `index.html`.
 - **Multi-file app or game:** a `.zip` with `index.html`, `style.css` and JavaScript files. Keep them together after unzipping. For apps that use React and games that use JavaScript modules, such as Three.js games, serve the folder from a local web server or web host. An app's React code is already converted to plain JavaScript in the download.
 - **Single-file app, website or game:** one `.html` file. A single-file app with embedded JSX also offers a [React project download](#apps-html-file-or-react-project).
@@ -34,7 +33,7 @@ HTML downloads include pictures used from [My images](/features/tools#my-images-
 For a single-file app that uses React, the **Download as** menu offers two choices:
 
 - **HTML file:** opens in any browser and is ready to upload or share. Pick this if you just want to use or host the app.
-- **React project (.zip):** a Vite project for continuing in your own code editor. It needs [Node.js](https://nodejs.org).
+- **React project (.zip):** a Vite project for continuing in your own code editor. It needs [Node.js](https://nodejs.org). It can't be imported back into AppBlips. See [Run or build a React project](#run-or-build-a-react-project).
 
 In the browser version, the download button opens this menu for every project you built in AppBlips, with an extra **Android app (.apk / .aab)** choice that opens [App Publisher](/features/android-studio). Pick **HTML file** for the usual download.
 
@@ -44,14 +43,12 @@ With [Node.js](https://nodejs.org) installed:
 
 1. Unzip the source and open a terminal in the folder containing `package.json`.
 2. Run `npm install` to install dependencies and update the lockfile if requirements changed.
-3. Run `npm run dev` to try the app locally, or `npm run build` to build it for hosting. If an imported project uses a different package manager or build script, follow its own setup instructions.
+3. Run `npm run dev` to try the app locally, or `npm run build` to build it for hosting.
 4. Upload the build output (usually `dist/`) to your web host.
-
-AppBlips warns if it finds a dependency conflict when you export. You can confirm the source download and resolve the conflict before running the project's build.
 
 ## Put your files online
 
-Use a static web host for HTML exports or the build output of a React + Vite project. Free options include:
+Use a static web host for HTML exports or the build output of a React project. Free options include:
 
 - **[Publish](/features/publishing)** from inside AppBlips for HTML apps, websites and games.
 - **[Netlify Drop](https://app.netlify.com/drop):** drag your `.html` file or unzipped folder onto the page.
@@ -61,4 +58,4 @@ Use a static web host for HTML exports or the build output of a React + Vite pro
 
 - Some pages load code libraries such as React, Tailwind CSS or Phaser from a CDN (a free public server for code). Those pages need an internet connection to open.
 - Exported files never contain your AI provider key or the keys AppBlips keeps for Pollinations, Pixabay, Tavily and Surge. They do contain the public values your extensions use, and your Pollinations site key if you chose **My key pays**.
-- To save the current source of every project, including React + Vite projects, use **Settings → Data → Download all projects as a .zip**. For a restorable backup with history for HTML projects, use **Export all projects**. See [Data settings](/reference/settings#data).
+- To save the current files of every project, use **Settings → Data → Download all projects as a .zip**. For a restorable backup with history, use **Export all projects**. See [Data settings](/reference/settings#data).

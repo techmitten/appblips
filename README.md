@@ -60,14 +60,14 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 - **Studio formats** — Auto studio picks App, Website, or Game from your prompt. By default, App studio and Game studio use separate HTML, CSS, and JavaScript files, and Website studio can use a separate HTML file for each page. Turn off **Multi-file projects** in **Settings → AI** before your first build to create one HTML file. [Studio guide](docs/features/building-apps.mdx)
 - **Instant Live Preview** — Watch your project render in a sandboxed view with desktop/mobile toggles and zoom controls.
 - **Visual Click-to-Edit** — Select elements directly in Website Studio to edit text, swap images, update links, or trigger targeted AI refinements from the context menu.
-- **Built-in Code Editor** — Browse and edit React + Vite source in **Files**, or use **Code** for HTML pages and app and game files. Manual edits are saved as new versions.
+- **Built-in Code Editor** — Use **Code** to browse and edit HTML pages and app and game files. Manual edits are saved as new versions.
 - **Project Image Gallery ("My Images")** — For HTML projects, upload your own assets or pull free stock photos via Pixabay, then reference them in your prompts.
 - **Local Voice Input** — Dictate prompts using a bundled Whisper model that runs entirely on your device—no audio ever leaves your machine.
 - **Automatic Versioning** — Every generation and manual edit is saved as a snapshot that you can undo or restore at any time.
 
 ### AI & Integrations
 - **Bring Your Own Key** — Connect an API key from Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter with configurable model reasoning levels.
-- **Extensions** — Add contact forms, analytics, chat, payments, and more to supported HTML projects. React + Vite projects can use Tavily for web search during AI edits. [Extensions guide](docs/features/connectors.mdx)
+- **Extensions** — Add contact forms, analytics, chat, payments, and more to supported HTML projects. [Extensions guide](docs/features/connectors.mdx)
 - **Built-in SEO** — Set up metadata for HTML projects in **Settings → Tools**. With SEO configured, website ZIP exports and published sites can include `sitemap.xml` and `robots.txt`.
 
 ### Agent
@@ -75,10 +75,10 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 - **Runs on Your Pollen, Private Cloud Sandbox** — Sign in with Pollinations and the Agent (its replies, web searches and computer) runs on your own Pollen. No API key needed. The computer is deleted when the chat ends or after about 10 minutes idle. [Learn more](https://docs.appblips.com/features/agent).
 
 ### Import, Export & Publishing
-- **Flexible Export** — Download a single-file project as HTML, a multi-page site or multi-file app or game as a ZIP, or a React + Vite project as a source ZIP. [Export guide](docs/features/exporting.mdx)
-- **Project Import** — Re-import projects exported with AppBlips, including single-file HTML pages, multi-file `.zip` exports, and React + Vite `.zip` projects.
-- **One-Click Web Publishing** — Publish HTML apps, websites, and games from AppBlips to a free `*.surge.sh` address or your own domain. For React + Vite projects, export the source and run `npm install` and `npm run build` to prepare the files for your web host.
-- **Project Backups** — In **Settings → Data**, use **Export all projects** to back up HTML projects with history, or **Download all projects as a .zip** to save the current files, including React + Vite source. [Data settings](docs/reference/settings.mdx#data)
+- **Flexible Export** — Download a single-file project as HTML, a multi-page site or multi-file app or game as a ZIP, or an app that uses React as a React project ZIP. [Export guide](docs/features/exporting.mdx)
+- **Project Import** — Re-import projects exported with AppBlips: single-file HTML pages and multi-file `.zip` exports. React + Vite projects are no longer supported.
+- **One-Click Web Publishing** — Publish HTML apps, websites, and games from AppBlips to a free `*.surge.sh` address or your own domain.
+- **Project Backups** — In **Settings → Data**, use **Export all projects** to back up your projects with history, or **Download all projects as a .zip** to save the current files. [Data settings](docs/reference/settings.mdx#data)
 - **Community Explore** — Browse community-built websites and games inside the app and submit your own creations.
 
 ---

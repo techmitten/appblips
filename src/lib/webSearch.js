@@ -9,7 +9,7 @@
 // startWebSearch picks one for a prompt: Tavily when it is connected (the
 // user set it up on purpose), otherwise the provider's search when it is
 // offered and switched on. The
-// tools go to the edit loops (llm.js, codebase/llm.js) and to the short
+// tools go to the edit loops (llm.js) and to the short
 // research step before a new project's first build (llm.js
 // researchForBuild). Framework-free so it can be tested with plain node.
 //
