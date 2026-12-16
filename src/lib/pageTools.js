@@ -1,7 +1,7 @@
 // Tool execution and validation for multi-file projects (website pages, game
 // stylesheets and scripts). Kept separate from
 // llm.js (which pulls in the app's config) so it can be unit-tested with plain node.
-import { applySurgicalEdits, listSections, viewCode, invalidArgumentsError } from './edits.js';
+import { applySurgicalEdits, findMatches, listSections, viewCode, invalidArgumentsError } from './edits.js';
 import { checkSyntax, checkScriptSyntax } from './syntaxCheck.js';
 import { logWarn } from './errorLog.js';
 import {
@@ -14,6 +14,10 @@ import {
 export const modelEditFailure = ({ failedBlock: _failedBlock, ...rest }) => rest; // eslint-disable-line no-unused-vars
 
 const looksLikeDocument =(html) => typeof html === 'string' && /<html[\s>]|<!doctype html/i.test(html);
+
+// The project's other files that `search` matches somewhere, in file order.
+const otherFilesWith = (files, exclude, search) =>
+  fileNames(files).filter((name) => name !== exclude && findMatches(files[name], search).length > 0);
 
 // Runs one tool call against the site's files. Returns the (possibly updated)
 // files, whether anything changed, and the JSON-able result reported back to
@@ -134,14 +138,51 @@ export const executeFilesTool = (files, toolCall, singleFile = false) => {
     const code = files[file];
     if (name === 'list_sections') return { files, applied: false, result: { success: true, file, sections: listSections(code) } };
     if (name === 'view_code') return { files, applied: false, result: { file, ...viewCode(code, args) } };
-    const result = applySurgicalEdits(code, args.edits);
+    let target = file;
+    let result = applySurgicalEdits(code, args.edits);
+    let redirected = false;
+    if (!result.success && result.failedBlock) {
+      // With several files, the usual reason a search matches nowhere is that
+      // it was sent to the wrong one: file left null (index.html) for code
+      // that lives in app.js, or style.css for a class set in the markup.
+      const elsewhere = otherFilesWith(files, file, result.failedBlock);
+      // Every edit of the call applying cleanly to one other file means
+      // that file was meant: apply them there rather than spend a whole
+      // turn (and its reasoning) on resending the same edits. Only when the
+      // very first edit missed (later misses mean the earlier ones matched
+      // here), and never from one page to another: a website's pages share
+      // their nav and footer, so a match on another page is no sign that
+      // page was meant.
+      const movable = (name) => result.failedEdit === 1 && !(isPageFile(file) && isPageFile(name));
+      const fits = elsewhere
+        .filter(movable)
+        .map((name) => ({ name, attempt: applySurgicalEdits(files[name], args.edits) }))
+        .filter(({ attempt }) => attempt.success);
+      if (fits.length === 1) {
+        target = fits[0].name;
+        result = fits[0].attempt;
+        redirected = true;
+      } else if (elsewhere.length) {
+        result = { ...result, foundIn: elsewhere, hint: `That search text is not in ${file} but is in ${elsewhere.join(', ')}. Pass file: "${elsewhere[0]}" to edit it there.` };
+      }
+    }
     if (!result.success) return { files, applied: false, result: { file, ...modelEditFailure(result) } };
-    const next = { ...files, [file]: result.code };
+    const before = files[target];
+    const next = { ...files, [target]: result.code };
     const limit = checkFilesLimits(next);
     if (limit) return fail(limit);
     // The model gets a short confirmation, not the whole page again: it already
     // has the page and its own edits, and every later turn resends this result.
-    return { files: next, applied: true, result: { success: true, file, changed: result.code !== code } };
+    return {
+      files: next,
+      applied: true,
+      result: {
+        success: true,
+        file: target,
+        changed: result.code !== before,
+        ...(redirected ? { note: `The search text was not in ${file}, so these edits were applied to ${target}, where it matched. Pass file: "${target}" when editing that file.` } : {}),
+      },
+    };
   }
 
   return fail(`Unknown tool: ${name}`);

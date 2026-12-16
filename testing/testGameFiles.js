@@ -115,6 +115,37 @@ test('file tools', () => {
   assert.deepEqual(r.result.files.map((f) => f.name), fileNames(game));
 });
 
+test('an edit sent to the wrong file goes to the one file it fits', () => {
+  // file null means index.html, but the code is in config.js.
+  let r = executeFilesTool(game, call('apply_surgical_edits', { file: null, edits: [{ search: 'speed: 2', replace: 'speed: 3' }] }));
+  assert.ok(r.applied, 'applied where the search text is');
+  assert.equal(r.result.file, 'config.js');
+  assert.match(r.result.note, /config\.js/);
+  assert.equal(r.files['index.html'], game['index.html']);
+  assert.ok(r.files['config.js'].includes('speed: 3'));
+
+  // Text in two other files: nothing moves, and the model is told where it is.
+  r = executeFilesTool(game, call('apply_surgical_edits', { file: 'style.css', edits: [{ search: 'window.Game = window.Game || {};', replace: '' }] }));
+  assert.equal(r.applied, false);
+  assert.deepEqual(r.result.foundIn, ['config.js', 'main.js']);
+  assert.match(r.result.hint, /config\.js/);
+
+  // The first edit matched here, a later one did not: the call stays on this
+  // file and fails, even though that later text is elsewhere.
+  r = executeFilesTool(game, call('apply_surgical_edits', { file: 'config.js', edits: [{ search: 'speed: 2', replace: 'speed: 3' }, { search: 'margin: 0', replace: 'margin: 1px' }] }));
+  assert.equal(r.applied, false);
+  assert.equal(r.result.file, 'config.js');
+  assert.deepEqual(r.result.foundIn, ['style.css']);
+});
+
+test('an edit for one page never moves to another page', () => {
+  const page = (body) => `<!DOCTYPE html><html><head><title>t</title></head><body>${body}</body></html>`;
+  const site = { 'index.html': page('<nav>Home</nav><h1>Welcome</h1>'), 'about.html': page('<nav>About</nav>') };
+  const r = executeFilesTool(site, call('apply_surgical_edits', { file: 'about.html', edits: [{ search: '<h1>Welcome</h1>', replace: '<h1>Hi</h1>' }] }));
+  assert.equal(r.applied, false);
+  assert.deepEqual(r.result.foundIn, ['index.html']);
+});
+
 test('syntax check covers scripts', () => {
   assert.deepEqual(checkSyntaxFiles(game).errors, []);
   const broken = { ...game, 'main.js': 'let x = ;' };

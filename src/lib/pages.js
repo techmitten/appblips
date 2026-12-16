@@ -171,13 +171,20 @@ export function pageTitle(html) {
   return m ? m[1].replace(/\s+/g, ' ').trim() : '';
 }
 
+// How much of a multi-file project the prompt shows. A single-file project
+// always shows its whole page, so this has to be at least as large as the
+// pages that used to be: every file the model cannot see is one it has to read
+// with view_code (a turn, and its reasoning, per 200-line slice) or, worse,
+// edit from memory, with search text that then matches nothing.
+export const PROMPT_FILES_BUDGET = 200_000;
+
 /**
  * Renders the project's code for an LLM prompt. A single page keeps the
  * classic "Current <noun> Code" block. With several files each is fenced under
  * its filename, until `budget` characters are used; the rest are listed by
  * name so the model can pull them in with view_code.
  */
-export function formatFilesForPrompt(files, noun = 'app', budget = 60000) {
+export function formatFilesForPrompt(files, noun = 'app', budget = PROMPT_FILES_BUDGET) {
   const names = fileNames(files);
   if (names.length <= 1) {
     return `Current ${noun} Code:\n\`\`\`html\n${getLanding(files)}\n\`\`\``;

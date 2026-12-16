@@ -1704,6 +1704,9 @@ const generateAppCodeCore = async (
   // Every result carries the whole site so callers can persist all pages.
   const filesResult = () => ({ code: getLanding(workingFiles), files: workingFiles });
   let editsApplied = false;
+  // The last turn's apply_surgical_edits matched nothing, so nothing changed:
+  // the next status says so instead of reading like progress.
+  let editMissed = false;
   let nudged = false;
   let replyParts = [];
   let syntaxErrors = [];
@@ -1767,7 +1770,8 @@ const generateAppCodeCore = async (
     const confirmingEdits = editsApplied && syntaxErrors.length === 0;
     if (turn === 1) reportStatus(isNewGame ? `Planning your ${noun}…` : `Writing edits to your ${noun}…`);
     else if (isNewGame && confirmingEdits) reportStatus(`Writing your ${noun}…`);
-    else if (confirmingEdits) reportStatus('Edits applied — reviewing the result…');
+    else if (confirmingEdits && !editMissed) reportStatus('Edits applied — reviewing the result…');
+    else if (editMissed) reportStatus('An edit didn\'t match the code, so nothing changed — retrying…');
     else reportStatus('Working out the next step…');
 
     const requestTurn = (effort) => requestModelText({
@@ -1825,6 +1829,7 @@ const generateAppCodeCore = async (
     }
 
     const turnStartFiles = workingFiles;
+    editMissed = false;
     for (const toolCall of message.tool_calls) {
       if (toolCall.function?.name === 'ask_clarifying_questions') {
         const { reply, questions } = parseClarifyingQuestionArgs(toolCall.function.arguments);
@@ -1862,6 +1867,12 @@ const generateAppCodeCore = async (
       const { files: nextFiles, applied, result } = executeFilesTool(workingFiles, toolCall, singleFile);
       workingFiles = nextFiles;
       if (applied) editsApplied = true;
+      if (!applied && toolCall.function?.name === 'apply_surgical_edits') {
+        editMissed = true;
+        // File names and counts only: the error text quotes project code.
+        const why = result.ambiguous ? `matched ${result.matchCount} places` : /^Search block not found/.test(result.error || '') ? 'matched nothing' : 'was rejected';
+        logWarn(`apply_surgical_edits on ${result.file || 'index.html'}: edit ${result.failedEdit ?? '?'} ${why}, so none of the call's edits applied${result.foundIn ? ` (its search text is in ${result.foundIn.join(', ')})` : ''}`);
+      }
       messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
     }
     reportChangedPages(onChunk, turnStartFiles, workingFiles);

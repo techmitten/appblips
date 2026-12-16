@@ -31,6 +31,7 @@ const frame = (page) => page.frameLocator('.preview-canvas iframe:not(.pointer-e
 async function openPage(browser, { projectId = '', viewport = VIEWPORT, railOpen = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: SCALE, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  page.setDefaultTimeout(15000);
   page.on('pageerror', (error) => console.warn('  page error:', error.message));
   await page.addInitScript(([projects, current, pinRail]) => {
     if (window !== window.top || sessionStorage.getItem('docs-seeded')) return;
@@ -41,7 +42,7 @@ async function openPage(browser, { projectId = '', viewport = VIEWPORT, railOpen
     localStorage.setItem('appblips-tour-v2', 'dismissed');
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
     if (pinRail) localStorage.setItem('orion-hero-rail-collapsed', 'false');
-    localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2026-11-17', privacy: '2026-11-17', agreedAt: new Date().toISOString() }));
+    localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '9999-12-31', privacy: '9999-12-31', agreedAt: new Date().toISOString() }));
     localStorage.setItem('orion-profile', JSON.stringify({ name: 'Sam', avatar: 'rocket' }));
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
     localStorage.setItem('orion-projects', JSON.stringify(projects));

@@ -2502,6 +2502,14 @@ export default function App({ coldStart = false }) {
         // markers still reach the preview, while chat shows general progress.
         if (isAutoFix && ['content', 'reply', 'reasoning'].includes(kind)) return;
         if (kind === 'thinking_start') {
+          // Every request of a multi-turn edit thinks again before it acts.
+          // These flags only shut out reasoning that arrives after the same
+          // request's code has begun, so each new request reopens them:
+          // otherwise turn 2 onward shows "Thinking…" with its reasoning
+          // dropped, an empty panel for as long as the model thinks.
+          thinkingEndedRef.current = false;
+          streamingCodeStartedRef.current = false;
+          setStreamingReasoning('');
           setThinkingSince((prev) => prev ?? Date.now());
           return;
         }

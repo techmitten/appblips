@@ -1,7 +1,7 @@
 // Run: node --test testing/testSurgicalEdits.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applySurgicalEdits } from '../src/lib/edits.js';
+import { applySurgicalEdits, listSections } from '../src/lib/edits.js';
 
 const edit = (search, replace, extra = {}) => ({ search, replace, ...extra });
 const conservative = { conservative: true };
@@ -65,4 +65,24 @@ test('legacy whitespace fallback stays available and refuses overlapping replace
   const result = applySurgicalEdits(' x\n x\n x', [edit('x\nx', 'y', { replace_all: true })]);
   assert.equal(result.success, false);
   assert.match(result.error, /overlap/);
+});
+
+test('a search that matches nowhere reports the closest lines really in the code', () => {
+  const code = ['<header>', '  <nav class="flex gap-4">', '    <a href="#home">Home</a>', '    <a href="#about">About</a>', '  </nav>', '</header>', '<main></main>'].join('\n');
+  // The model remembered the nav's classes wrong; the links are right.
+  const result = applySurgicalEdits(code, [edit('  <nav class="flex gap-6">\n    <a href="#home">Home</a>\n    <a href="#about">About</a>', 'x')]);
+  assert.equal(result.success, false);
+  assert.equal(result.nearestMatch.startLine, 1);
+  assert.match(result.nearestMatch.code, /^2: {3}<nav class="flex gap-4">$/m);
+  assert.match(result.nearestMatch.code, /^4: {5}<a href="#about">About<\/a>$/m);
+  // Nothing in common (or only braces and blank lines): no guess.
+  assert.equal(applySurgicalEdits(code, [edit('function missing() {\n}', 'x')]).nearestMatch, undefined);
+});
+
+test('list_sections finds the stylesheet form of a landmark', () => {
+  const css = ['/* @section: base */', 'body { margin: 0; }', '', '/* @section: hud */', '.hud { top: 0; }', '.a { b: c; } /* @section: not-a-landmark */'].join('\n');
+  assert.deepEqual(listSections(css), [
+    { name: 'base', startLine: 1, endLine: 3 },
+    { name: 'hud', startLine: 4, endLine: 6 },
+  ]);
 });

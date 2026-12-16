@@ -177,6 +177,71 @@ const exactRanges = (code, search, normalizeNewlines) => {
   return ranges;
 };
 
+// Every place `search` matches in `code`, as { start, end } offsets: exact
+// text first, then (when there is none) whole lines compared with their
+// whitespace normalized (only indentation in conservative mode).
+export const findMatches = (code, search, { conservative = false } = {}) => {
+  const exact = exactRanges(code, search, conservative);
+  if (exact.length) return exact;
+  const codeLines = code.split(/\r?\n/);
+  const searchLines = search.split(/\r?\n/);
+  const offsets = [];
+  let offset = 0;
+  for (const line of code.split(/(?<=\n)/)) {
+    offsets.push(offset);
+    offset += line.length;
+  }
+  if (offsets.length < codeLines.length) offsets.push(code.length);
+  const starts = conservative
+    ? codeLines.flatMap((_, i) => i + searchLines.length <= codeLines.length
+      && searchLines.every((line, j) => line.trim() === codeLines[i + j].trim()) ? [i] : [])
+    : findFuzzyMatches(codeLines, searchLines);
+  return starts.map((i) => ({ start: offsets[i], end: offsets[i + searchLines.length - 1] + codeLines[i + searchLines.length - 1].length }));
+};
+
+// When a search block matches nowhere, the lines of the code that come
+// closest: the window where the most of its lines appear in order. The
+// model's search is usually right about where it is editing but wrong about a
+// line or two (a class it remembered differently, an edit it already made),
+// so showing what is really there lets the next attempt copy it instead of
+// guessing again. Null when not even one line of the search is in the code.
+const NEAREST_MAX_LINES = 24;
+const NEAREST_MAX_CHARS = 2400;
+
+export const nearestMatch = (code, search) => {
+  const codeLines = code.split(/\r?\n/);
+  const searchLines = search.split(/\r?\n/);
+  const normalizedCode = codeLines.map(normalizeLine);
+  // Lines this short or this common (a lone brace) say nothing about where
+  // the search was aimed.
+  const telling = (line) => line.length >= 4 && /[\w<]/.test(line);
+  const byText = new Map();
+  normalizedCode.forEach((line, i) => {
+    if (!telling(line)) return;
+    if (!byText.has(line)) byText.set(line, []);
+    byText.get(line).push(i);
+  });
+  const scores = new Map();
+  searchLines.forEach((line, j) => {
+    const normalized = normalizeLine(line);
+    if (!telling(normalized)) return;
+    for (const i of byText.get(normalized) || []) {
+      const start = i - j;
+      scores.set(start, (scores.get(start) || 0) + 1);
+    }
+  });
+  let best = null;
+  for (const [start, score] of scores) {
+    if (!best || score > best.score || (score === best.score && start < best.start)) best = { start, score };
+  }
+  if (!best) return null;
+  const from = Math.max(0, best.start - 1);
+  const to = Math.min(codeLines.length, best.start + searchLines.length + 1, from + NEAREST_MAX_LINES);
+  let text = codeLines.slice(from, to).map((line, k) => `${from + k + 1}: ${line}`).join('\n');
+  if (text.length > NEAREST_MAX_CHARS) text = `${text.slice(0, NEAREST_MAX_CHARS)}\n…`;
+  return { startLine: from + 1, endLine: to, code: text };
+};
+
 export const applySurgicalEdits = (currentCode, edits, { conservative = false } = {}) => {
   if (typeof currentCode !== 'string' || !Array.isArray(edits) || !edits.length) {
     return { success: false, error: 'Provide a non-empty array of search/replace edits.' };
@@ -197,25 +262,14 @@ export const applySurgicalEdits = (currentCode, edits, { conservative = false } 
     }
     if (replaceAll && occurrence != null) return failure('Use either occurrence or replace_all, not both.');
 
-    let matches = exactRanges(newCode, search, conservative);
+    let matches = findMatches(newCode, search, { conservative });
     if (!matches.length) {
-      const codeLines = newCode.split(/\r?\n/);
-      const searchLines = search.split(/\r?\n/);
-      const offsets = [];
-      let offset = 0;
-      for (const line of newCode.split(/(?<=\n)/)) {
-        offsets.push(offset);
-        offset += line.length;
-      }
-      if (offsets.length < codeLines.length) offsets.push(newCode.length);
-      const starts = conservative
-        ? codeLines.flatMap((_, i) => i + searchLines.length <= codeLines.length
-          && searchLines.every((line, j) => line.trim() === codeLines[i + j].trim()) ? [i] : [])
-        : findFuzzyMatches(codeLines, searchLines);
-      matches = starts.map((i) => ({ start: offsets[i], end: offsets[i + searchLines.length - 1] + codeLines[i + searchLines.length - 1].length }));
+      const nearest = nearestMatch(newCode, search);
+      return failure(`Search block not found: "${search.substring(0, 100)}..."`, {
+        failedBlock: search,
+        ...(nearest ? { nearestMatch: nearest } : {}),
+      });
     }
-
-    if (!matches.length) return failure(`Search block not found: "${search.substring(0, 100)}..."`, { failedBlock: search });
     const matchLines = matches.slice(0, 20).map((m) => newCode.slice(0, m.start).split('\n').length);
     if (occurrence != null && occurrence > matches.length) {
       return failure(`occurrence ${occurrence} is out of range; search matches ${matches.length} locations.`, { matchCount: matches.length, matchLines });
@@ -251,15 +305,18 @@ export const applySurgicalEdits = (currentCode, edits, { conservative = false } 
 //
 // A third form, `{/* @section: x */}` on its own line, marks regions inside
 // JSX markup (React apps), where the other two would render as page text.
+//
+// A fourth, `/* @section: x */` on its own line, is the stylesheet form (the
+// game prompt asks for it in .css files), also valid in any script.
 export const SECTION_LANDMARK_RE =
-  /<!--\s*@section:\s*([^\s][^\n]*?)\s*-->|^\s*\/\/\s*@section:\s*([^\s][^\n]*?)\s*$|^\s*\{\s*\/\*\s*@section:\s*([^\s][^\n]*?)\s*\*\/\s*\}\s*$/;
+  /<!--\s*@section:\s*([^\s][^\n]*?)\s*-->|^\s*\/\/\s*@section:\s*([^\s][^\n]*?)\s*$|^\s*\{\s*\/\*\s*@section:\s*([^\s][^\n]*?)\s*\*\/\s*\}\s*$|^\s*\/\*\s*@section:\s*([^\s][^\n]*?)\s*\*\/\s*$/;
 
 export const listSections = (code) => {
   const lines = code.split(/\r?\n/);
   const marks = [];
   lines.forEach((line, i) => {
     const m = line.match(SECTION_LANDMARK_RE);
-    if (m) marks.push({ name: (m[1] ?? m[2] ?? m[3]).trim(), line: i + 1 });
+    if (m) marks.push({ name: (m[1] ?? m[2] ?? m[3] ?? m[4]).trim(), line: i + 1 });
   });
   return marks.map((m, i) => ({
     name: m.name,
