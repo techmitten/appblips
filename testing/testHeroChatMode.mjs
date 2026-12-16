@@ -129,8 +129,6 @@ try {
       const studioLinks = page.locator('.hero-studio-links');
       await expect(studioLinks).toBeVisible();
       const websiteLink = studioLinks.getByRole('button', { name: 'Website studio', exact: true });
-      await websiteLink.hover();
-      await expect(websiteLink).toHaveCSS('text-decoration-line', 'underline');
       await websiteLink.click();
       await expect(websiteLink).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('.hero-crumbs-current')).toHaveText('Website Studio');

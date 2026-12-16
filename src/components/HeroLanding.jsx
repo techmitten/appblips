@@ -1,8 +1,8 @@
 import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, RotateCcw, X, Github } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { TriangleAlert, RotateCcw, X, Github, Sparkles, Box, Monitor, Gamepad2, Layers } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL, isImportedProject, normalizeStudioMode } from '../lib/constants';
 import { isWeb } from '../lib/desktop';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
@@ -48,14 +48,14 @@ const AURORA_PROPS = {
   dpr: 1,
 };
 
-// The studio links below the hero subtitle.
+// The studio choices below the hero subtitle, drawn as one pill bar.
 const STUDIO_SWITCH = [
-  { key: 'auto', label: 'Smart studio (auto-pick)', shortLabel: 'Smart' },
-  { key: 'app', label: 'App studio', shortLabel: 'App' },
-  { key: 'website', label: 'Website studio', shortLabel: 'Website' },
-  { key: 'game', label: 'Game studio', shortLabel: 'Game' },
+  { key: 'auto', label: 'Smart studio (auto-pick)', shortLabel: 'Smart', Icon: Sparkles },
+  { key: 'app', label: 'App studio', shortLabel: 'App', Icon: Box },
+  { key: 'website', label: 'Website studio', shortLabel: 'Website', Icon: Monitor },
+  { key: 'game', label: 'Game studio', shortLabel: 'Game', Icon: Gamepad2 },
   // Runs on the user's own Pollinations sign-in (AgentWorkspace.jsx).
-  { key: 'agent', label: 'Agent (its own computer)', shortLabel: 'Agent' },
+  { key: 'agent', label: 'Agent (its own computer)', shortLabel: 'Agent', Icon: Layers },
 ];
 
 // Switching studio fades the aurora from one studio's colours to the next
@@ -208,62 +208,6 @@ export default function HeroLanding({
   }
   const workspaceActive = Boolean(workspace);
 
-  // The selected studio's red underline (see .hero-studio-underline) is one
-  // bar under the links, not a text decoration on the selected link, so a
-  // studio switch can slide it over instead of popping it off one link and
-  // onto the next. HeroLanding measures the selected link and moves the bar
-  // with transform/width: it snaps into place on first paint, slides on a
-  // studio switch, and snaps again when the row re-lays out (window resize,
-  // wrap). Hidden when no studio mode is selected.
-  const studioLinksRef = useRef(null);
-  const studioUnderlineRef = useRef(null);
-  const underlinePlacedRef = useRef(false);
-  const canSwitchStudios = Boolean(sidebarProps.onNewProject);
-  useLayoutEffect(() => {
-    const nav = studioLinksRef.current;
-    const bar = studioUnderlineRef.current;
-    if (!nav || !bar) return undefined;
-
-    // The links' 0.25rem side padding, so the bar spans the label the way a
-    // text underline would, and the bar's 2px thickness.
-    const LINK_PAD_X = 4;
-    const BAR_HEIGHT = 2;
-
-    // The selected link's box the bar was last drawn at, so re-measures skip
-    // when nothing moved.
-    let lastKey = '';
-    const place = (animate) => {
-      const link = nav.querySelector('.hero-studio-link[aria-pressed="true"]');
-      if (!link) {
-        lastKey = '';
-        bar.style.opacity = '0';
-        return;
-      }
-      // Skip when the selected link is already where we placed the bar (the
-      // ResizeObserver's first callback fires right after observe, and could
-      // otherwise snap the bar mid-slide).
-      const key = `${link.offsetLeft},${link.offsetTop},${link.offsetWidth}`;
-      if (key === lastKey) return;
-      lastKey = key;
-      if (!animate) bar.style.transition = 'none';
-      bar.style.opacity = '1';
-      bar.style.width = `${Math.max(0, link.offsetWidth - LINK_PAD_X * 2)}px`;
-      bar.style.transform = `translate(${link.offsetLeft + LINK_PAD_X}px, ${link.offsetTop + link.offsetHeight - BAR_HEIGHT}px)`;
-      if (!animate) {
-        void bar.offsetWidth; // flush, so the snap is not transitioned
-        bar.style.transition = '';
-      }
-    };
-
-    place(underlinePlacedRef.current);
-    underlinePlacedRef.current = true;
-    // Re-layouts snap rather than slide; a studio switch (this effect's
-    // studioMode dependency) is what slides.
-    const reflow = new ResizeObserver(() => place(false));
-    reflow.observe(nav);
-    return () => reflow.disconnect();
-  }, [studioMode, canSwitchStudios]);
-
   // What's New & Contact: Escape or Back closes the active overlay and puts focus back where it was.
   const [activeOverlay, setActiveOverlay] = useState(null); // null | 'whatsNew' | 'contact'
   useEffect(() => {
@@ -367,8 +311,8 @@ export default function HeroLanding({
                 </h1>
                 <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
                 {sidebarProps.onNewProject && (
-                  <nav ref={studioLinksRef} className="hero-studio-links" aria-label="Studio" data-tour="studios">
-                    {STUDIO_SWITCH.map(({ key, label, shortLabel }) => (
+                  <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
+                    {STUDIO_SWITCH.map(({ key, label, shortLabel, Icon }) => (
                       <button
                         key={key}
                         type="button"
@@ -381,10 +325,10 @@ export default function HeroLanding({
                         }}
                         className="hero-studio-link"
                       >
-                        {shortLabel}
+                        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                        <span>{shortLabel}</span>
                       </button>
                     ))}
-                    <span ref={studioUnderlineRef} className="hero-studio-underline" aria-hidden="true" />
                   </nav>
                 )}
               </div>
