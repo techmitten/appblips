@@ -2289,7 +2289,8 @@ export default function App({ coldStart = false }) {
     const runId = ++generationRunRef.current;
     setIsGenerating(true);
     isGeneratingRef.current = true;
-    setMobileView(chatMode === 'ask' ? 'chat' : 'preview');
+    // On phones/tablets stay on the chat tab; the user opens Preview themselves.
+    if (chatMode === 'ask') setMobileView('chat');
     if (showHero && chatMode === 'ask') setBuildPaneCollapsed(false);
     if (chatMode === 'build' && !isWideLayout()) {
       setActiveTab('preview');
