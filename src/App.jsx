@@ -165,9 +165,11 @@ export default function App({ coldStart = false }) {
   const [buildReasoningEffort, setBuildReasoningEffort] = useState(() => loadSavedReasoningEffort());
   // The levels the active provider and model accept. The saved choice is kept
   // as picked (so switching back to a provider restores it); until the user
-  // picks one, Anthropic defaults to Low and other providers default to Medium.
+  // picks one, every provider defaults to the model's lowest level that still
+  // reasons (Minimal or Low; never Off).
   const reasoning = useReasoningLevels();
-  const desiredReasoningEffort = buildReasoningEffort ?? (reasoning.providerId === 'anthropic' ? 'low' : 'medium');
+  const lowestReasoningEffort = reasoning.levels.find((level) => level !== 'none') ?? 'low';
+  const desiredReasoningEffort = buildReasoningEffort ?? lowestReasoningEffort;
   const effectiveReasoningEffort = nearestLevel(desiredReasoningEffort, reasoning.levels) ?? 'none';
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   // Tab to open Settings on (e.g. the hero rail's Extensions link); null = last used.

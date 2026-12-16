@@ -57,17 +57,16 @@ const PROVIDER_NAMES = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemi
 // App). The saved choice isn't overwritten when it isn't offered: the
 // nearest offered level is shown and used until the user picks one.
 function ReasoningSetting({ value, onChange, reasoning }) {
-  const { levels, defaultLevel, note, providerId, model } = reasoning;
+  const { levels, note, providerId, model } = reasoning;
   const source = providerId ? `${PROVIDER_NAMES[providerId] || providerId} · ${model}` : null;
   const shown = nearestLevel(value, levels);
   const options = levels.map((level) => ({
     value: level,
     label: EFFORT_LABELS[level],
     hint: EFFORT_HINTS[level],
-    badge: level === defaultLevel ? 'Default' : undefined,
   }));
   const description = levels.length
-    ? <>How much the AI thinks before writing code. Higher suits complex apps but is slower and costs more. {source ? <>Levels for <strong>{source}</strong>{defaultLevel ? <> (default: {EFFORT_LABELS[defaultLevel]})</> : null}.</> : 'Choose a provider above to see its levels.'}</>
+    ? <>How much the AI thinks before writing code. Higher suits complex apps but is slower and costs more. {source ? <>Levels for <strong>{source}</strong>.</> : 'Choose a provider above to see its levels.'}</>
     : <>{note}{source ? <> ({source})</> : null}</>;
   return (
     <SettingRow id="set-reasoning-build" title="Reasoning" description={description}>
@@ -159,7 +158,7 @@ export default function SettingsModal({
   onBuildPaneSideChange,
   showSplashScreen = true,
   onShowSplashScreenChange,
-  buildReasoningEffort = 'medium',
+  buildReasoningEffort = 'low',
   onBuildReasoningEffortChange,
   reasoningLevels = GENERIC_REASONING,
   onDeleteAllProjects,

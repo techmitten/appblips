@@ -373,7 +373,7 @@ export const REASONING_EFFORT_KEY = 'orion-reasoning-effort';
 // in EFFORT_SCALE (electron/server/reasoning.js), where Off is 'none'.
 // Settings only offers the levels the active provider and model accept, and
 // builds use the nearest of those, so the saved choice survives switching
-// providers. Medium is the default. Chat-only calls (clarifying questions,
+// providers. The default is the model's lowest level above Off. Chat-only calls (clarifying questions,
 // replies, Ask mode) always run with reasoning off.
 export const BUILD_REASONING_EFFORT_KEY = 'orion-reasoning-effort-build';
 export const REASONING_EFFORT_OPTIONS = EFFORT_SCALE;
@@ -469,8 +469,8 @@ export const saveChatMode = (mode) => {
 };
 
 // The user's explicitly saved reasoning setting, or null when they haven't
-// picked one yet (App.jsx then falls back to the provider's default: Low for
-// Anthropic, Medium for other providers).
+// picked one yet (App.jsx then falls back to the model's lowest level above
+// Off: Minimal or Low).
 export const loadSavedReasoningEffort = () => {
   try {
     const storage = safeStorage('local');
@@ -483,8 +483,8 @@ export const loadSavedReasoningEffort = () => {
 
 // The reasoning setting. Falls back to the legacy single setting, so users who
 // had already picked an effort keep it; missing or unrecognised values
-// default to Medium (or the caller's fallback).
-export const loadReasoningEffort = (fallback = 'medium') => loadSavedReasoningEffort() ?? fallback;
+// default to Low (or the caller's fallback).
+export const loadReasoningEffort = (fallback = 'low') => loadSavedReasoningEffort() ?? fallback;
 
 export const BUILD_PANE_COLLAPSED_KEY = 'orion-build-pane-collapsed';
 
