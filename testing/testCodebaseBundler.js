@@ -183,7 +183,7 @@ test('export round trip is byte-identical; dependency changes are reported', asy
   const { zip, missing } = exportCodebaseZip({ files: imported.files, assets: imported.assets, bytesOf: (h) => imported.blobs.get(h), folder: 'acme-bakery' });
   assert.deepEqual(missing, []);
   const unzipped = unzipSync(zip);
-  assert.deepEqual(Object.keys(unzipped).sort(), Object.keys(fixture).map((p) => `acme-bakery/${p}`).sort());
+  assert.deepEqual(Object.keys(unzipped).sort(), ['acme-bakery/.appblips.json', ...Object.keys(fixture).map((p) => `acme-bakery/${p}`)].sort());
   for (const [path, bytes] of Object.entries(fixture)) {
     assert.deepEqual(unzipped[`acme-bakery/${path}`], bytes, `${path} is unchanged`);
   }

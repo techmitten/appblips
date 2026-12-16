@@ -76,7 +76,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 
 ### Import, Export & Publishing
 - **Flexible Export** — Download a single-file project as HTML, a multi-page site or multi-file app or game as a ZIP, or a React + Vite project as a source ZIP. [Export guide](docs/features/exporting.mdx)
-- **Project Import** — Import an existing single-file HTML page, a `.zip` archive of an HTML/CSS/JS site, or a React + Vite project.
+- **Project Import** — Re-import projects exported with AppBlips, including single-file HTML pages, multi-file `.zip` exports, and React + Vite `.zip` projects.
 - **One-Click Web Publishing** — Publish HTML apps, websites, and games from AppBlips to a free `*.surge.sh` address or your own domain. For React + Vite projects, export the source and run `npm install` and `npm run build` to prepare the files for your web host.
 - **Project Backups** — In **Settings → Data**, use **Export all projects** to back up HTML projects with history, or **Download all projects as a .zip** to save the current files, including React + Vite source. [Data settings](docs/reference/settings.mdx#data)
 - **Community Explore** — Browse community-built websites and games inside the app and submit your own creations.

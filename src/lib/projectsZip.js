@@ -11,11 +11,12 @@
 // No React and no storage access, so testing/testProjectsZip.js can run it
 // in node: the caller passes in how to load blobs and transform pages.
 import { zipSync } from 'fflate';
-import { fileNames, isPageFile, pageNames, validateFileName, versionFiles } from './pages.js';
+import { LANDING_PAGE, fileNames, isPageFile, pageNames, validateFileName, versionFiles } from './pages.js';
 import { slugifyName } from './helpers.js';
 import { galleryExportFiles, inlineGalleryImages, normalizeGallery } from './galleryImages.js';
 import { isSeoEnabled, normalizeSeoProfile, seoExtraFiles } from './seo.js';
 import { referencedTextHashes, unpackVersions } from './codebase/versions.js';
+import { EXPORT_MANIFEST_FILE, buildExportManifest, normalizeExportStudio, stampHtmlExportMarker } from './exportMarker.js';
 
 const STORED = /\.(png|jpe?g|gif|webp|avif|ico|woff2?|mp4|webm|mp3|ogg|zip|gz|pdf)$/i;
 const encoder = new TextEncoder();
@@ -76,6 +77,7 @@ export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, trans
         else missing.push({ project: name, path });
       }
       if (lost.length) missing.push(...Object.entries(version.tree || {}).filter(([, hash]) => lost.includes(hash)).map(([path]) => ({ project: name, path })));
+      add(dir + EXPORT_MANIFEST_FILE, buildExportManifest('codebase'));
       projects += 1;
       continue;
     }
@@ -84,11 +86,15 @@ export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, trans
     const names = pageNames(pages).filter((page) => typeof pages[page] === 'string');
     if (!names.length) continue;
     const dir = `${root}${folderFor(name)}/`;
+    const studio = normalizeExportStudio(data.studioMode, 'website');
     const images = normalizeGallery(data.images);
     if (images.length) await loadBlobs(row.id, images.map((image) => image.hash));
     const uploads = galleryExportFiles(pages, images, bytesOf);
     const outputPages = compileFiles(data.singleFile ? inlineGalleryImages(pages, uploads) : pages);
-    for (const page of names) add(dir + page, transformPage(outputPages[page]));
+    for (const page of names) {
+      const rendered = transformPage(outputPages[page]);
+      add(dir + page, page === LANDING_PAGE ? stampHtmlExportMarker(rendered, studio) : rendered);
+    }
     // A game's or app's stylesheets and scripts go beside its page.
     for (const file of fileNames(pages)) {
       if (!isPageFile(file) && validateFileName(file) && typeof outputPages[file] === 'string') add(dir + file, outputPages[file]);
@@ -98,6 +104,7 @@ export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, trans
       const seo = normalizeSeoProfile(data.seo);
       for (const { path, text } of seoExtraFiles({ enabled: isSeoEnabled(seo), form: seo?.form }, names)) add(dir + path, text);
     }
+    add(dir + EXPORT_MANIFEST_FILE, buildExportManifest(studio));
     projects += 1;
   }
 

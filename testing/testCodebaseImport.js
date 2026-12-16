@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import { importCodebaseZip, inspectProject, commonTopFolder, CodebaseImportError } from '../src/lib/codebase/import.js';
+import { exportCodebaseZip } from '../src/lib/codebase/export.js';
+import { EXPORT_MANIFEST_FILE } from '../src/lib/exportMarker.js';
 import { validateProjectPath, skipReason, isTextFile, normalizeProjectPath, checkCodebaseLimits } from '../src/lib/codebase/paths.js';
 import { readFixture, zipFixture } from './helpers/codebaseFixture.js';
 import { sha256Hex } from '../src/lib/codebase/hash.js';
@@ -61,6 +63,8 @@ test('fixture zip imports with real paths, assets hashed, lockfile kept', async 
     },
   });
   const result = await importCodebaseZip(zip, { sourceName: 'acme-bakery.zip' });
+  assert.ok(!(EXPORT_MANIFEST_FILE in result.files), 'manifest is stripped on import');
+  assert.ok(!result.skipped.some((s) => s.path === EXPORT_MANIFEST_FILE), 'manifest is not listed as skipped');
   assert.equal(result.files['src/App.tsx'], new TextDecoder().decode(fixture['src/App.tsx']));
   assert.equal(result.files['package-lock.json'].length, fixture['package-lock.json'].length);
   assert.equal(result.files['src/build/steps.ts'], 'export const steps = 1');
@@ -127,4 +131,19 @@ test('case-insensitive duplicates keep the first file only', async () => {
   const appFiles = Object.keys(result.files).filter((p) => p.toLowerCase() === 'src/app.tsx');
   assert.equal(appFiles.length, 1);
   assert.ok(result.skipped.some((s) => /upper\/lower case/.test(s.reason)));
+});
+
+test('non-AppBlips zips are rejected and AppBlips exports round-trip', async () => {
+  await assert.rejects(
+    importCodebaseZip(zipFixture('vite-ts-tw3', { includeManifest: false })),
+    (err) => err instanceof CodebaseImportError && /Only projects exported with AppBlips/.test(err.message),
+  );
+  await assert.rejects(
+    importCodebaseZip(zipFixture('vite-ts-tw3', { extra: { [EXPORT_MANIFEST_FILE]: JSON.stringify({ format: 'appblips-export', version: 99, studio: 'codebase' }) } })),
+    (err) => err instanceof CodebaseImportError && /newer version of AppBlips/.test(err.message),
+  );
+  const imported = await importCodebaseZip(zipFixture('vite-ts-tw3'));
+  const { zip } = exportCodebaseZip({ files: imported.files, assets: imported.assets, bytesOf: (h) => imported.blobs.get(h), folder: 'roundtrip' });
+  const reimported = await importCodebaseZip(zip, { sourceName: 'roundtrip.zip' });
+  assert.deepEqual(Object.keys(reimported.files).sort(), Object.keys(imported.files).sort());
 });

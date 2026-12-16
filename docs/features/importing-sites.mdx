@@ -1,16 +1,16 @@
 ---
 title: "Import a site"
 sidebarTitle: "Importing sites"
-description: "Open an HTML page, a website .zip or a React + Vite project in AppBlips and keep editing it with AI."
+description: "Re-open an HTML page, a website .zip or a React + Vite project exported from AppBlips and keep editing it with AI."
 ---
 
-Already have a website, perhaps one a designer made? **Import a site** opens it in AppBlips so you can keep changing it by describing what you want.
+Want to continue working on a project you exported earlier? **Import a site** opens projects exported with AppBlips so you can keep changing them by describing what you want.
 
-You can import:
+Only projects exported with AppBlips can be imported. You can import:
 
-- **A single `.html` file:** opens as a one-page site in the Website studio.
-- **A `.zip` of a plain website** (HTML, CSS, JavaScript, images): opens in the Website studio with all its pages.
-- **A `.zip` of a React + Vite project:** opens with its supported files and folders, and you browse them in **Files**. See [React projects](#react-projects).
+- **A single `.html` file exported from AppBlips:** opens in its original studio (App, Website, or Game).
+- **A `.zip` of a multi-file HTML project exported from AppBlips** (App, Website, or Game): opens in its original studio with all its pages and images.
+- **A `.zip` of a React + Vite project exported from AppBlips:** opens with its supported files and folders, and you browse them in **Files**. See [React projects](#react-projects).
 
 ## Import a page or plain website
 
@@ -54,18 +54,16 @@ In the Website studio, each page is a self-contained file, so AppBlips adjusts t
 
 ## React projects
 
-AppBlips can open a real React + Vite project and let you keep editing it with AI. It keeps the project's own files and folders, and exporting gives you the same project back.
+AppBlips can re-open a React + Vite project exported from AppBlips (either from a Multi-file app or via **React project (.zip)**) and let you keep editing it with AI. It keeps the project's own files and folders, and exporting gives you the same project back.
 
 ### What can be imported
 
-- React with Vite, in TypeScript or JavaScript
+- React + Vite projects exported from AppBlips (includes `.appblips.json` at the project root)
 - Tailwind CSS v3 or v4, plain CSS or CSS modules
 - React Router v6 or v7
 - npm packages such as shadcn/ui, Radix, Framer Motion and lucide-react
 
-The zip needs a `package.json` that lists Vite and React. Projects built with Next.js, Create React App, Remix, Gatsby, Astro, Vue, Nuxt, Svelte, Angular, Solid or Preact are refused, and so are monorepos.
-
-Limits: 1,000 files (not counting `node_modules` and build output), 8 MB of code, and 150 MB of images, fonts and other files. Oversized files are skipped, and AppBlips lists what it skipped.
+Projects that were not exported with AppBlips are refused. Limits: 1,000 files (not counting `node_modules` and build output), 8 MB of code, and 150 MB of images, fonts and other files. Oversized files are skipped, and AppBlips lists what it skipped.
 
 ### Import and edit
 
@@ -88,14 +86,6 @@ Limits: 1,000 files (not counting `node_modules` and build output), 8 MB of code
 </Steps>
 
 To see another page, type its address in the bar above the preview, such as `aicodezero.local/about`. The bar shows only in the desktop-sized views.
-
-<Accordion title="For designers: preparing the zip">
-  1. Open the folder that contains `package.json`, `index.html` and `src`.
-  2. Leave out `node_modules` and `dist`. AppBlips skips them anyway, but the zip is much smaller.
-  3. Zip the folder: on Windows, right-click and choose **Send to → Compressed (zipped) folder**; on macOS, right-click and choose **Compress**.
-
-  AppBlips never imports `.env` files, because they can hold secrets. List the public `VITE_` settings the site needs in `.env.example` instead, and AppBlips fills them in for your customer.
-</Accordion>
 
 ### Sites that need settings
 

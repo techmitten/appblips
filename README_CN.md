@@ -66,7 +66,7 @@
 
 ### 导入、导出与发布
 - **灵活导出** — 单文件项目可下载为 HTML，多页网站或多文件应用和游戏可下载为 ZIP，React + Vite 项目可下载为源码 ZIP。[导出指南](docs/features/exporting.mdx)
-- **项目导入** — 支持导入现有的单文件 HTML 页面、HTML/CSS/JS 网站的 `.zip` 压缩包，或 React + Vite 项目。
+- **项目导入** — 支持重新导入由 AppBlips 导出的项目，包括单文件 HTML 页面、多文件 `.zip` 导出以及 React + Vite `.zip` 项目。
 - **一键发布上线** — 在 AppBlips 中将 HTML 应用、网站和游戏发布到免费的 `*.surge.sh` 地址或自定义域名。React + Vite 项目可先导出源码，再运行 `npm install` 和 `npm run build`，生成可部署到托管服务的文件。
 - **项目备份** — 在 **Settings → Data** 中，使用 **Export all projects** 备份 HTML 项目及其版本历史，或使用 **Download all projects as a .zip** 保存当前文件，包括 React + Vite 源码。[数据设置](docs/reference/settings.mdx#data)
 - **社区探索（Explore）** — 在应用内浏览社区用户创作的网站和游戏，也可以提交分享你自己的作品。

@@ -66,7 +66,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 
 ### Importazzjoni, Esportazzjoni u Pubblikazzjoni
 - **Esportazzjoni flessibbli** — Niżżel proġett b’fajl wieħed bħala HTML, sit b’diversi paġni jew app jew logħba b’diversi fajls bħala ZIP, jew proġett React + Vite bħala ZIP bil-kodiċi sors. [Gwida għall-esportazzjoni](docs/features/exporting.mdx)
-- **Importazzjoni ta' Proġetti** — Importa paġna HTML eżistenti ta' fajl wieħed, arkivju `.zip` ta' sit HTML/CSS/JS, jew proġett React + Vite.
+- **Importazzjoni ta' Proġetti** — Erġa' importa proġetti esportati b'AppBlips, inklużi paġni HTML ta' fajl wieħed, esportazzjonijiet `.zip` ta' diversi fajls, u proġetti `.zip` ta' React + Vite.
 - **Pubblikazzjoni fuq il-web bi klikk waħda** — Ippubblika apps HTML, siti u logħob minn AppBlips fuq indirizz `*.surge.sh` bla ħlas jew fuq id-dominju tiegħek. Għal proġett React + Vite, esporta l-kodiċi sors u ħaddem `npm install` u `npm run build` biex tħejji l-fajls għall-hosting.
 - **Backups tal-proġetti** — F’**Settings → Data**, uża **Export all projects** biex tagħmel backup tal-proġetti HTML bl-istorja tagħhom. **Download all projects as a .zip** issejvja l-fajls attwali, inkluż il-kodiċi sors ta’ React + Vite. [Settings tad-dejta](docs/reference/settings.mdx#data)
 - **Esplora l-Komunità (Explore)** — Fittex siti web u logħob maħluqa mill-komunità direttament fl-app u ibgħat il-kreazzjonijiet tiegħek stess.

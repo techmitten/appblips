@@ -1,6 +1,7 @@
 import { JSX_TYPE, extractInlineScripts } from './syntaxCheck.js';
 import { REACT_VERSION } from './jsxCompile.js';
 import { logWarn } from './errorLog.js';
+import { EXPORT_MANIFEST_FILE, buildExportManifest } from './exportMarker.js';
 
 const IMPORTMAP_TAG_RE = /<script\b[^>]*\btype\s*=\s*["']?importmap["']?[^>]*>([\s\S]*?)<\/script\s*>/i;
 
@@ -98,5 +99,6 @@ export const buildViteProject = (html, { name = 'app', title = 'My App' } = {}) 
     { name: `${name}/index.html`, data: indexHtml },
     { name: `${name}/src/main.jsx`, data: dedent(block.code) },
     { name: `${name}/README.md`, data: README(title) },
+    { name: `${name}/${EXPORT_MANIFEST_FILE}`, data: buildExportManifest('codebase') },
   ];
 };

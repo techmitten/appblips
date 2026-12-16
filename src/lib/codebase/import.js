@@ -12,6 +12,7 @@ import { sha256Hex } from './hash.js';
 import { lockfileVersions } from './config.js';
 import { checkDependencyConflicts } from './dependencyCheck.js';
 import { inspectEnvironment } from './environment.js';
+import { EXPORT_MANIFEST_FILE, NOT_APPBLIPS_ERROR, parseExportManifest } from '../exportMarker.js';
 
 // Hard ceiling on what a zip may decompress to, checked against the declared
 // sizes before inflating and the real sizes after (a zip bomb can lie).
@@ -163,12 +164,21 @@ export async function importCodebaseZip(bytes, { sourceName = '' } = {}) {
   let textBytes = 0;
   let assetBytes = 0;
   let realBytes = 0;
+  let manifestText = null;
 
   for (const [originalName, content] of Object.entries(raw)) {
     const name = normalizeProjectPath(originalName);
     const path = top && name.startsWith(top) ? name.slice(top.length) : name;
     realBytes += content.length;
     if (realBytes > MAX_UNZIPPED_BYTES) fail(`This zip unpacks to more than ${formatBytes(MAX_UNZIPPED_BYTES)}.`);
+    if (path === EXPORT_MANIFEST_FILE) {
+      try {
+        manifestText = new TextDecoder('utf-8', { fatal: true }).decode(content);
+      } catch {
+        manifestText = '';
+      }
+      continue;
+    }
     const reason = skipReason(path);
     if (reason) { skipped.push({ path, reason }); continue; }
     const invalid = validateProjectPath(path);
@@ -207,6 +217,14 @@ export async function importCodebaseZip(bytes, { sourceName = '' } = {}) {
   }
   if (textBytes > MAX_TEXT_BYTES) fail(`This project's code is larger than ${formatBytes(MAX_TEXT_BYTES)}.`);
   if (assetBytes > MAX_ASSET_BYTES) fail(`This project's images and files are larger than ${formatBytes(MAX_ASSET_BYTES)}.`);
+
+  let manifest;
+  try {
+    manifest = parseExportManifest(manifestText);
+  } catch (err) {
+    fail(err.message, err);
+  }
+  if (manifest.studio !== 'codebase') fail(NOT_APPBLIPS_ERROR);
 
   const { meta, warnings } = inspectProject(files, assets);
   return {

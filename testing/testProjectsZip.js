@@ -46,13 +46,17 @@ test('the current version of each project lands in its own folder', async () => 
   assert.equal(projects, 2);
   assert.deepEqual(missing, []);
   assert.deepEqual(Object.keys(files).sort(), [
+    `${ROOT}my-shop-2/.appblips.json`,
     `${ROOT}my-shop-2/index.html`,
+    `${ROOT}my-shop/.appblips.json`,
     `${ROOT}my-shop/about.html`,
     `${ROOT}my-shop/images/logo.png`,
     `${ROOT}my-shop/index.html`,
   ]);
-  assert.equal(strFromU8(files[`${ROOT}my-shop/index.html`]), '<!-- x --><img src="images/logo.png">');
-  assert.equal(strFromU8(files[`${ROOT}my-shop-2/index.html`]), '<!-- x --><p>app</p>');
+  assert.equal(strFromU8(files[`${ROOT}my-shop/index.html`]), '<meta name="appblips-export" content="v1;studio=website">\n<!-- x --><img src="images/logo.png">');
+  assert.equal(strFromU8(files[`${ROOT}my-shop-2/index.html`]), '<meta name="appblips-export" content="v1;studio=app">\n<!-- x --><p>app</p>');
+  assert.equal(JSON.parse(strFromU8(files[`${ROOT}my-shop/.appblips.json`])).studio, 'website');
+  assert.equal(JSON.parse(strFromU8(files[`${ROOT}my-shop-2/.appblips.json`])).studio, 'app');
   assert.deepEqual([...files[`${ROOT}my-shop/images/logo.png`]], [1, 2, 3]);
 });
 

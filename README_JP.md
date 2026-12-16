@@ -66,7 +66,7 @@
 
 ### インポート・エクスポート・公開
 - **柔軟なエクスポート** — 単一ファイルのプロジェクトは HTML、複数ページのサイトや複数ファイルのアプリやゲームは ZIP、React + Vite プロジェクトはソースコードの ZIP としてダウンロードできます。[エクスポートガイド](docs/features/exporting.mdx)
-- **プロジェクトのインポート** — 既存の単一ファイル HTML ページ、HTML/CSS/JS サイトの `.zip` アーカイブ、または React + Vite プロジェクトをインポートできます。
+- **プロジェクトのインポート** — AppBlips からエクスポートしたプロジェクト（単一ファイル HTML ページ、複数ファイル `.zip` エクスポート、React + Vite の `.zip` プロジェクト）を再インポートできます。
 - **ワンクリックでウェブ公開** — HTML アプリ、ウェブサイト、ゲームを AppBlips から無料の `*.surge.sh` アドレスまたは独自ドメインで公開できます。React + Vite プロジェクトを公開するには、ソースをエクスポートし、`npm install` と `npm run build` を実行してホスティング用のファイルを用意します。
 - **プロジェクトのバックアップ** — **Settings → Data** の **Export all projects** で HTML プロジェクトを履歴ごとバックアップできます。**Download all projects as a .zip** では、React + Vite のソースを含む現在のファイルを保存できます。[データ設定](docs/reference/settings.mdx#data)
 - **コミュニティ探索（Explore）** — アプリ内でコミュニティが作成したWebサイトやゲームを閲覧したり、自作の作品を投稿したりできます。

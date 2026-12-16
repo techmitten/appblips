@@ -8,6 +8,7 @@ import {
   importHtmlFile, importStaticZip, importStaticSite, detectZipKind, pageNameFor, libraryCdn, StaticImportError,
 } from '../src/lib/staticSiteImport.js';
 import { MAX_FILES_BYTES } from '../src/lib/pages.js';
+import { EXPORT_MANIFEST_FILE, buildExportManifest, stampHtmlExportMarker } from '../src/lib/exportMarker.js';
 
 const enc = (s) => new TextEncoder().encode(s);
 // A tiny valid PNG header is enough: the import stores bytes, it doesn't decode them.
@@ -15,6 +16,7 @@ const png = (n = 1) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a,
 const zip = (entries) => zipSync(Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, typeof v === 'string' ? enc(v) : v])));
 
 const SITE = {
+  [`my-site/${EXPORT_MANIFEST_FILE}`]: buildExportManifest('website'),
   'my-site/index.html': `<!doctype html><html><head><meta charset="windows-1252"><title>Home</title>
 <link rel="stylesheet" href="css/style.css"><link rel="icon" href="favicon.ico">
 <script src="js/vendor/jquery.min.js"></script>
@@ -87,10 +89,12 @@ test('a multi-page zip becomes flat Website Studio pages', async () => {
 });
 
 test('a single HTML file becomes index.html and reports missing files', async () => {
-  const html = '<html><head><link rel="stylesheet" href="style.css"></head><body><h1>Hello</h1><img src="data:image/png;base64,' +
-    Buffer.alloc(4000, 7).toString('base64') + '"></body></html>';
+  const html = stampHtmlExportMarker('<html><head><link rel="stylesheet" href="style.css"></head><body><h1>Hello</h1><img src="data:image/png;base64,' +
+    Buffer.alloc(4000, 7).toString('base64') + '"></body></html>', 'app');
   const result = await importHtmlFile(enc(html), { sourceName: 'Landing Page.html' });
   assert.deepEqual(Object.keys(result.files), ['index.html']);
+  assert.equal(result.meta.studioMode, 'app');
+  assert.ok(!result.files['index.html'].includes('appblips-export'), 'export marker is stripped from imported HTML');
   assert.match(result.files['index.html'], /<h1>Hello<\/h1>/);
   // The large data: image moved to My images.
   assert.equal(result.images.length, 1);
@@ -99,12 +103,14 @@ test('a single HTML file becomes index.html and reports missing files', async ()
 });
 
 test('a fragment gets a full document around it', async () => {
-  const result = await importHtmlFile(enc('<h1>Hi</h1>'), { sourceName: 'x.htm' });
+  const result = await importHtmlFile(enc(stampHtmlExportMarker('<h1>Hi</h1>', 'game')), { sourceName: 'x.htm' });
+  assert.equal(result.meta.studioMode, 'game');
   assert.match(result.files['index.html'], /^<!DOCTYPE html>[\s\S]*<body>\n<h1>Hi<\/h1>/);
 });
 
 test('replacement text with $ patterns is kept literally', async () => {
   const result = await importStaticSite({
+    [EXPORT_MANIFEST_FILE]: enc(buildExportManifest('website')),
     'index.html': enc('<link rel="stylesheet" href="a.css"><script src="a.js"></script>'),
     'a.css': enc("body::after { content: \"$' $& $$\" }"),
     'a.js': enc("var s = \"$' $& $$\";"),
@@ -113,13 +119,28 @@ test('replacement text with $ patterns is kept literally', async () => {
   assert.ok(result.files['index.html'].includes("var s = \"$' $& $$\";"));
 });
 
+test('non-AppBlips HTML files and zips are rejected', async () => {
+  await assert.rejects(
+    importHtmlFile(enc('<html><body><h1>Third party</h1></body></html>')),
+    (err) => err instanceof StaticImportError && /Only projects exported with AppBlips/.test(err.message),
+  );
+  await assert.rejects(
+    importStaticZip(zip({ 'index.html': '<html><body><h1>Third party</h1></body></html>' })),
+    (err) => err instanceof StaticImportError && /Only projects exported with AppBlips/.test(err.message),
+  );
+  await assert.rejects(
+    importHtmlFile(enc('<meta name="appblips-export" content="v99;studio=website"><h1>New</h1>')),
+    (err) => err instanceof StaticImportError && /newer version of AppBlips/.test(err.message),
+  );
+});
+
 test('errors: no pages, no index among several, too many pages, too large', async () => {
-  await assert.rejects(importStaticZip(zip({ 'a.css': 'x' })), StaticImportError);
-  await assert.rejects(importStaticZip(zip({ 'a.html': 'x', 'b.html': 'y' })), /index\.html/);
-  const many = { 'index.html': '' };
+  await assert.rejects(importStaticZip(zip({ [EXPORT_MANIFEST_FILE]: buildExportManifest('website'), 'a.css': 'x' })), StaticImportError);
+  await assert.rejects(importStaticZip(zip({ [EXPORT_MANIFEST_FILE]: buildExportManifest('website'), 'a.html': 'x', 'b.html': 'y' })), /index\.html/);
+  const many = { [EXPORT_MANIFEST_FILE]: buildExportManifest('website'), 'index.html': '' };
   for (let i = 0; i < 14; i++) many[`p${i}.html`] = 'x';
   await assert.rejects(importStaticZip(zip(many)), /at most 12/);
-  const big = { 'index.html': '<link rel="stylesheet" href="big.css">', 'big.css': `/* ${'x'.repeat(MAX_FILES_BYTES)} */` };
+  const big = { [EXPORT_MANIFEST_FILE]: buildExportManifest('website'), 'index.html': '<link rel="stylesheet" href="big.css">', 'big.css': `/* ${'x'.repeat(MAX_FILES_BYTES)} */` };
   await assert.rejects(importStaticZip(zip(big)), /at most/);
   await assert.rejects(importStaticZip(enc('not a zip')), /could not be opened/);
 });

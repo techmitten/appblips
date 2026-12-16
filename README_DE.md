@@ -66,7 +66,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 
 ### Import, Export & Veröffentlichung
 - **Flexibler Export** — Einzeldatei-Projekte lädst du als HTML herunter, mehrseitige Websites sowie Apps und Spiele mit mehreren Dateien als ZIP und React- und Vite-Projekte als Quellcode-ZIP. [Export-Anleitung](docs/features/exporting.mdx)
-- **Projekt-Import** — Importiere eine vorhandene Einzeldatei-HTML-Seite, ein `.zip`-Archiv einer HTML/CSS/JS-Website oder ein React-+-Vite-Projekt.
+- **Projekt-Import** — Importiere mit AppBlips exportierte Projekte erneut, einschließlich Einzeldatei-HTML-Seiten, mehrdateiiger `.zip`-Exporte und React-+-Vite-`.zip`-Projekte.
 - **Web-Veröffentlichung mit einem Klick** — Veröffentliche HTML-Apps, Websites und Spiele direkt aus AppBlips auf einer kostenlosen `*.surge.sh`-Adresse oder deiner eigenen Domain. Für React- und Vite-Projekte exportierst du den Quellcode und erstellst mit `npm install` und `npm run build` die Dateien für deinen Webhost.
 - **Projektsicherungen** — Unter **Settings → Data** sichert **Export all projects** deine HTML-Projekte samt Versionsverlauf. **Download all projects as a .zip** speichert die aktuellen Dateien einschließlich des Quellcodes von React- und Vite-Projekten. [Dateneinstellungen](docs/reference/settings.mdx#data)
 - **Community Explore** — Durchstöbere von der Community erstellte Websites und Spiele direkt in der App und reiche deine eigenen Kreationen ein.

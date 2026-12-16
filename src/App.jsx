@@ -96,6 +96,7 @@ import { injectSheetsHelper } from './lib/sheetsHelper';
 import { injectPuterScript } from './lib/puterHelper';
 import { collectSiteImages, inlineImages, pointAtCopies } from './lib/siteImages';
 import { loadExportFilesTransform } from './lib/exportPages';
+import { EXPORT_MANIFEST_FILE, HTML_EXPORT_STUDIOS, buildExportManifest, normalizeExportStudio, stampHtmlExportMarker } from './lib/exportMarker';
 import { getPollinationsHelperOptions, getSheetsScriptUrl, onConnectorsChange, enableMyImages } from './lib/connectors';
 import {
   SEO_APPLY_PROMPT, buildSeoNote, hashSeoForm, crawlExtraFiles, isSeoEnabled, normalizeSeoForm, seoExtraFiles, seoPending,
@@ -2937,14 +2938,19 @@ export default function App({ coldStart = false }) {
     const extras = singleFileProject ? [] : seoExtras(pages);
     // sitemap.xml and robots.txt are separate files, so they need a .zip too.
     const asZip = names.length > 1 || extras.length > 0;
+    const exportStudio = normalizeExportStudio(studioMode, 'website');
     const outputFiles = asZip ? pointAtCopies(pages, images) : inlineGalleryImages(inlineImages(pages, images), uploads);
     const blob = asZip
       ? (await import('./lib/zip')).createZip([
-        ...names.map((name) => ({ name, data: outputFiles[name] })),
+        ...names.map((name) => ({
+          name,
+          data: name === LANDING_PAGE ? stampHtmlExportMarker(outputFiles[name], exportStudio) : outputFiles[name],
+        })),
         ...[...images, ...uploads].map(({ path, bytes }) => ({ name: path, data: bytes })),
         ...extras.map(({ path, text }) => ({ name: path, data: text })),
+        { name: EXPORT_MANIFEST_FILE, data: buildExportManifest(exportStudio) },
       ])
-      : new Blob([getLanding(outputFiles)], { type: 'text/html' });
+      : new Blob([stampHtmlExportMarker(getLanding(outputFiles), exportStudio)], { type: 'text/html' });
     try {
       await saveFile(blob, asZip ? `${baseName}.zip` : `${baseName}.html`);
     } catch (err) {
@@ -2980,13 +2986,14 @@ export default function App({ coldStart = false }) {
     }
   };
 
-  // Imported plain HTML site (lib/staticSiteImport.js): a Website Studio
-  // project whose pictures are already in My images.
+  // Imported HTML project (lib/staticSiteImport.js): restores the exported
+  // studio (app, website, or game) with pictures in My images.
   const handleImportedWebsite = async (imported, name) => {
     const projectId = Date.now().toString();
     await putBlobs(projectId, imported.blobs);
     const sessionId = newChatSessionId();
     const pageCount = Object.keys(imported.files).length;
+    const targetStudio = HTML_EXPORT_STUDIOS.has(imported.meta?.studioMode) ? imported.meta.studioMode : 'website';
     const version = {
       id: Date.now(),
       prompt: `Imported ${imported.meta.sourceName || 'a site'}`,
@@ -2994,12 +3001,12 @@ export default function App({ coldStart = false }) {
       timestamp: new Date().toLocaleTimeString(),
       editMode: 'import',
       editSummary: 'Imported website',
-      reply: `Imported ${pageCount === 1 ? 'your page' : `${pageCount} pages`}${imported.images.length ? ` and ${imported.images.length} image${imported.images.length === 1 ? '' : 's'} (now in My images)` : ''}. Your site is ready: describe a change below, like "Change the headline on the home page".`,
+      reply: `Imported ${pageCount === 1 ? 'your page' : `${pageCount} pages`}${imported.images.length ? ` and ${imported.images.length} image${imported.images.length === 1 ? '' : 's'} (now in My images)` : ''}. Your project is ready: describe a change below, like "Change the headline on the home page".`,
       chatMode: 'build',
       sessionId,
     };
     flushSync(() => {
-      resetCurrentWorkspace('website');
+      resetCurrentWorkspace(targetStudio);
       setCurrentChatSessionId(sessionId);
       setProjectName(name);
       setFiles(imported.files);
@@ -3016,7 +3023,7 @@ export default function App({ coldStart = false }) {
       idToSave: projectId,
       chatContextStartToSave: 0,
       sessionIdToSave: sessionId,
-      studioModeToSave: 'website',
+      studioModeToSave: targetStudio,
       imagesToSave: imported.images,
     });
     setIsImportSiteOpen(false);

@@ -66,6 +66,7 @@ export async function packageProjectForAndroid(project) {
       assets,
       bytesOf: blobBytes,
       folder: project.name || 'app',
+      includeManifest: false,
     });
     return {
       kind: 'codebase',

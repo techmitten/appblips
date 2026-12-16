@@ -19,6 +19,10 @@ import { MAX_GALLERY_BYTES, MAX_GALLERY_IMAGES, galleryName, galleryPath } from 
 import { bytesToBase64 } from './siteImages.js';
 import { sha256Hex } from './codebase/hash.js';
 import { SKIP_DIRS, formatBytes, normalizeProjectPath } from './codebase/paths.js';
+import {
+  EXPORT_MANIFEST_FILE, HTML_EXPORT_STUDIOS, NOT_APPBLIPS_ERROR,
+  parseExportManifest, parseHtmlExportMarker, stripHtmlExportMarker,
+} from './exportMarker.js';
 
 export const MAX_STATIC_ZIP_BYTES = 80 * 1024 * 1024;
 export const MAX_HTML_FILE_BYTES = 20 * 1024 * 1024;
@@ -177,15 +181,33 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
   const skipped = [];
   const warnings = [];
   const all = new Map();
+  const manifests = new Map();
   for (const [rawPath, bytes] of Object.entries(entries)) {
     const path = normalizeProjectPath(rawPath);
     if (!path || path.endsWith('/')) continue;
     const segments = path.split('/');
-    if (segments.some((s) => SKIP_DIRS.has(s)) || /^\.|^(Thumbs\.db|desktop\.ini)$/i.test(segments.at(-1))) continue;
+    if (segments.some((s) => SKIP_DIRS.has(s))) continue;
+    if (segments.at(-1) === EXPORT_MANIFEST_FILE) {
+      manifests.set(path, bytes);
+      continue;
+    }
+    if (/^\.|^(Thumbs\.db|desktop\.ini)$/i.test(segments.at(-1))) continue;
     all.set(path, bytes);
   }
   const htmlPaths = [...all.keys()].filter(isHtmlPath);
-  if (!htmlPaths.length) fail(single ? 'This file has no HTML in it.' : 'This zip has no .html pages in it.');
+  if (!htmlPaths.length) {
+    if (!single) {
+      let validManifest = false;
+      for (const bytes of manifests.values()) {
+        try {
+          const parsed = parseExportManifest(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+          if (HTML_EXPORT_STUDIOS.has(parsed.studio)) { validManifest = true; break; }
+        } catch { /* try next */ }
+      }
+      if (!validManifest) fail(NOT_APPBLIPS_ERROR);
+    }
+    fail(single ? 'This file has no HTML in it.' : 'This zip has no .html pages in it.');
+  }
 
   // The site's root is the folder of its shallowest index.html (a zip made by
   // compressing a folder puts everything one level down).
@@ -205,6 +227,29 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
     if (!text.has(path)) text.set(path, all.has(path) ? decodeText(all.get(path), path) : null);
     return text.get(path);
   };
+
+  let studioMode = 'website';
+  if (single) {
+    try {
+      studioMode = parseHtmlExportMarker(readText(landing)).studio;
+    } catch (err) {
+      fail(err.message);
+    }
+  } else {
+    const manifestBytes = manifests.get(`${root}${EXPORT_MANIFEST_FILE}`);
+    let manifestText = null;
+    if (manifestBytes) {
+      try { manifestText = new TextDecoder('utf-8', { fatal: true }).decode(manifestBytes); } catch { manifestText = ''; }
+    }
+    let manifest;
+    try {
+      manifest = parseExportManifest(manifestText);
+    } catch (err) {
+      fail(err.message);
+    }
+    if (!HTML_EXPORT_STUDIOS.has(manifest.studio)) fail(NOT_APPBLIPS_ERROR);
+    studioMode = manifest.studio;
+  }
 
   // Pages: everything linked from the home page, plus top-level pages
   // (404.html, thank-you pages reached from scripts). Other HTML in the zip,
@@ -361,7 +406,7 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
   });
 
   const buildPage = async (pagePath) => {
-    let html = utf8Meta(readText(pagePath));
+    let html = stripHtmlExportMarker(utf8Meta(readText(pagePath)));
 
     // The page's own markup and <style> blocks first; stylesheets built in
     // below are rewritten against their own folder, and must not be again.
@@ -496,6 +541,7 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
     meta: {
       sourceName: String(sourceName).slice(0, 200),
       pageCount: Object.keys(files).length,
+      studioMode,
     },
     skipped,
     warnings,

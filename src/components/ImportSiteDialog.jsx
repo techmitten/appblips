@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, Edit2, FileArchive, Loader2, Sparkles, Upload, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Edit2, FileArchive, Info, Loader2, Sparkles, Upload, X } from 'lucide-react';
 import Modal from './Modal';
 import { formatBytes } from '../lib/codebase/paths';
 import { completeEnvironment, environmentDraft } from '../lib/codebase/environment';
 import { logError } from '../lib/errorLog';
 import { LANDING_PAGE, pageTitle } from '../lib/pages';
+import { STUDIO_MODES } from '../lib/constants';
 
 // Imports a site. A React + Vite project .zip becomes a 'codebase' project
 // (lib/codebase/import.js); a single .html file or a .zip of plain HTML/CSS/JS
@@ -143,6 +144,7 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
   };
 
   const isWebsite = result?.kind === 'website';
+  const importedStudioLabel = STUDIO_MODES[result?.meta?.studioMode]?.label || 'Website';
   const fileCount = result ? Object.keys(result.files).length + Object.keys(result.assets || {}).length : 0;
   const assetBytes = result ? [...result.blobs.values()].reduce((n, b) => n + b.length, 0) : 0;
   const busy = phase === 'reading' || phase === 'saving' || phase === 'adapting';
@@ -164,13 +166,22 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
 
       {(phase === 'pick' || phase === 'reading') && (
         <div className="p-6 space-y-4">
+          <div className="flex items-start gap-2.5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <Info size={16} className="mt-0.5 shrink-0 text-amber-700" />
+            <div>
+              <p className="font-semibold">AppBlips exports only</p>
+              <p className="mt-0.5 text-amber-800">
+                Only sites and projects exported with AppBlips can be imported. Sites or files created outside AppBlips are not allowed.
+              </p>
+            </div>
+          </div>
           <p className="text-sm text-slate-600">
-            Choose a website to bring in, for example one your web designer sent you:
+            Supported AppBlips exports:
           </p>
           <ul className="-mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
             <li>a single <strong>.html file</strong>,</li>
-            <li>a <strong>.zip</strong> of a plain HTML site (pages, CSS, JavaScript and images), or</li>
-            <li>a <strong>.zip</strong> of a React + Vite project, which keeps all of its files so you can export it again later.</li>
+            <li>a <strong>.zip</strong> of a multi-file App, Website, or Game, or</li>
+            <li>a <strong>.zip</strong> of a React + Vite project.</li>
           </ul>
           <button
             type="button"
@@ -191,8 +202,8 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
             ) : (
               <>
                 <Upload className="text-slate-400" size={26} />
-                <span className="text-sm font-semibold text-slate-700">Click to choose a .html or .zip file, or drop it here</span>
-                <span className="text-xs text-slate-400">node_modules and build folders are skipped automatically</span>
+                <span className="text-sm font-semibold text-slate-700">Click to choose an AppBlips .html or .zip export, or drop it here</span>
+                <span className="text-xs text-slate-400">Only files exported with AppBlips are accepted</span>
               </>
             )}
           </button>
@@ -263,9 +274,11 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
             <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
             {isWebsite ? (
               <div>
-                <p className="font-semibold">{fileCount === 1 ? 'Found a one-page website' : `Found a website with ${fileCount} pages`}</p>
+                <p className="font-semibold">
+                  {fileCount === 1 ? `Found a one-page ${importedStudioLabel.toLowerCase()}` : `Found a ${importedStudioLabel.toLowerCase()} with ${fileCount} pages`}
+                </p>
                 <p className="mt-0.5 text-emerald-700">
-                  Opens in the Website Studio
+                  Opens in the {importedStudioLabel} Studio
                   {result.images.length ? ` · ${result.images.length} image${result.images.length === 1 ? '' : 's'} (${formatBytes(assetBytes)}) added to My images` : ''}
                 </p>
               </div>

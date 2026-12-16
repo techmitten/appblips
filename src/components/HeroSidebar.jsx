@@ -362,7 +362,7 @@ export default function HeroSidebar({
               />
               <RailMenu open={transferOpen} onClose={closeTransfer} anchorRef={transferRef} label="Import & Export" align="top" width={240}>
                 {onImportSite && (
-                  <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromTransfer(onImportSite)} title="Import an HTML page, a website .zip or a React + Vite project">
+                  <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromTransfer(onImportSite)} title="Import a project exported from AppBlips">
                     <FolderUp size={15} aria-hidden="true" />
                     Import a site
                   </button>
@@ -402,8 +402,8 @@ export default function HeroSidebar({
         {showPublish && (
           <RailItem
             icon={Rocket}
-            caption="Publish"
-            expandedLabel="Publish"
+            caption="App Publisher"
+            expandedLabel="App Publisher"
             label="App Publisher (APK & Play Store AAB)"
             tip="App Publisher (APK & Play Store AAB)"
             collapsed={collapsed}
@@ -616,7 +616,7 @@ export default function HeroSidebar({
               aria-current={currentStudio === 'android' ? 'page' : undefined}
               onClick={fromMenu(handlePublish)}
             >
-              <Rocket size={18} aria-hidden="true" /> Publish
+              <Rocket size={18} aria-hidden="true" /> App Publisher
             </button>
           )}
           {hasTransfer && (

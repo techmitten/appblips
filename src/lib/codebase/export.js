@@ -4,11 +4,12 @@
 import { zipSync } from 'fflate';
 import { toBytes } from './hash.js';
 import { readPackageJson } from './config.js';
+import { EXPORT_MANIFEST_FILE, buildExportManifest } from '../exportMarker.js';
 
 const STORED = /\.(png|jpe?g|gif|webp|avif|ico|woff2?|mp4|webm|mp3|ogg|zip|gz|pdf)$/i;
 
 // bytesOf(hash) -> Uint8Array for assets (must already be loaded).
-export function exportCodebaseZip({ files, assets = {}, bytesOf, folder = 'site' }) {
+export function exportCodebaseZip({ files, assets = {}, bytesOf, folder = 'site', includeManifest = true }) {
   const entries = {};
   const root = `${folder.replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'site'}/`;
   for (const [path, text] of Object.entries(files)) {
@@ -19,6 +20,9 @@ export function exportCodebaseZip({ files, assets = {}, bytesOf, folder = 'site'
     const bytes = bytesOf(hash);
     if (!bytes) { missing.push(path); continue; }
     entries[root + path] = [bytes, { level: STORED.test(path) ? 0 : 6 }];
+  }
+  if (includeManifest) {
+    entries[root + EXPORT_MANIFEST_FILE] = [toBytes(buildExportManifest('codebase')), { level: 6 }];
   }
   return { zip: zipSync(entries), missing };
 }

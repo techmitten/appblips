@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { zipSync } from 'fflate';
+import { EXPORT_MANIFEST_FILE, buildExportManifest } from '../../src/lib/exportMarker.js';
 
 export const FIXTURES = new URL('../fixtures/', import.meta.url).pathname;
 
@@ -20,9 +21,10 @@ export function readFixture(name) {
   return out;
 }
 
-export function zipFixture(name, { top = '', extra = {} } = {}) {
+export function zipFixture(name, { top = '', extra = {}, includeManifest = true } = {}) {
+  const manifest = includeManifest ? { [EXPORT_MANIFEST_FILE]: buildExportManifest('codebase') } : {};
   const entries = {};
-  for (const [path, bytes] of Object.entries({ ...readFixture(name), ...extra })) {
+  for (const [path, bytes] of Object.entries({ ...readFixture(name), ...manifest, ...extra })) {
     entries[`${top}${path}`] = typeof bytes === 'string' ? new TextEncoder().encode(bytes) : bytes;
   }
   return zipSync(entries);

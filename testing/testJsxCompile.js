@@ -78,7 +78,8 @@ assert.deepEqual(projectDependencies(reactApp), {
 });
 const entries = buildViteProject(reactApp, { name: 'todo', title: 'Todo' });
 const byName = Object.fromEntries(entries.map((e) => [e.name, e.data]));
-assert.deepEqual(Object.keys(byName).sort(), ['todo/README.md', 'todo/index.html', 'todo/package.json', 'todo/src/main.jsx', 'todo/vite.config.js']);
+assert.deepEqual(Object.keys(byName).sort(), ['todo/.appblips.json', 'todo/README.md', 'todo/index.html', 'todo/package.json', 'todo/src/main.jsx', 'todo/vite.config.js']);
+assert.equal(JSON.parse(byName['todo/.appblips.json']).studio, 'codebase');
 assert.ok(!byName['todo/index.html'].includes('importmap'));
 assert.ok(byName['todo/index.html'].includes('<script type="module" src="/src/main.jsx"></script>'));
 assert.ok(byName['todo/index.html'].includes('cdn.tailwindcss.com'));

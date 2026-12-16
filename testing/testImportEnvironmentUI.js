@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { zipSync } from 'fflate';
+import { EXPORT_MANIFEST_FILE, buildExportManifest } from '../src/lib/exportMarker.js';
 
 const source = 'document.getElementById("root").textContent = import.meta.env.VITE_TITLE;';
 const standalone = source.replace('import.meta.env.VITE_TITLE', '"Standalone site"');
 const files = {
+  [EXPORT_MANIFEST_FILE]: buildExportManifest('codebase'),
   'package.json': JSON.stringify({ name: 'env-test-site', dependencies: { react: '^19', 'react-dom': '^19', vite: '^8' } }),
   'index.html': '<html><head><title>%VITE_TITLE%</title></head><body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body></html>',
   'src/main.jsx': source,
