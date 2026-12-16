@@ -94,6 +94,7 @@
     "glob": "$glob",
     "minimatch": "$minimatch",
     "onnxruntime-node": "$onnxruntime-node",
+    "semver@^7.0.0": "$semver",
     "tar": "^8.1.0",
     "ws": "^8.23.1"
   },
