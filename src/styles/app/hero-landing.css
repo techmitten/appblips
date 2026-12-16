@@ -392,9 +392,9 @@
   }
 }
 
-/* Studio choices below the subtitle (HeroLanding.jsx): one rounded pill bar,
+/* Studio choices below the subtitle (HeroLanding.jsx): one square-cornered bar,
    an icon and label per studio, thin dividers between them. The selected
-   studio is a red-tinted pill with a soft glow (the hero's accent, see
+   studio is a red-tinted box with a soft glow (the hero's accent, see
    .hero-title-noun). */
 .hero-studio-links {
   display: inline-flex;
@@ -404,7 +404,7 @@
   margin-top: 0.875rem;
   padding: 0.1875rem;
   border: 1px solid var(--hero-switch-bar-border);
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--hero-switch-bar-bg);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
 }
@@ -418,7 +418,7 @@
   background: transparent;
   border: 1px solid transparent;
   padding: 0.5rem 1.25rem;
-  border-radius: 999px;
+  border-radius: 0;
   color: var(--hero-switch-fg);
   font-size: 0.9375rem;
   font-weight: 500;
