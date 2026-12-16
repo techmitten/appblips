@@ -57,7 +57,7 @@ appx:
   # Voice input records the microphone; without this Windows blocks it for
   # Store installs.
   capabilities: [microphone]
-  artifactName: AICodeZero-Store-${version}.${ext}
+  artifactName: AppBlips-Store-${version}.${ext}
 linux:
   executableName: appblips
   target:
