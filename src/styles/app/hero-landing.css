@@ -398,6 +398,8 @@
   gap: 0.375rem 1rem;
   max-width: 100%;
   margin-top: 0.125rem;
+  /* Positioning parent for the sliding selected-studio underline. */
+  position: relative;
 }
 
 .hero-studio-link {
@@ -421,14 +423,45 @@
   text-underline-offset: 0.25em;
 }
 
-.hero-studio-link[aria-pressed="true"] {
-  color: var(--hero-title);
-  font-weight: 600;
+/* The selected studio is already underlined by the sliding red bar
+   (.hero-studio-underline); its hover would draw a second, white
+   (currentColor) text underline next to the bar. */
+.hero-studio-link[aria-pressed="true"]:hover {
+  text-decoration: none;
 }
 
 .hero-studio-link:focus-visible {
   outline: 2px solid var(--color-indigo-500);
   outline-offset: 2px;
+}
+
+.hero-studio-link[aria-pressed="true"] {
+  color: var(--hero-title);
+  font-weight: 600;
+}
+
+/* The selected studio's underline is one red bar (the hero's accent, see
+   .hero-title-noun: red-600 on the light stage, red-400 on the dark one)
+   that slides from link to link on a studio switch. HeroLanding.jsx
+   measures the selected link and moves the bar with transform/width, which
+   the transition animates; it snaps (transition cleared) on first paint and
+   on re-layout. offsetLeft/Top are relative to this nav, its positioning
+   parent. */
+.hero-studio-underline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: #dc2626;
+  pointer-events: none;
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hero-landing.dark .hero-studio-underline {
+  background: #f87171;
 }
 
 @media (max-width: 639px) {
@@ -443,6 +476,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-studio-link {
+    transition: none;
+  }
+
+  .hero-studio-underline {
     transition: none;
   }
 }
