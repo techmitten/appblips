@@ -109,6 +109,8 @@ test('summarizeAndroidClerkUser extracts profile, providers, dates, and deleteSe
       { provider: 'oauth_google', emailAddress: 'ada@example.com' },
       { provider: 'oauth_github', username: 'adalovelace' },
       { providerTitle: 'Google', emailAddress: 'dup@example.com' },
+      // Clerk's real ExternalAccount has providerTitle() as a method.
+      { provider: 'github', providerTitle() { return 'Github Account'; } },
     ],
     createdAt: new Date('2026-01-15T10:00:00.000Z'),
     lastSignInAt: '2026-02-01T12:30:00.000Z',

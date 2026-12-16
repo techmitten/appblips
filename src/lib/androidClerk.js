@@ -94,17 +94,43 @@ export function clearPendingAndroidAuth(storage = defaultSessionStorage()) {
   } catch { /* storage unavailable */ }
 }
 
+const PROVIDER_NAMES = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  google: 'Google',
+  apple: 'Apple',
+  microsoft: 'Microsoft',
+  discord: 'Discord',
+  facebook: 'Facebook',
+  linkedin: 'LinkedIn',
+  linkedin_oidc: 'LinkedIn',
+  x: 'X',
+  twitter: 'X',
+  twitch: 'Twitch',
+  bitbucket: 'Bitbucket',
+  slack: 'Slack',
+  notion: 'Notion',
+  spotify: 'Spotify',
+  dropbox: 'Dropbox',
+  huggingface: 'Hugging Face',
+};
+
+// Clerk's ExternalAccount exposes `provider` as a string ("github" or
+// "oauth_github") but `providerTitle` as a method, so only ever read strings:
+// stringifying the method would show its source code to the user.
 function formatProviderName(account) {
-  const raw = String(account?.providerTitle || account?.provider || '').trim();
+  const pick = (value) => (typeof value === 'string' ? value.trim() : '');
+  const raw = pick(account?.provider) || pick(account?.providerTitle);
   if (!raw) return '';
-  const clean = raw.replace(/^oauth_/i, '');
-  const lower = clean.toLowerCase();
-  if (lower === 'github') return 'GitHub';
-  if (lower === 'google') return 'Google';
-  if (lower === 'apple') return 'Apple';
-  if (lower === 'microsoft') return 'Microsoft';
-  if (lower === 'discord') return 'Discord';
-  return clean.charAt(0).toUpperCase() + clean.slice(1);
+  const clean = raw.replace(/^oauth_/i, '').replace(/\s+account$/i, '').trim();
+  if (!clean) return '';
+  const known = PROVIDER_NAMES[clean.toLowerCase().replace(/[\s-]+/g, '_')];
+  if (known) return known;
+  return clean
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 }
 
 function toIsoTimestamp(value) {
