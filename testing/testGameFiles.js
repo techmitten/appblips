@@ -127,15 +127,49 @@ test('an edit sent to the wrong file goes to the one file it fits', () => {
   // Text in two other files: nothing moves, and the model is told where it is.
   r = executeFilesTool(game, call('apply_surgical_edits', { file: 'style.css', edits: [{ search: 'window.Game = window.Game || {};', replace: '' }] }));
   assert.equal(r.applied, false);
-  assert.deepEqual(r.result.foundIn, ['config.js', 'main.js']);
-  assert.match(r.result.hint, /config\.js/);
+  assert.deepEqual(r.result.missed[0].foundIn, ['config.js', 'main.js']);
+  assert.match(r.result.missed[0].hint, /config\.js/);
+
+  assert.equal(r.result.currentCode, game['style.css'], 'a miss comes back with the file to read again');
 
   // The first edit matched here, a later one did not: the call stays on this
-  // file and fails, even though that later text is elsewhere.
+  // file, the match is kept, and the miss says where its text really is.
   r = executeFilesTool(game, call('apply_surgical_edits', { file: 'config.js', edits: [{ search: 'speed: 2', replace: 'speed: 3' }, { search: 'margin: 0', replace: 'margin: 1px' }] }));
-  assert.equal(r.applied, false);
+  assert.equal(r.applied, true);
+  assert.equal(r.result.success, false);
   assert.equal(r.result.file, 'config.js');
-  assert.deepEqual(r.result.foundIn, ['style.css']);
+  assert.ok(r.files['config.js'].includes('speed: 3'));
+  assert.equal(r.files['style.css'], game['style.css']);
+  assert.deepEqual(r.result.applied, [1]);
+  assert.deepEqual(r.result.missed.map((m) => [m.edit, m.foundIn]), [[2, ['style.css']]]);
+});
+
+test('missed edits are reported with the file as it now is, and the rest still apply', () => {
+  const app = { ...game, 'main.js': ['window.Game = window.Game || {};', 'function start() {', '  score = 0;', '  lives = 3;', '}'].join('\n') };
+  const r = executeFilesTool(app, call('apply_surgical_edits', { file: 'main.js', edits: [
+    { search: '  score = 0;', replace: '  score = 10;' },
+    // Remembered wrong: the file says lives = 3.
+    { search: '  score = 10;\n  lives = 5;', replace: '  score = 10;\n  lives = 9;' },
+    { search: 'function start() {', replace: 'function startGame() {' },
+  ] }));
+  assert.equal(r.applied, true);
+  assert.equal(r.result.success, false);
+  assert.deepEqual(r.result.applied, [1, 3]);
+  assert.deepEqual(r.result.missed.map((m) => m.edit), [2]);
+  assert.equal(r.result.missed[0].nearestMatch.startLine, 2);
+  assert.match(r.result.missed[0].nearestMatch.code, /^4: {3}lives = 3;$/m);
+  assert.equal(r.result.currentCode, r.files['main.js']);
+  assert.ok(r.result.currentCode.includes('score = 10;') && r.result.currentCode.includes('startGame'));
+  assert.match(r.result.instruction, /Edits 1 and 3 applied/);
+  assert.match(r.result.instruction, /read main\.js again/);
+  assert.match(r.result.instruction, /only the missed edits/);
+
+  // A file too large to send back is read again with view_code instead.
+  const big = { ...app, 'main.js': `${app['main.js']}\n${'// filler\n'.repeat(4000)}` };
+  const r2 = executeFilesTool(big, call('apply_surgical_edits', { file: 'main.js', edits: [{ search: 'nope = 1;', replace: 'x' }] }));
+  assert.equal(r2.applied, false);
+  assert.equal(r2.result.currentCode, undefined);
+  assert.match(r2.result.instruction, /view_code/);
 });
 
 test('an edit for one page never moves to another page', () => {
@@ -143,7 +177,7 @@ test('an edit for one page never moves to another page', () => {
   const site = { 'index.html': page('<nav>Home</nav><h1>Welcome</h1>'), 'about.html': page('<nav>About</nav>') };
   const r = executeFilesTool(site, call('apply_surgical_edits', { file: 'about.html', edits: [{ search: '<h1>Welcome</h1>', replace: '<h1>Hi</h1>' }] }));
   assert.equal(r.applied, false);
-  assert.deepEqual(r.result.foundIn, ['index.html']);
+  assert.deepEqual(r.result.missed[0].foundIn, ['index.html']);
 });
 
 test('syntax check covers scripts', () => {

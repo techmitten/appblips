@@ -242,57 +242,83 @@ export const nearestMatch = (code, search) => {
   return { startLine: from + 1, endLine: to, code: text };
 };
 
-export const applySurgicalEdits = (currentCode, edits, { conservative = false } = {}) => {
+// One search/replace block against `code`. Returns { code } with the block
+// applied, or { failure } saying why it could not be.
+const applyOneEdit = (code, block, index, conservative) => {
+  const failure = (error, details = {}) => ({ failure: { success: false, error, failedEdit: index + 1, ...details } });
+  if (!block || typeof block.search !== 'string' || !block.search.length || typeof block.replace !== 'string') {
+    return failure('Each edit needs a non-empty search string and a replacement string (use "" to delete text).');
+  }
+  const { search, replace, occurrence, replace_all: replaceAll } = block;
+  if (occurrence != null && (!Number.isInteger(occurrence) || occurrence < 1)) {
+    return failure('occurrence must be a positive, 1-based integer or null.');
+  }
+  if (replaceAll != null && typeof replaceAll !== 'boolean') {
+    return failure('replace_all must be a boolean or null.');
+  }
+  if (replaceAll && occurrence != null) return failure('Use either occurrence or replace_all, not both.');
+
+  const matches = findMatches(code, search, { conservative });
+  if (!matches.length) {
+    const nearest = nearestMatch(code, search);
+    return failure(`Search block not found: "${search.substring(0, 100)}..."`, {
+      failedBlock: search,
+      ...(nearest ? { nearestMatch: nearest } : {}),
+    });
+  }
+  const matchLines = matches.slice(0, 20).map((m) => code.slice(0, m.start).split('\n').length);
+  if (occurrence != null && occurrence > matches.length) {
+    return failure(`occurrence ${occurrence} is out of range; search matches ${matches.length} locations.`, { matchCount: matches.length, matchLines });
+  }
+  if (matches.length > 1 && occurrence == null && !replaceAll) {
+    return failure(`Ambiguous: search block matches ${matches.length} locations. Set "occurrence" (1-${matches.length}) or "replace_all": true.`, {
+      ambiguous: true, matchCount: matches.length, matchLines,
+    });
+  }
+  const targets = replaceAll ? matches : [matches[(occurrence || 1) - 1]];
+  if (targets.some((m, i) => i && m.start < targets[i - 1].end)) {
+    return failure('Search blocks overlap. Use a smaller, unique search block.');
+  }
+  const replacement = conservative
+    ? replace.replace(/\r?\n/g, code.includes('\r\n') ? '\r\n' : '\n')
+    : replace;
+  // String.replace treats $&, $`, $' and $$ specially. Slicing keeps model
+  // output literal, which matters for regexes, templates and currency copy.
+  let next = code;
+  for (const match of targets.slice().reverse()) {
+    next = next.slice(0, match.start) + replacement + next.slice(match.end);
+  }
+  return { code: next };
+};
+
+// Applies `edits` in order, each against the result of the ones before it.
+//
+// By default the call is all-or-nothing: the first block that cannot be
+// applied fails the call, with nothing changed. With `partial`, every block
+// that can be applied is, and the rest are reported: the result then always
+// carries `code`, the numbers of the `applied` blocks, and one failure per
+// `missed` block (failedEdit, error, and nearestMatch when the search matched
+// nowhere). `success` is true only when nothing was missed.
+export const applySurgicalEdits = (currentCode, edits, { conservative = false, partial = false } = {}) => {
   if (typeof currentCode !== 'string' || !Array.isArray(edits) || !edits.length) {
     return { success: false, error: 'Provide a non-empty array of search/replace edits.' };
   }
 
   let newCode = currentCode;
+  const applied = [];
+  const missed = [];
   for (const [index, block] of edits.entries()) {
-    const failure = (error, details = {}) => ({ success: false, error, failedEdit: index + 1, ...details });
-    if (!block || typeof block.search !== 'string' || !block.search.length || typeof block.replace !== 'string') {
-      return failure('Each edit needs a non-empty search string and a replacement string (use "" to delete text).');
+    const step = applyOneEdit(newCode, block, index, conservative);
+    if (step.failure) {
+      if (!partial) return step.failure;
+      missed.push(step.failure);
+      continue;
     }
-    const { search, replace, occurrence, replace_all: replaceAll } = block;
-    if (occurrence != null && (!Number.isInteger(occurrence) || occurrence < 1)) {
-      return failure('occurrence must be a positive, 1-based integer or null.');
-    }
-    if (replaceAll != null && typeof replaceAll !== 'boolean') {
-      return failure('replace_all must be a boolean or null.');
-    }
-    if (replaceAll && occurrence != null) return failure('Use either occurrence or replace_all, not both.');
-
-    let matches = findMatches(newCode, search, { conservative });
-    if (!matches.length) {
-      const nearest = nearestMatch(newCode, search);
-      return failure(`Search block not found: "${search.substring(0, 100)}..."`, {
-        failedBlock: search,
-        ...(nearest ? { nearestMatch: nearest } : {}),
-      });
-    }
-    const matchLines = matches.slice(0, 20).map((m) => newCode.slice(0, m.start).split('\n').length);
-    if (occurrence != null && occurrence > matches.length) {
-      return failure(`occurrence ${occurrence} is out of range; search matches ${matches.length} locations.`, { matchCount: matches.length, matchLines });
-    }
-    if (matches.length > 1 && occurrence == null && !replaceAll) {
-      return failure(`Ambiguous: search block matches ${matches.length} locations. Set "occurrence" (1-${matches.length}) or "replace_all": true.`, {
-        ambiguous: true, matchCount: matches.length, matchLines,
-      });
-    }
-    const targets = replaceAll ? matches : [matches[(occurrence || 1) - 1]];
-    if (targets.some((m, i) => i && m.start < targets[i - 1].end)) {
-      return failure('Search blocks overlap. Use a smaller, unique search block.');
-    }
-    const replacement = conservative
-      ? replace.replace(/\r?\n/g, newCode.includes('\r\n') ? '\r\n' : '\n')
-      : replace;
-    // String.replace treats $&, $`, $' and $$ specially. Slicing keeps model
-    // output literal, which matters for regexes, templates and currency copy.
-    for (const match of targets.slice().reverse()) {
-      newCode = newCode.slice(0, match.start) + replacement + newCode.slice(match.end);
-    }
+    newCode = step.code;
+    applied.push(index + 1);
   }
-  return { success: true, code: newCode };
+  if (!partial) return { success: true, code: newCode };
+  return { success: missed.length === 0, code: newCode, applied, missed };
 };
 
 // Landmark comments come in two forms because they have to survive in two

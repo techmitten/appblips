@@ -19,6 +19,38 @@ const looksLikeDocument =(html) => typeof html === 'string' && /<html[\s>]|<!doc
 const otherFilesWith = (files, exclude, search) =>
   fileNames(files).filter((name) => name !== exclude && findMatches(files[name], search).length > 0);
 
+// A file this size or smaller comes back whole with a missed edit, for the
+// model to read again before it retries. A larger one would bloat every later
+// turn (tool results stay in the history), so the model reads the parts it
+// needs with view_code instead (llm.js makes sure it does).
+export const RESEND_FILE_MAX_CHARS = 30_000;
+
+// One missed edit as the model sees it: which edit, why, the closest lines
+// really in the file, and any other file its search text is in.
+const describeMiss = (files, file, { failedEdit, error, failedBlock, nearestMatch, matchLines, matchCount, ambiguous }) => {
+  const foundIn = failedBlock ? otherFilesWith(files, file, failedBlock) : [];
+  return {
+    edit: failedEdit,
+    error,
+    ...(ambiguous ? { ambiguous, matchCount, matchLines } : matchLines ? { matchCount, matchLines } : {}),
+    ...(nearestMatch ? { nearestMatch } : {}),
+    ...(foundIn.length ? { foundIn, hint: `This search text is not in ${file} but is in ${foundIn.join(', ')}: send this edit with file: "${foundIn[0]}".` } : {}),
+  };
+};
+
+const listEdits = (numbers) => (numbers.length === 1 ? `Edit ${numbers[0]}` : `Edits ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`);
+
+export const missInstruction = (file, applied, missed, resent) => [
+  applied.length
+    ? `${listEdits(applied)} applied and ${applied.length === 1 ? 'is' : 'are'} already in ${file}: do not send ${applied.length === 1 ? 'it' : 'them'} again.`
+    : `No edit applied, so ${file} is unchanged.`,
+  `${listEdits(missed.map((m) => m.edit))} did not apply (see missed).`,
+  resent
+    ? `Before retrying, read ${file} again as it is now, in currentCode (it already includes any edits that applied), instead of working from what you remember of it: find where each missed edit belongs and copy its search text from currentCode exactly.`
+    : `Before retrying, read the part of ${file} each missed edit targets again with view_code (nearestMatch shows where the closest lines are), instead of working from what you remember of it, and copy the search text from what view_code returns, without the line-number prefixes.`,
+  'Then call apply_surgical_edits with only the missed edits, rewritten against the current code. Leave out any missed edit the applied ones made unnecessary.',
+].join(' ');
+
 // Runs one tool call against the site's files. Returns the (possibly updated)
 // files, whether anything changed, and the JSON-able result reported back to
 // the model. Never mutates the input map.
@@ -139,48 +171,68 @@ export const executeFilesTool = (files, toolCall, singleFile = false) => {
     if (name === 'list_sections') return { files, applied: false, result: { success: true, file, sections: listSections(code) } };
     if (name === 'view_code') return { files, applied: false, result: { file, ...viewCode(code, args) } };
     let target = file;
-    let result = applySurgicalEdits(code, args.edits);
+    // Edits that match are applied even when others in the call miss, so a
+    // call with one stale search block still lands the rest of its work.
+    let result = applySurgicalEdits(code, args.edits, { partial: true });
+    if (!('code' in result)) return fail(result.error);
     let redirected = false;
-    if (!result.success && result.failedBlock) {
-      // With several files, the usual reason a search matches nowhere is that
-      // it was sent to the wrong one: file left null (index.html) for code
-      // that lives in app.js, or style.css for a class set in the markup.
-      const elsewhere = otherFilesWith(files, file, result.failedBlock);
-      // Every edit of the call applying cleanly to one other file means
-      // that file was meant: apply them there rather than spend a whole
-      // turn (and its reasoning) on resending the same edits. Only when the
-      // very first edit missed (later misses mean the earlier ones matched
-      // here), and never from one page to another: a website's pages share
-      // their nav and footer, so a match on another page is no sign that
-      // page was meant.
-      const movable = (name) => result.failedEdit === 1 && !(isPageFile(file) && isPageFile(name));
-      const fits = elsewhere
-        .filter(movable)
-        .map((name) => ({ name, attempt: applySurgicalEdits(files[name], args.edits) }))
+    const firstMiss = result.missed[0];
+    if (!result.applied.length && firstMiss?.failedBlock) {
+      // Nothing matched here. With several files, the usual reason is that
+      // the call was sent to the wrong one: file left null (index.html) for
+      // code that lives in app.js, or style.css for a class set in the
+      // markup. When every edit applies cleanly to one other file, that file
+      // was meant: apply them there rather than spend a whole turn (and its
+      // reasoning) resending the same edits. Never from one page to another:
+      // a website's pages share their nav and footer, so a match on another
+      // page is no sign that page was meant.
+      const fits = otherFilesWith(files, file, firstMiss.failedBlock)
+        .filter((other) => !(isPageFile(file) && isPageFile(other)))
+        .map((other) => ({ other, attempt: applySurgicalEdits(files[other], args.edits) }))
         .filter(({ attempt }) => attempt.success);
       if (fits.length === 1) {
-        target = fits[0].name;
-        result = fits[0].attempt;
+        target = fits[0].other;
+        result = { success: true, code: fits[0].attempt.code, applied: args.edits.map((_, i) => i + 1), missed: [] };
         redirected = true;
-      } else if (elsewhere.length) {
-        result = { ...result, foundIn: elsewhere, hint: `That search text is not in ${file} but is in ${elsewhere.join(', ')}. Pass file: "${elsewhere[0]}" to edit it there.` };
       }
     }
-    if (!result.success) return { files, applied: false, result: { file, ...modelEditFailure(result) } };
     const before = files[target];
-    const next = { ...files, [target]: result.code };
-    const limit = checkFilesLimits(next);
-    if (limit) return fail(limit);
-    // The model gets a short confirmation, not the whole page again: it already
-    // has the page and its own edits, and every later turn resends this result.
+    const changed = result.code !== before;
+    const next = changed ? { ...files, [target]: result.code } : files;
+    if (changed) {
+      const limit = checkFilesLimits(next);
+      if (limit) return fail(limit);
+    }
+    if (!result.missed.length) {
+      // The model gets a short confirmation, not the whole page again: it
+      // already has the page and its own edits, and every later turn resends
+      // this result.
+      return {
+        files: next,
+        applied: true,
+        result: {
+          success: true,
+          file: target,
+          changed,
+          ...(redirected ? { note: `The search text was not in ${file}, so these edits were applied to ${target}, where it matched. Pass file: "${target}" when editing that file.` } : {}),
+        },
+      };
+    }
+    // Some edits missed. The model is told which, and gets the file as it now
+    // stands, so its retry is written against the real code instead of the
+    // version it remembers (which is what made the search miss).
+    const missed = result.missed.map((miss) => describeMiss(files, target, miss));
+    const resend = result.code.length <= RESEND_FILE_MAX_CHARS;
     return {
       files: next,
-      applied: true,
+      applied: result.applied.length > 0,
       result: {
-        success: true,
+        success: false,
         file: target,
-        changed: result.code !== before,
-        ...(redirected ? { note: `The search text was not in ${file}, so these edits were applied to ${target}, where it matched. Pass file: "${target}" when editing that file.` } : {}),
+        applied: result.applied,
+        missed,
+        ...(resend ? { currentCode: result.code } : {}),
+        instruction: missInstruction(target, result.applied, missed, resend),
       },
     };
   }

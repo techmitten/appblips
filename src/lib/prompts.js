@@ -9,7 +9,7 @@ export const SURGICAL_EDIT_TOOL = {
   type: 'function',
   function: {
     name: 'apply_surgical_edits',
-    description: 'Applies precise search-and-replace edits to the current code. Each search block must match exactly one location unless replace_all is set. If a search string could match more than once, set occurrence to pick which match (1-based, in document order) or replace_all to true. Combine related changes into one call, but keep each search block small.',
+    description: 'Applies precise search-and-replace edits to the current code. Each search block must match exactly one location unless replace_all is set. If a search string could match more than once, set occurrence to pick which match (1-based, in document order) or replace_all to true. Combine related changes into one call, but keep each search block small. Edits that match are applied even when others in the same call miss; the result lists the missed ones and gives the file as it now is (currentCode), or says to read it with view_code. Read it again before retrying, and resend only the missed edits.',
     parameters: {
       type: 'object',
       properties: {
@@ -790,6 +790,7 @@ SURGICAL EDIT GUIDELINES:
 - When you add a new region of markup or module code, give it its own landmark in the matching syntax so it is anchorable next time.
 - Put related changes in one tool call, and merge edits whose lines touch or overlap into one edit.
 - If a search string might match more than once, set occurrence to the 1-based match you mean, or replace_all if you intend to change every occurrence. An ambiguous edit will be rejected and you will be told how many matches were found.
+- When some edits miss, the ones that matched are already applied. Before retrying, read the file again as it is now (the result's currentCode, or view_code when the result says to), find where each missed edit belongs, and resend only the missed edits with search text copied from that current code, never from memory.
 - To add something new, anchor on a few unique lines where it goes (a landmark comment, or the closing lines of the neighbouring container) and replace them with themselves plus the new code. Never paste a whole section into a SEARCH block to change part of it. To rework a large region, use several edits that each replace one part of it, over more than one tool call if needed: a single huge edit can be cut off by the output limit and then nothing is applied.
 - PERSISTENCE IN EDITS: When adding features that introduce state, user-created data, preferences, or settings, use localStorage so the data persists, unless specified otherwise. Exercise best judgment: do not unnecessarily rewrite or disrupt existing working in-memory state if the edit is simply a visual, styling, or minor behavioral tweak that does not require persistence.
 
@@ -867,6 +868,7 @@ SURGICAL EDIT GUIDELINES:
 - When you add a new region of markup, give it its own landmark in the matching syntax so it is anchorable next time.
 - Put related changes in one tool call, and merge edits whose lines touch or overlap into one edit.
 - If a search string might match more than once, set occurrence to the 1-based match you mean, or replace_all if you intend to change every occurrence. An ambiguous edit will be rejected and you will be told how many matches were found.
+- When some edits miss, the ones that matched are already applied. Before retrying, read the file again as it is now (the result's currentCode, or view_code when the result says to), find where each missed edit belongs, and resend only the missed edits with search text copied from that current code, never from memory.
 - To add something new, anchor on a few unique lines where it goes (a landmark comment, or the closing lines of the neighbouring container) and replace them with themselves plus the new code. Never paste a whole section into a SEARCH block to change part of it. To rework a large region, use several edits that each replace one part of it, over more than one tool call if needed: a single huge edit can be cut off by the output limit and then nothing is applied.
 - PRESERVE STATIC CONTENT: when editing, keep every visible content element in the static HTML -- never move page content into JavaScript-rendered templates. Only the live connector data that rule 5 allows is filled in by JavaScript.
 
@@ -950,6 +952,7 @@ SURGICAL EDIT GUIDELINES:
 - When you add a new region of markup or module code, give it its own landmark in the matching syntax so it is anchorable next time.
 - Put related changes in one tool call, and merge edits whose lines touch or overlap into one edit.
 - If a search string might match more than once, set occurrence to the 1-based match you mean, or replace_all if you intend to change every occurrence. An ambiguous edit will be rejected and you will be told how many matches were found.
+- When some edits miss, the ones that matched are already applied. Before retrying, read the file again as it is now (the result's currentCode, or view_code when the result says to), find where each missed edit belongs, and resend only the missed edits with search text copied from that current code, never from memory.
 - To add something new, anchor on a few unique lines where it goes (a landmark comment, or the closing lines of the neighbouring container) and replace them with themselves plus the new code. Never paste a whole section into a SEARCH block to change part of it. To rework a large region, use several edits that each replace one part of it, over more than one tool call if needed: a single huge edit can be cut off by the output limit and then nothing is applied.
 - NEVER break the game loop: an edit that stops requestAnimationFrame from being scheduled, throws inside the update/draw functions, or leaves input listeners detached turns a working game into a frozen screen. Keep the loop and input wiring intact.
 

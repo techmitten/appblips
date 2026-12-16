@@ -1043,6 +1043,16 @@ const MAX_WEB_SEARCH_TURNS = 3;
 export const MAX_SYNTAX_REPAIR_ATTEMPTS = 2;
 export const MAX_EMPTY_GENERATION_RETRIES = 2;
 
+// The file an edit or read tool call targets (null and absent mean the
+// landing page), or null when its arguments don't parse.
+const toolTargetFile = (toolCall) => {
+  try {
+    return JSON.parse(toolCall.function?.arguments || '{}').file || LANDING_PAGE;
+  } catch {
+    return null;
+  }
+};
+
 export const describeToolCall = (toolCall) => {
   const name = toolCall.function?.name;
   if (name === 'web_search') return 'Searching the web…';
@@ -1707,6 +1717,15 @@ const generateAppCodeCore = async (
   // The last turn's apply_surgical_edits matched nothing, so nothing changed:
   // the next status says so instead of reading like progress.
   let editMissed = false;
+  // Edits the model was told missed, by file, until a later call on that file
+  // applies in full. A reply that ends the loop with some still missing gets
+  // one reminder (missNudged) to retry them or say why they aren't needed.
+  const unresolvedMisses = new Map();
+  let missNudged = false;
+  // Files whose missed edits came back without the file itself (too large to
+  // resend, pageTools RESEND_FILE_MAX_CHARS): the model has to read them again
+  // with view_code, in an earlier turn than its retry, before editing them.
+  const mustReread = new Set();
   let nudged = false;
   let replyParts = [];
   let syntaxErrors = [];
@@ -1771,7 +1790,7 @@ const generateAppCodeCore = async (
     if (turn === 1) reportStatus(isNewGame ? `Planning your ${noun}…` : `Writing edits to your ${noun}…`);
     else if (isNewGame && confirmingEdits) reportStatus(`Writing your ${noun}…`);
     else if (confirmingEdits && !editMissed) reportStatus('Edits applied — reviewing the result…');
-    else if (editMissed) reportStatus('An edit didn\'t match the code, so nothing changed — retrying…');
+    else if (editMissed) reportStatus('Some edits didn\'t match — re-reading the file before retrying…');
     else reportStatus('Working out the next step…');
 
     const requestTurn = (effort) => requestModelText({
@@ -1803,6 +1822,13 @@ const generateAppCodeCore = async (
     messages.push(assistantTurn(message));
 
     if (!message.tool_calls || message.tool_calls.length === 0) {
+      if (unresolvedMisses.size && !missNudged) {
+        missNudged = true;
+        reportStatus('Some edits never applied — going back to them…');
+        const left = [...unresolvedMisses].map(([file, edits]) => `${file} (edit${edits.length > 1 ? 's' : ''} ${edits.join(', ')} of your last call to it)`).join(', ');
+        messages.push({ role: 'user', content: `These edits never applied: ${left}. Read each file again as it is now (view_code), then resend the ones that are still needed with apply_surgical_edits, written against the current code. If none are needed any more, reply without a tool call.` });
+        continue;
+      }
       if (editsApplied) {
         const problems = checkStudioBuildFiles(workingFiles, studioMode);
         syntaxErrors = problems.syntaxErrors;
@@ -1830,6 +1856,7 @@ const generateAppCodeCore = async (
 
     const turnStartFiles = workingFiles;
     editMissed = false;
+    const viewedThisTurn = new Set();
     for (const toolCall of message.tool_calls) {
       if (toolCall.function?.name === 'ask_clarifying_questions') {
         const { reply, questions } = parseClarifyingQuestionArgs(toolCall.function.arguments);
@@ -1864,17 +1891,43 @@ const generateAppCodeCore = async (
         messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
         continue;
       }
+      const toolName = toolCall.function?.name;
+      const toolFile = toolTargetFile(toolCall);
+      if (toolName === 'apply_surgical_edits' && mustReread.has(toolFile)) {
+        // Asked once: a model that retries again without reading goes ahead.
+        mustReread.delete(toolFile);
+        editMissed = true;
+        messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify({
+          success: false,
+          file: toolFile,
+          error: `Not applied: read ${toolFile} again with view_code before retrying its missed edits. Look at the lines each missed edit targets (nearestMatch in the earlier result shows where), then send the edits in a later turn with search text copied from what view_code returns.`,
+        }) });
+        continue;
+      }
       const { files: nextFiles, applied, result } = executeFilesTool(workingFiles, toolCall, singleFile);
       workingFiles = nextFiles;
       if (applied) editsApplied = true;
-      if (!applied && toolCall.function?.name === 'apply_surgical_edits') {
-        editMissed = true;
-        // File names and counts only: the error text quotes project code.
-        const why = result.ambiguous ? `matched ${result.matchCount} places` : /^Search block not found/.test(result.error || '') ? 'matched nothing' : 'was rejected';
-        logWarn(`apply_surgical_edits on ${result.file || 'index.html'}: edit ${result.failedEdit ?? '?'} ${why}, so none of the call's edits applied${result.foundIn ? ` (its search text is in ${result.foundIn.join(', ')})` : ''}`);
+      if (toolName === 'view_code' && result.success !== false) viewedThisTurn.add(toolFile);
+      if (toolName === 'apply_surgical_edits') {
+        const file = result.file || toolFile;
+        if (result.success) {
+          unresolvedMisses.delete(file);
+        } else {
+          editMissed = true;
+          if (result.missed) {
+            unresolvedMisses.set(file, result.missed.map((m) => m.edit));
+            if (!result.currentCode) mustReread.add(file);
+          }
+          // File names and counts only: the error text quotes project code.
+          logWarn(result.missed
+            ? `apply_surgical_edits on ${file}: ${result.applied.length} of ${result.applied.length + result.missed.length} edits applied; missed ${result.missed.map((m) => `#${m.edit} (${m.ambiguous ? `matched ${m.matchCount} places` : /^Search block not found/.test(m.error) ? 'matched nothing' : 'rejected'}${m.foundIn ? `, text is in ${m.foundIn.join(', ')}` : ''})`).join(', ')}`
+            : `apply_surgical_edits on ${file} was rejected before any edit ran`);
+        }
       }
       messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
     }
+    // A read counts from the next turn on, once the model has seen it.
+    for (const file of viewedThisTurn) mustReread.delete(file);
     reportChangedPages(onChunk, turnStartFiles, workingFiles);
     // Turns spent only searching (the web or for photos) don't use up edit turns.
     if (message.tool_calls.every((call) => isWebToolCall(call) || isFindPhotosCall(call)) && turnLimit < maxTurns + MAX_WEB_SEARCH_TURNS) turnLimit++;
