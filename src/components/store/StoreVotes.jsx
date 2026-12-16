@@ -99,7 +99,7 @@ export default function StoreVotes({ app, onRatingChange }) {
             <span className="tabular-nums">{data.down}</span>
           </button>
           <p className="text-xs text-slate-500">
-            {data.mine ? 'Thanks for voting. Click your vote again to take it back.' : 'One vote per app. No sign-in needed.'}
+            {data.mine ? 'Thanks for voting. Click your vote again to take it back.' : 'One vote per app.'}
           </p>
         </div>
       )}
