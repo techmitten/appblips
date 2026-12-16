@@ -488,7 +488,13 @@
 }
 
 :is(html.dark, .force-dark) .chat-mode-single[data-mode="ask"] {
-  color: var(--color-indigo-300);
+  color: #ffffff;
+  background: rgb(165 180 252 / 0.16);
+  border-color: rgb(165 180 252 / 0.5);
+}
+
+:is(html.dark, .force-dark) .chat-mode-single[data-mode="ask"]:hover:not(:disabled) {
+  background: rgb(165 180 252 / 0.24);
 }
 
 /* Build / Ask switch (ChatModeToggle): both modes visible on one track, the
