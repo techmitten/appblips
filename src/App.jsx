@@ -241,7 +241,9 @@ export default function App({ coldStart = false }) {
   const [rewindTargetIndex, setRewindTargetIndex] = useState(null);
 
   // --- Theme ---
-  const { themePreference, setThemePreference, resolvedTheme } = useTheme();
+  // Onboarding is shown dark throughout; its last slide picks the theme,
+  // which applies once it closes.
+  const { themePreference, setThemePreference, resolvedTheme } = useTheme({ forceDark: Boolean(desktopOnboarding && !desktopOnboarding.loading) });
   const handleToggleTheme = () => setThemePreference(resolvedTheme === 'dark' ? 'light' : 'dark');
   const { chatFont, setChatFont } = useChatFont();
 

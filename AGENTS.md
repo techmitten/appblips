@@ -14,6 +14,8 @@ AppBlips turns a text prompt into a working app, multi-page website, or browser 
 
 **Do not run tests or checks after every single edit.** Work is typically done one small edit at a time, so testing after each edit wastes time. Wait until changes are ready and ask to run all checks and tests together at once before a commit.
 
+**Save screenshots in the project's `tmp/` folder** (for example `tmp/onboarding-screenshots/`), never in a system or session temp folder. `tmp/` is gitignored, so they stay out of commits.
+
 ## Commands
 
 Node 22.12+.

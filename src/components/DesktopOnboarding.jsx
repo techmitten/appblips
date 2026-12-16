@@ -574,7 +574,7 @@ function ProfileForm({ formRef, onSubmit, name, setName, avatar, setAvatar, fold
 // Non-interactive step 4 between profile and storage/AI: fades in a
 // personalized greeting, fades it out, fades in a brief lead-in, fades it out,
 // and advances to the next slide.
-function IntroStep({ name, compact, onDone, titleRef }) {
+function IntroStep({ name, onDone, titleRef }) {
   const reduced = useMemo(
     () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
     [],
@@ -596,7 +596,7 @@ function IntroStep({ name, compact, onDone, titleRef }) {
     }
     // Wait until the 0.9s slide-in finishes so the new slide starts empty
     // before the first title fades in centered.
-    const startDelay = compact ? 200 : 1000;
+    const startDelay = 1000;
     const timers = [
       window.setTimeout(() => setPhase('greeting-in'), startDelay),
       window.setTimeout(() => setPhase('greeting-out'), startDelay + 2300),
@@ -605,10 +605,18 @@ function IntroStep({ name, compact, onDone, titleRef }) {
       window.setTimeout(() => onDoneRef.current(), startDelay + 5850),
     ];
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [compact, reduced]);
+  }, [reduced]);
 
   const clean = cleanName(name);
-  const greetingText = clean ? `Hello ${clean}. Welcome to AppBlips!` : 'Hello! Welcome to AppBlips!';
+  // Two parts, so a narrow screen breaks the line between the sentences
+  // rather than inside one.
+  const greetingText = (
+    <>
+      <span className="onboarding-intro-line">{clean ? `Hello ${clean}.` : 'Hello!'}</span>
+      {' '}
+      <span className="onboarding-intro-line">Welcome to AppBlips!</span>
+    </>
+  );
   const showPrompt = phase === 'prompt-in' || phase === 'prompt-out';
   const visible = phase === 'greeting-in' || phase === 'prompt-in';
   const fadingOut = phase === 'greeting-out' || phase === 'prompt-out';
@@ -630,7 +638,7 @@ function IntroStep({ name, compact, onDone, titleRef }) {
 // Staged two-column step (theme, storage): fades in the black intro card
 // centered on its own, holds so the user can read it, slides it smoothly into
 // the left column, and then fades in the panel container and footer.
-function StagedStep({ initialPhase, compact, holdMs = 3200, titleRef, stepNumber, stepCount, copy, onShowPanel, children }) {
+function StagedStep({ initialPhase, holdMs = 3200, titleRef, stepNumber, stepCount, copy, onShowPanel, children }) {
   const reduced = useMemo(
     () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
     [],
@@ -671,7 +679,7 @@ function StagedStep({ initialPhase, compact, holdMs = 3200, titleRef, stepNumber
   useEffect(() => {
     if (initialPhase === 'panel' || reduced) return undefined;
     // Wait for the 0.9s slide push to finish so the slide starts empty.
-    const startDelay = compact ? 200 : 1000;
+    const startDelay = 1000;
     const timers = [
       window.setTimeout(() => setPhase('copy-in'), startDelay),
       window.setTimeout(() => setPhase('slide-left'), startDelay + holdMs),
@@ -681,7 +689,7 @@ function StagedStep({ initialPhase, compact, holdMs = 3200, titleRef, stepNumber
       }, startDelay + holdMs + 650),
     ];
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [compact, holdMs, initialPhase, reduced]);
+  }, [holdMs, initialPhase, reduced]);
 
   const staged = initialPhase !== 'panel' && !reduced;
   const centered = staged && (phase === 'init' || phase === 'copy-in');
@@ -713,7 +721,9 @@ function StagedStep({ initialPhase, compact, holdMs = 3200, titleRef, stepNumber
 // already has a setup, so they may leave without re-entering a key.
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
-const STEP_RANK = { terms: 1, theme: 2, profile: 3, intro: 4, storage: 5, ai: 6 };
+// The theme comes last: onboarding stays dark throughout (App.jsx), and the
+// choice applies once it closes.
+const STEP_RANK = { terms: 1, profile: 2, intro: 3, storage: 4, ai: 5, theme: 6 };
 
 // Each setup slide's heading and the line under it.
 const SLIDE_COPY = {
@@ -727,7 +737,7 @@ const SLIDE_COPY = {
   },
   theme: {
     title: 'Light or dark?',
-    text: 'What do you prefer? You can always change this later.',
+    text: 'One last thing: how should AppBlips look? It switches when you start building, and you can change it any time.',
   },
   profile: {
     title: 'What should we call you?',
@@ -775,7 +785,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     const old = stageRef.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     setStagedPanelVisible((next === 'theme' || next === 'storage') && (Boolean(reduced) || STEP_RANK[step] > STEP_RANK[next]));
-    if (old && next !== step && !reduced && !compact) {
+    if (old && next !== step && !reduced) {
       const viewport = old.parentNode;
       viewport.querySelectorAll('.is-leaving').forEach((el) => el.remove());
       const ghost = old.cloneNode(true);
@@ -894,7 +904,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     key: needsKey ? (provider ? `Paste your ${provider.label} API key here.` : 'Paste your API key here.') : '',
     model: needsModel ? 'Choose a model, or type its ID.' : '',
   } : {};
-  const busy = status?.kind === 'busy' || status?.kind === 'ok';
+  const busy = status?.kind === 'busy';
 
   const save = async () => {
     if (busy) return;
@@ -913,8 +923,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         ...(provider.local ? { baseUrl: baseUrl.trim() } : {}),
         apiKey: apiKey.trim(),
       });
-      setStatus({ kind: 'ok', text: 'You’re ready.' });
-      window.setTimeout(onComplete, 350);
+      setStatus(null);
+      setStep('theme');
     } catch (error) {
       logError(`Could not save the AI setup (${provider.id})`, error);
       setStatus({ kind: 'error', text: ipcErrorMessage(error) || 'Could not save your AI setup.' });
@@ -928,22 +938,24 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     setStatus({ kind: 'busy', text: 'Skipping…' });
     try {
       await providerApi.set({ onboardingComplete: true });
-      onComplete();
+      setStatus(null);
+      setStep('theme');
     } catch (error) {
       logError('Could not skip the AI setup', error);
       setStatus({ kind: 'error', text: ipcErrorMessage(error) || 'Could not skip the AI setup.' });
     }
   };
 
-  // Rings hang round the planet from the storage step on (rank 5), so on
-  // desktop, which has no storage step, they arrive with the AI step.
+  // Rings hang round the planet from the storage step on, so on desktop,
+  // which has no storage step, they arrive with the AI step.
   const cosmos = STEP_RANK[step] >= STEP_RANK.storage ? ' has-rings' : '';
   const isTerms = step === 'terms';
   const isTheme = step === 'theme';
   const isProfile = step === 'profile';
   const isIntro = step === 'intro';
   const isStorage = step === 'storage';
-  const isLast = step === 'ai';
+  const isAi = step === 'ai';
+  const isLast = step === 'theme';
   const isStaged = isTheme || isStorage;
   const hideFooter = isIntro || (isStaged && !stagedPanelVisible);
   const themeChoice = themePreference || resolvedTheme;
@@ -954,7 +966,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   // The slides in order; storage only appears where it applies.
   const steps = termsOnly
     ? ['terms']
-    : ['terms', 'theme', 'profile', 'intro', ...(hasStorage ? ['storage'] : []), 'ai'];
+    : ['terms', 'profile', 'intro', ...(hasStorage ? ['storage'] : []), 'ai', 'theme'];
   if (!steps.includes(step)) setCurrentStep(steps[0]);
   const stepIndex = steps.indexOf(step);
   const prevStep = stepIndex > 0 ? steps[stepIndex - 1] : null;
@@ -969,15 +981,17 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const agree = () => {
     onAgree?.();
     if (termsOnly) onComplete();
-    else setStep('theme');
+    else setStep('profile');
   };
   const next = isTerms
     ? agree
-    : isTheme
-      ? () => setStep('profile')
-      : isProfile
-        ? continueAfterProfile
-        : () => setStep(isIntro && hasStorage ? 'storage' : 'ai');
+    : isProfile
+      ? continueAfterProfile
+      : isAi
+        ? save
+        : isTheme
+          ? onComplete
+          : () => setStep(isIntro && hasStorage ? 'storage' : 'ai');
   const copy = SLIDE_COPY[
     isTerms && termsOnly ? 'termsUpdated'
       : step
@@ -1038,7 +1052,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           {isIntro ? (
             <IntroStep
               name={name}
-              compact={compact}
               titleRef={titleRef}
               onDone={() => setStep(hasStorage ? 'storage' : 'ai')}
             />
@@ -1046,8 +1059,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             <StagedStep
               key={step}
               initialPhase={slide.dir === 'back' ? 'panel' : 'init'}
-              compact={compact}
-              holdMs={isTheme ? 1250 : (compact ? 1400 : 4000)}
+              holdMs={isTheme ? 1250 : 4000}
               titleRef={titleRef}
               stepNumber={stepNumber}
               stepCount={stepCount}
@@ -1055,7 +1067,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               onShowPanel={() => setStagedPanelVisible(true)}
             >
               {isTheme ? (
-                <ThemeForm formRef={formRef} onSubmit={next} theme={themeChoice} onPick={pickTheme} />
+                <ThemeForm formRef={formRef} onSubmit={onComplete} theme={themeChoice} onPick={pickTheme} />
               ) : (
                 <StoragePanel formRef={formRef} onSubmit={() => setStep('ai')} />
               )}
@@ -1101,30 +1113,24 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <div className="onboarding-footer-start">
                 {back && (
                   <button type="button" className="onboarding-skip" onClick={goBack} disabled={busy}>
-                    <ArrowLeft size={16} /> Back
+                    <ArrowLeft size={16} /> <span className="onboarding-back-label">Back</span>
                   </button>
                 )}
               </div>
               <div className="onboarding-actions">
-                {isLast && status?.kind === 'error' && <span className="onboarding-error" role="alert"><CircleAlert size={15} /> {status.text}</span>}
-                {isLast && (
+                {isAi && status?.kind === 'error' && <span className="onboarding-error" role="alert"><CircleAlert size={15} /> {status.text}</span>}
+                {isAi && (
                   <button type="button" className="onboarding-skip" onClick={skipAi} disabled={busy}>
                     Skip for now
                   </button>
                 )}
-                {isLast ? (
-                  <button
-                    type="button"
-                    className="onboarding-next"
-                    onClick={save}
-                    disabled={busy}
-                  >
-                    {status?.kind === 'busy' ? <Loader2 className="animate-spin" size={18} /> : status?.kind === 'ok' && <Check size={18} />}
-                    {busy ? status.text : <>Start building <ArrowRight size={18} /></>}
+                {isAi && busy ? (
+                  <button type="button" className="onboarding-next" disabled>
+                    <Loader2 className="animate-spin" size={18} /> {status.text}
                   </button>
                 ) : (
                   <button type="button" className="onboarding-next" onClick={next} disabled={busy}>
-                    {isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
+                    {isTerms ? 'I agree' : isStorage ? 'I understand' : isLast ? 'Start building' : 'Continue'} <ArrowRight size={18} />
                   </button>
                 )}
               </div>

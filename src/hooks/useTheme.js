@@ -3,7 +3,10 @@ import { safeStorage, loadThemePreference, THEME_META_COLOR, THEME_KEY } from '.
 
 // Owns the theme preference and applies it to the document. `resolvedTheme`
 // folds the 'system' preference together with the live OS setting.
-export default function useTheme() {
+// `forceDark` shows the document dark whatever the preference (first-run
+// onboarding, which asks for the theme last); the preference itself is kept
+// and applies as soon as it is cleared.
+export default function useTheme({ forceDark = false } = {}) {
   const [themePreference, setThemePreference] = useState(loadThemePreference);
   const [systemPrefersDark, setSystemPrefersDark] = useState(
     () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
@@ -26,17 +29,18 @@ export default function useTheme() {
     return () => query.removeEventListener('change', handleChange);
   }, []);
 
+  const appliedTheme = forceDark ? 'dark' : resolvedTheme;
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
+    document.documentElement.classList.toggle('dark', appliedTheme === 'dark');
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', THEME_META_COLOR[resolvedTheme]);
+      ?.setAttribute('content', THEME_META_COLOR[appliedTheme]);
     if (window.Capacitor?.getPlatform?.() === 'android') {
       window.Capacitor?.Plugins?.SystemBars?.setStyle?.({
-        style: resolvedTheme === 'dark' ? 'DARK' : 'LIGHT',
+        style: appliedTheme === 'dark' ? 'DARK' : 'LIGHT',
       })?.catch?.(() => {});
     }
-  }, [resolvedTheme]);
+  }, [appliedTheme]);
 
   useEffect(() => {
     try {
