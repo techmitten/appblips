@@ -1,0 +1,47 @@
+name: AppX
+
+# Builds just the Microsoft Store .appx on a Windows runner and uploads it as
+# an artifact. Nothing else: no Linux or snap builds, no Partner Center check
+# or submission, no Store zip (the Desktop workflow, desktop.yml, does all of
+# that when a v* tag is pushed, or with store_only). Run it by hand for a tag
+# and the artifact holds the .appx at its root, so downloading it into the
+# project root puts the file there:
+#   gh workflow run appx.yml -f tag=v0.1.55
+#   gh run watch <run id>
+#   gh run download <run id> -n appx -D .
+# The package is unsigned (the Store signs it on upload), so Windows won't
+# install it directly; to test it, turn on Developer Mode, unzip it and run
+# Add-AppxPackage -Register <folder>\AppxManifest.xml (see electron-builder.yml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to build the appx from (e.g. v0.1.55)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  appx:
+    runs-on: windows-latest
+    steps:
+      # A store_only-style run comes from master (so it uses this workflow
+      # file) but builds the code of the tag given in `tag`.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop:store
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appx
+          retention-days: 7
+          if-no-files-found: error
+          path: dist-desktop/*.appx
