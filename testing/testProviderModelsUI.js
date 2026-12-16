@@ -6,7 +6,17 @@ const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage();
   await page.addInitScript(() => {
-    localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
+    // Simulate a local server that never responds, before browserKeys wraps fetch.
+    const originalFetch = window.fetch.bind(window);
+    window.localModelRequests = [];
+    window.fetch = (input, init) => {
+      if (input !== '/api/provider/models') return originalFetch(input, init);
+      window.localModelRequests.push({ id: JSON.parse(init.body).id, signal: init.signal });
+      return new Promise((resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal.reason), { once: true });
+      });
+    };
+    localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: true, onboardingComplete: true, id: 'lmstudio', model: 'local-model', baseUrl: 'http://localhost:1234/v1' }));
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
@@ -35,9 +45,14 @@ try {
   // The provider panel is at the top of Settings → AI (API tab merged in 4ab2a4e).
   await page.getByRole('tab', { name: 'AI', exact: true }).click();
   const modelInput = page.locator('.model-combobox input');
-  for (const id of ['OpenRouter', 'Anthropic', 'OpenAI', 'Gemini', 'xAI', 'DeepSeek']) {
+  await page.waitForFunction(() => window.localModelRequests.length > 0);
+  for (const id of ['Anthropic', 'OpenRouter', 'OpenAI', 'Gemini', 'xAI', 'DeepSeek']) {
     await page.getByRole('combobox', { name: 'Provider', exact: true }).click();
     await page.getByRole('listbox', { name: 'Provider' }).getByRole('option', { name: id }).click();
+    if (id === 'Anthropic') {
+      await page.waitForFunction(() => window.localModelRequests[0].signal?.aborted);
+      assert.equal(await modelInput.inputValue(), '');
+    }
     // Only OpenRouter has a public catalog; the others need a key first.
     if (id !== 'OpenRouter') {
       await page.getByText('Enter your API key to load models, or enter a model ID manually.', { exact: true }).waitFor();
@@ -48,7 +63,19 @@ try {
     await modelInput.click();
     await page.getByRole('option', { name: /Test Coding Model/ }).click();
     assert.equal(await modelInput.inputValue(), 'Test Coding Model');
+    if (id === 'Anthropic') {
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await modelInput.waitFor({ state: 'hidden' });
+      const provider = await page.evaluate(() => JSON.parse(localStorage.getItem('appblips-web-provider')));
+      assert.equal(provider.id, 'anthropic');
+      assert.equal(provider.model, 'test-coder');
+      assert.ok(!provider.baseUrl);
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await page.getByRole('tab', { name: 'AI', exact: true }).click();
+      await page.locator('input[type="password"][readonly]').waitFor();
+    }
   }
+  assert.deepEqual(await page.evaluate(() => window.localModelRequests.map(({ id }) => id)), ['lmstudio']);
   failure = true;
   await page.getByRole('button', { name: 'Refresh models', exact: true }).click();
   await page.getByText(/HTTP 503/).waitFor();
@@ -60,12 +87,10 @@ try {
   const onboarding = await browser.newPage();
   await onboarding.route(PROVIDER_MODELS, fakeModels([{ id: 'onboarding-coder', label: 'Onboarding Model' }]));
   await onboarding.goto(process.env.MODEL_TEST_URL || 'http://127.0.0.1:5182');
-  // Welcome and Terms slides (232b0ae, 9c4d837), then name and avatar, then
-  // the browser storage slide (web only, 9c4d837); the AI setup slide comes next.
-  await onboarding.getByRole('button', { name: 'Get started', exact: true }).click();
   await onboarding.getByRole('button', { name: 'I agree', exact: true }).click();
+  await onboarding.getByRole('button', { name: 'Continue', exact: true }).click();
   await onboarding.getByRole('textbox', { name: 'Your name' }).fill('Tester');
-  for (let step = 0; step < 2; step++) await onboarding.getByRole('button', { name: 'Continue', exact: true }).click();
+  await onboarding.getByRole('button', { name: 'Continue', exact: true }).click();
   await onboarding.getByRole('button', { name: 'I understand', exact: true }).click();
   await onboarding.getByRole('combobox', { name: 'AI provider' }).click();
   await onboarding.getByRole('option', { name: 'Gemini' }).click();

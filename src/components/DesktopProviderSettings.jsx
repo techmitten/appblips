@@ -210,7 +210,10 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
   useEffect(() => {
     providerApi.get().then((info) => {
       setSaved(info);
-      if (info.id) setDraft({ id: info.id, model: info.model, baseUrl: serverAddress(info.baseUrl), apiKey: '' });
+      // A provider picked while storage was loading owns the draft.
+      if (info.id) setDraft((current) => current === EMPTY_DRAFT
+        ? { id: info.id, model: info.model, baseUrl: serverAddress(info.baseUrl), apiKey: '' }
+        : current);
     }).catch((err) => {
       logError('Could not read the AI settings', err);
       setStatus({ kind: 'error', text: ipcErrorMessage(err) || 'Could not read the AI settings.' });
@@ -219,7 +222,10 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
 
   const update = (fields) => {
     // Another provider has its own saved key (or none), so ask again.
-    if ('id' in fields) setReplaceKey(false);
+    if ('id' in fields) {
+      setReplaceKey(false);
+      setShowKey(false);
+    }
     setDraft((d) => ({ ...d, ...fields }));
     setStatus(null);
   };
@@ -386,6 +392,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
             {local ? `${providerLabel(draft.id)} API key (optional)` : draft.id ? `${providerLabel(draft.id)} API key` : 'API key'}
             <div className="relative">
               <input
+                key={draft.id}
                 ref={keyInputRef}
                 type={showKey ? 'text' : 'password'}
                 value={draft.apiKey}
@@ -437,6 +444,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
           <label className="block text-sm font-medium text-slate-800">
             Model
             <ModelCombobox
+              key={draft.id}
               value={draft.model}
               onChange={(model) => update({ model })}
               models={modelList.models}

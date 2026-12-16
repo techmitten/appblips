@@ -15,7 +15,6 @@
 import { isForeignOrigin, localServerUrl } from './chatProxy.js';
 import { resolveUserProvider, isLocalProvider } from './providers.js';
 import { listProviderModels } from './providerModels.js';
-import { scanLocalServers } from './localScan.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -26,7 +25,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 // is saved without resolving it.
 const MAX_KEY_LENGTH = 512;
 
-export async function handleProviderApi(request, env, keys, { allowLocal = false, scan = scanLocalServers } = {}) {
+export async function handleProviderApi(request, env, keys, { allowLocal = false, scan } = {}) {
   // Only AppBlips's own page may change or use the key. A JSON body also
   // forces a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
@@ -87,7 +86,7 @@ export async function handleProviderApi(request, env, keys, { allowLocal = false
   // Settings → AI → Scan network: LM Studio and Ollama servers on this
   // machine and its local network. Only where local providers are offered.
   if (path === '/api/provider/scan') {
-    if (!allowLocal) return json({ error: 'Not found.' }, 404);
+    if (!allowLocal || !scan) return json({ error: 'Not found.' }, 404);
     if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
     const input = await readBody();
     const ids = isLocalProvider(input?.id) ? [input.id] : undefined;

@@ -230,9 +230,10 @@ const writeWebProvider = (info) => {
   safeStorage('local')?.setItem(WEB_PROVIDER_KEY, JSON.stringify(rest));
 };
 
-const providerRequest = async (path, method = 'GET', body = undefined) => {
+const providerRequest = async (path, method = 'GET', body = undefined, signal) => {
   const response = await fetch(path, {
     method,
+    signal,
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
   let data = null;
@@ -274,9 +275,9 @@ export const webProviderStore = {
     if (!enabled || !id || !model) return null;
     return baseUrl ? { id, model, baseUrl } : { id, model };
   },
-  async listModels(input) {
+  async listModels(input, signal) {
     await moveLegacyKey();
-    return providerRequest('/api/provider/models', 'POST', input);
+    return providerRequest('/api/provider/models', 'POST', input, signal);
   },
   // LM Studio / Ollama servers on this machine and its network (self-hosted only).
   async scanLocal(id) {
@@ -352,7 +353,10 @@ export const providerApi = {
   get: () => providerStore.get(),
   set: (info) => providerStore.set(info).then(notifyProviderChange),
   clear: (options) => providerStore.clear(options).then(notifyProviderChange),
-  listModels: (input) => providerStore.listModels(input),
+  // AbortSignal cannot cross the desktop IPC bridge.
+  listModels: (input, signal) => providerStore === webProviderStore
+    ? webProviderStore.listModels(input, signal)
+    : providerStore.listModels(input),
   // Only the self-hosted server offers local providers, so only it can scan.
   scanLocal: (id) => (providerStore.scanLocal ? providerStore.scanLocal(id) : Promise.resolve([])),
 };

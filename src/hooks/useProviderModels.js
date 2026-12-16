@@ -15,20 +15,23 @@ export default function useProviderModels({ id, apiKey = '', baseUrl = '', hasSa
 
   useEffect(() => {
     if (!ready) return;
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const timer = setTimeout(async () => {
       setResult({ requestKey, loading: true, models: EMPTY_MODELS, error: '' });
       try {
-        const models = await providerApi.listModels({ id, apiKey: apiKey.trim(), baseUrl: baseUrl.trim() });
+        const models = await providerApi.listModels({ id, apiKey: apiKey.trim(), baseUrl: baseUrl.trim() }, signal);
+        if (signal.aborted) return;
         // The levels each model accepts, for Settings → AI → Reasoning.
         rememberModelReasoning(id, models);
-        if (!cancelled) setResult({ requestKey, loading: false, models, error: models.length ? '' : 'No models were returned. You can enter a model ID manually.' });
+        setResult({ requestKey, loading: false, models, error: models.length ? '' : 'No models were returned. You can enter a model ID manually.' });
       } catch (err) {
+        if (signal.aborted) return;
         logError(`Could not load the model list for ${id}`, err);
-        if (!cancelled) setResult({ requestKey, loading: false, models: EMPTY_MODELS, error: ipcErrorMessage(err) || 'Could not load models.' });
+        setResult({ requestKey, loading: false, models: EMPTY_MODELS, error: ipcErrorMessage(err) || 'Could not load models.' });
       }
     }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [id, apiKey, baseUrl, ready, requestKey]);
 
   const current = result?.requestKey === requestKey ? result : null;

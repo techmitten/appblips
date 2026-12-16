@@ -5,6 +5,7 @@ import { handleChatProxy } from './electron/server/chatProxy.js'
 import { toChatRequest, toFetchRequest, sendWebResponse } from './electron/server/nodeHttp.js'
 import { createBrowserKeys } from './electron/server/browserKeys.js'
 import { handleProviderApi } from './electron/server/providerApi.js'
+import { scanLocalServers } from './electron/server/localScan.js'
 import { handleSurgeApi } from './electron/server/surgeApi.js'
 import { handleVercelApi } from './electron/server/vercelApi.js'
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js'
@@ -99,7 +100,7 @@ function llmProxyDevMiddleware(mode) {
           return
         }
         const request = await toFetchRequest(req, res)
-        const response = await withKeys('provider', request, (keys) => handleProviderApi(request, env, keys, { allowLocal: true }))
+        const response = await withKeys('provider', request, (keys) => handleProviderApi(request, env, keys, { allowLocal: true, scan: scanLocalServers }))
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // Publish to Surge, with the Surge token from the browser.

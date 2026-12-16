@@ -23,6 +23,7 @@ import { toChatRequest, toFetchRequest, sendWebResponse } from './electron/serve
 import { createBrowserKeys, removeLegacyKeyFiles } from './electron/server/browserKeys.js';
 import { clientIp, visitorKey } from './electron/server/visitor.js';
 import { handleProviderApi } from './electron/server/providerApi.js';
+import { scanLocalServers } from './electron/server/localScan.js';
 import { handleSurgeApi } from './electron/server/surgeApi.js';
 import { handleVercelApi } from './electron/server/vercelApi.js';
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js';
@@ -164,7 +165,7 @@ const server = createServer((req, res) => {
 
   if (req.url === '/api/provider' || req.url.startsWith('/api/provider/')) {
     toFetchRequest(req, res)
-      .then((request) => withKeys('provider', request, (keys) => handleProviderApi(request, process.env, keys, { allowLocal: true })))
+      .then((request) => withKeys('provider', request, (keys) => handleProviderApi(request, process.env, keys, { allowLocal: true, scan: scanLocalServers })))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;
