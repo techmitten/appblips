@@ -1,7 +1,7 @@
 ---
 title: "Configuration reference"
 sidebarTitle: "Configuration"
-description: "Settings for the browser version of AppBlips: the photo library, ports and allowed addresses."
+description: "Settings for the browser version of AppBlips: the photo library, content checks, ports and allowed addresses."
 ---
 
 You can change how the browser version of AppBlips behaves with a `.env` file: a plain text file with one `NAME=value` setting per line. This works when you run [from source](/quickstart-source) or with [Docker](/self-hosting/docker).
@@ -24,6 +24,12 @@ Settings start with `AICODEZERO_`, from when the app was called AI Code Zero. Th
 
 <ParamField body="AICODEZERO_PHOTO_LIBRARY_URL" type="string" default="https://web.appblips.com">
   For the desktop app, which holds no Unsplash key: the AppBlips server their photo searches go to. Set it to `off` to turn the photo library off.
+</ParamField>
+
+## Content checks
+
+<ParamField body="OPENAI_MODERATION_API_KEY" type="string">
+  An OpenAI API key from [platform.openai.com/api-keys](https://platform.openai.com/api-keys). With it, each prompt and attached image is checked with OpenAI's free moderation model (`omni-moderation-latest`) before anything is built. Without it, nothing is checked, and you're responsible for moderating what people build on your server. It is only used for these checks, never to build.
 </ParamField>
 
 ## Server

@@ -10,9 +10,10 @@ Open **Settings** from the side panel to change how AppBlips looks and works. Ch
 
 ## Appearance
 
-- **Theme**: **Light**, **Dark** or **System** (follows your computer). Default: **Light**.
+- **Theme**: **Light**, **Dark** or **System** (follows your computer). Default: **Dark**. The last setup screen asks you to choose.
 - **Build pane font**: text size for the chat and prompt box. Choose **Small**, **Default**, **Large** or **XL**. Default: **Small**.
 - **Build pane position**: put the build pane on the **Left** or **Right** of the preview. It applies on wider screens. Default: **Left**.
+- **Launch splash screen**: shows a short welcome animation each time AppBlips opens. Default: on.
 
 ## Workspace
 
@@ -21,7 +22,6 @@ Open **Settings** from the side panel to change how AppBlips looks and works. Ch
 - **Code autocomplete**: suggests words as you edit code. The suggestions come from your own code and common keywords, never from the AI. Default: on.
 - **Live code preview**: shows the code being written in the preview pane during a build. Default: on.
 - **Confirm drag moves**: asks before moving an element you dragged to a new spot in click-to-edit. Default: on. See [Drag to move](/features/editing-apps#drag-to-move).
-- **Skip splash screen**: skips the intro animation when AppBlips opens. Default: off.
 - **Check for updates**: checks GitHub for new versions when AppBlips starts and every hour after that. It also shows your version, and **Check now** checks straight away. Default: on. How an update arrives depends on how you installed AppBlips:
   - **AppImage**: downloads in the background, then offers **Restart to update**.
   - **`.deb`**: the notice gives you a download link and the command to install it.
@@ -37,7 +37,7 @@ Open **Settings** from the side panel to change how AppBlips looks and works. Ch
 The AI service that builds, edits and answers questions for you. See [Choose an AI provider](/ai-providers).
 
 1. Choose a **Provider**: Anthropic, OpenAI, Gemini, xAI, DeepSeek or OpenRouter. In the self-hosted version (`npm start` or Docker), **LM Studio** and **Ollama** are also available.
-2. Paste your **API key** (optional for LM Studio and Ollama; enter the **Server URL** if it differs from the default, for example `http://192.168.1.50:1234`, or click **Scan network** to find LM Studio or Ollama on this computer, your local network or your Tailscale devices and fill it in. If AppBlips runs on another machine, such as a VPS, the address must be reachable from that machine, not just from your browser). A link under the box opens the provider's key page.
+2. Paste your **API key** (optional for LM Studio and Ollama; enter the **Server URL** if it differs from the default, for example `http://192.168.1.50:1234`, or click **Scan network** to find LM Studio or Ollama on this computer, your local network or your Tailscale devices and fill it in. If AppBlips runs on another machine, such as a VPS, the address must be reachable from that machine, not just from your browser). For every provider except OpenRouter, a link under the box opens the provider's key page.
 3. Pick a **Model**, or type a model ID. When switching providers, you can enter the new key and choose a model even if the previous server is offline.
 4. Click **Test connection**, then **Save** at the bottom of Settings (the **Done** button becomes **Save** once you've made a change).
 
@@ -54,8 +54,8 @@ Your key stays on your computer: in the system keychain on the desktop app, or i
 
 A token is a small piece of text, about three-quarters of a word. These two fields cap how long one AI reply can be.
 
-- **Output tokens: building**: the longest reply when building, editing or fixing. Default: 64,000, enough for a large app. **Use default** clears your value.
-- **Output tokens: Ask**: the longest reply in Ask mode. Default: whatever your provider uses (64,000 on Anthropic, which needs a limit). **Use provider default** clears your value.
+- **Output tokens: building**: the longest reply when building, editing or fixing, including thinking. Default: 64,000, enough for a large app (128,000 on Claude models that allow it, such as Opus and Sonnet 4.6 and later; with LM Studio or Ollama, the server decides). **Use default** clears your value.
+- **Output tokens: Ask**: the longest reply in Ask mode. Default: whatever your provider uses (on Anthropic, which needs a limit, the same default as building). **Use provider default** clears your value.
 
 ### AI steps per build
 
@@ -71,14 +71,13 @@ The longest one command may run on the [Agent](/features/agent)'s computer, in m
 
 ### Reasoning
 
-How much the AI thinks before it writes. Lower levels are faster and cheaper; higher levels suit complex apps but take longer and use more tokens. Default: **Medium**.
+How much the AI thinks before it writes. Lower levels are faster and cheaper; higher levels suit complex apps but take longer and use more tokens. Default: **Low** on Anthropic, **Medium** on other providers.
 
 The list only shows levels your provider and model support, and marks the model's own default. If your chosen level isn't available, AppBlips uses the closest one. Quick replies, such as clarifying questions and Ask mode, always run with reasoning off.
 
 ### Other AI settings
 
 - **Multi-file projects** is on by default. New apps and games use separate HTML, CSS and JavaScript files, and websites can have separate HTML pages. Turn it off before the first build to create one HTML file, including when Auto studio picks the studio. Saved projects keep their format. See [Pick a studio](/features/building-apps#pick-a-studio).
-- **Clarifying questions** lets the AI ask up to five questions before the first build of an app, website or game. For a business website it can also ask for an optional address and phone number. Default is on.
 - **Suggested prompts**: after each build, suggests next prompts above the chat box. Uses a few extra tokens. Default: off.
 - **Smart game engine**: in the Game studio, the AI picks an engine such as Phaser or Three.js for each game. An engine you name always wins. Default: on. See [Game engines](/features/building-apps#game-engines).
 - **Smart website add-ons**: in the Website studio, the AI adds libraries a site needs, such as GSAP or Chart.js. Off means plain JavaScript only. Default: on. See [Website add-ons](/features/building-apps#website-add-ons).
@@ -93,8 +92,10 @@ Extensions connect outside services to your projects. Each card shows **Connecte
 - **Square**: takes payments through your own Square checkout.
 - **Pollinations**: AI images and AI features in your sites.
 - **Google Sheets Backend** (beta): saves what visitors send in a Google Sheet you own.
+- **Puter** (beta): AI features, saved data and file uploads in your sites, with no key. Each visitor signs in to their own Puter account.
 - **Pixabay**: search free stock photos and add them to your project.
 - **Tavily**: lets the AI search the web while it builds.
+- **AI Images**: makes images from a description with your own Gemini, OpenAI or OpenRouter key and adds them to **My images**.
 - **Surge**: the free hosting account [Publish](/features/publishing) uses. Click it to sign in or out.
 
 Missing a service? Click **Request an extension**.
@@ -114,8 +115,15 @@ In Build or Ask, AppBlips shows the tool, server, and arguments before every cal
 Tools are built in and need no outside account. Each has an **Enable** switch. See [Tools](/features/tools).
 
 - **SEO**: helps people find your site on Google. It works per project, so open a project first.
+- **Obfuscator**: scrambles the JavaScript of your site when you publish, so it's hard to read. Your project keeps the readable code.
 - **My images** (beta): lets the AI use photos and logos you upload to the open project.
 - **Web search for your provider**: one tool per provider, named **DeepSeek Web Search**, **Claude Web Search**, **OpenAI Web Search**, **Gemini Google Search**, **Grok Web Search** and **OpenRouter Web Search**. The one for the provider you've chosen in **Settings → AI** adds a globe button under the chat box, so the AI can search the web for facts when you build. Each search is billed to your provider key. Switch the tool off to remove the globe. If the Tavily extension is connected, it's used for searching instead.
+
+## Skills
+
+Skills are abilities built into the AI. Each one has a card; click it to turn the skill on or off and see prompts to try.
+
+- **Clarify**: lets the AI ask up to five multiple-choice questions before the first build of an app, website or game. For a business website it can also ask for an optional address and phone number. Type `/clarify` at the start of a prompt to have it ask at any time, for example before adding a big feature (the skill must be on). Default: on.
 
 ## Data
 

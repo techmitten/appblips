@@ -11,6 +11,8 @@ Tools are features built into AppBlips that the AI uses in your projects. Unlike
 - **[Web search](#web-search-with-your-ai-provider):** lets the AI look up facts using your AI provider's search.
 - **[Obfuscator](#obfuscator):** scrambles your site's code when you publish.
 
+Skills, such as **/clarify**, have their own tab. See [Skills](#skills).
+
 ## Turn on a tool
 
 1. Click **Settings**, then the **Tools** tab.
@@ -120,6 +122,14 @@ Obfuscator rewrites the JavaScript on your published site into a working but har
 - **It's a deterrent, not a vault.** Obfuscation makes code harder to read, not impossible, and everything in a browser can still be seen. Never rely on it to hide secrets or keys.
 - **Sites stay reliable.** The heavier, riskier transforms are left off, so your site keeps working. Scrambled code is a little larger and can run a touch slower. If a piece of code can't be scrambled, it's published readable rather than broken.
 - **Imported codebases** are published through their own build and aren't affected.
+
+## Skills
+
+Skills are abilities built into the AI. They're listed under **Settings → Skills**, and you call one by typing `/` and its name at the start of a prompt. There's one skill so far:
+
+- **Clarify:** while it's on, the AI may ask a few multiple-choice questions (up to 5) about your goals before the first build of a project, and never again on its own. It's on by default. Type `/clarify` at the start of a prompt to have it ask at any time, for example `/clarify Add a checkout page`. Typing `/` in the chat box shows a menu of skills.
+
+`/clarify` only works while **Enable Clarify** is on. The skills menu doesn't appear in imported React + Vite projects.
 
 ## Privacy
 

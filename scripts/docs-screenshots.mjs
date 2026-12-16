@@ -5,7 +5,9 @@
 //   npm run dev                          (in another terminal)
 //   node scripts/docs-screenshots.mjs    [shot names to only redo those]
 //
-// DOCS_SHOTS_URL overrides the server address. Each shot is written as WebP.
+// DOCS_SHOTS_URL overrides the server address and DOCS_SHOTS_OUT the output
+// folder (to preview shots before replacing the docs images). Each shot is
+// written as WebP.
 import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +16,7 @@ import sharp from 'sharp';
 import { seedProjects } from './docsScreenshots/fixtures.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'docs/images/screens');
+const outDir = process.env.DOCS_SHOTS_OUT ? path.resolve(process.env.DOCS_SHOTS_OUT) : path.join(root, 'docs/images/screens');
 const url = process.env.DOCS_SHOTS_URL || 'http://127.0.0.1:5175';
 const only = process.argv.slice(2);
 const VIEWPORT = { width: 1280, height: 800 };
@@ -67,6 +69,22 @@ async function save(page, name, clip, { park = true } = {}) {
   await sharp(png).webp({ quality: 86 }).toFile(path.join(outDir, `${name}.webp`));
   const meta = await sharp(png).metadata();
   console.log(`  ${name}.webp  ${meta.width / SCALE}x${meta.height / SCALE}`);
+}
+
+async function openSettings(page, tab) {
+  await page.locator('.hero-rail [data-tour="settings"]').click();
+  await settle(page, 800);
+  const dialog = page.getByRole('dialog').last();
+  await dialog.getByRole('tab', { name: tab, exact: true }).click().catch(() => dialog.getByRole('button', { name: tab, exact: true }).first().click());
+  await settle(page, 800);
+  return dialog;
+}
+
+async function openStore(page) {
+  await page.locator('.hero-rail [data-tour="explore"]').click();
+  await page.getByRole('dialog', { name: /App Store/ }).waitFor();
+  await page.waitForLoadState('networkidle');
+  await settle(page, 2500);
 }
 
 // A clip around several elements, padded and kept inside the viewport.
@@ -180,10 +198,87 @@ const shots = {
 
   async showcase(browser) {
     const page = await openPage(browser);
-    await page.getByRole('button', { name: 'Explore', exact: true }).click();
+    await openStore(page);
+    await save(page, 'showcase');
+    return page;
+  },
+
+  async 'app-store-detail'(browser) {
+    const page = await openPage(browser);
+    await openStore(page);
+    const dialog = page.getByRole('dialog').last();
+    await dialog.locator('ul li button, [role="list"] button, .store-card, article button').first().click();
+    await page.waitForLoadState('networkidle');
+    await settle(page, 2000);
+    await save(page, 'app-store-detail');
+    return page;
+  },
+
+  async 'export-menu'(browser) {
+    const page = await openPage(browser);
+    await openProject(page, 'Tip Splitter');
+    const button = page.locator('[data-tour="download"]').first();
+    await button.click();
+    const menu = page.getByRole('menu', { name: 'Download as' }).or(page.locator('[aria-label="Download as"]')).first();
+    await menu.waitFor();
+    await settle(page, 600);
+    await save(page, 'export-menu', await around(page, [button, menu], 24), { park: false });
+    return page;
+  },
+
+  async 'import-dialog'(browser) {
+    const page = await openPage(browser, { railOpen: true });
+    await page.locator('.hero-rail').getByRole('button', { name: /Import & Export/ }).first().click();
+    await settle(page, 500);
+    await page.getByRole('menuitem', { name: /Import a site/ }).click();
+    await settle(page, 900);
+    await save(page, 'import-dialog', await around(page, [page.getByRole('dialog').last()], 24));
+    return page;
+  },
+
+  async 'projects-list'(browser) {
+    const page = await openPage(browser);
+    await page.locator('.hero-rail').getByRole('button', { name: 'Projects', exact: true }).first().click();
+    await settle(page, 1000);
+    await save(page, 'projects-list', await around(page, [page.getByRole('dialog').last()], 24));
+    return page;
+  },
+
+  async 'settings-tools'(browser) {
+    const page = await openPage(browser);
+    const dialog = await openSettings(page, 'Tools');
+    await save(page, 'settings-tools', await around(page, [dialog], 24));
+    return page;
+  },
+
+  async 'settings-skills'(browser) {
+    const page = await openPage(browser);
+    const dialog = await openSettings(page, 'Skills');
+    await save(page, 'settings-skills', await around(page, [dialog], 24));
+    return page;
+  },
+
+  async 'settings-mcp'(browser) {
+    const page = await openPage(browser);
+    const dialog = await openSettings(page, 'MCP');
+    await save(page, 'settings-mcp', await around(page, [dialog], 24));
+    return page;
+  },
+
+  async 'app-publisher'(browser) {
+    const page = await openPage(browser, { railOpen: true });
+    await page.locator('.hero-rail [data-tour="publisher"]').click();
     await page.waitForLoadState('networkidle');
     await settle(page, 2500);
-    await save(page, 'showcase');
+    await save(page, 'app-publisher');
+    return page;
+  },
+
+  async 'agent-studio'(browser) {
+    const page = await openPage(browser, { railOpen: true });
+    await page.getByRole('button', { name: /^Agent/ }).first().click();
+    await settle(page, 1200);
+    await save(page, 'agent-studio');
     return page;
   },
 };

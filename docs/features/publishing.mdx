@@ -6,7 +6,7 @@ description: "Put your app, website or game online at a free surge.sh address, o
 
 **Publish** puts your project online so anyone can open it. AppBlips uses [Surge](https://surge.sh), a free hosting service, and gives you an address such as `https://my-bakery.surge.sh`. It always uses HTTPS, the padlock that keeps the connection secure.
 
-Use **Publish** for apps, websites and games you build in AppBlips, and web projects made with the [Agent](/features/agent). For imported React + Vite projects, [export the source and build it for your web host](/features/exporting#run-or-build-a-react-project).
+Use **Publish** for apps, websites and games you build in AppBlips. Web projects made with the [Agent](/features/agent) have their own **Publish** button, which deploys to [Vercel](https://vercel.com) instead. For imported React + Vite projects, [export the source and build it for your web host](/features/exporting#run-or-build-a-react-project).
 
 ## Publish for the first time
 
@@ -50,11 +50,11 @@ You need a free Surge account. You can create one inside AppBlips.
   Want your code harder to read on the live site? Turn on the [Obfuscator tool](/features/tools#obfuscator) in **Settings → Tools** and it scrambles your site's JavaScript each time you publish. Your saved project stays readable.
 </Tip>
 
-Under **Share it**, click an icon to share the link by email or on X, Facebook, LinkedIn, Reddit, Bluesky or WhatsApp. Nothing is posted until you post it yourself. To feature your project in the Showcase, click **Submit it to the showcase**. See [Showcase](/features/showcase).
+Under **Share it**, click an icon to share the link by email or on X, Facebook, LinkedIn, Reddit, Bluesky or WhatsApp. Nothing is posted until you post it yourself. To list an app or game in the App Store, click **Submit it to the App Store** (not offered for websites). See [App Store](/features/showcase).
 
 ## Update a published site
 
-After you change your project, click **Update** (the button reads **Publish** until the project has been published). The window says **This project is online**.
+After you change your project, click **Update** (the button reads **Publish** until the project has been published).
 
 - **Update site:** replaces what's online with your latest version, at the same address. The icon, search, install, remix and password options can be changed here too.
 - **Publish to a different address:** puts a second copy online at a new address. The old one stays up until you unpublish it.
@@ -73,8 +73,8 @@ If you own a domain such as `mybakery.com`, you can publish to it instead. Surge
   <Step title="Enter it and publish">
     Type your domain, such as `www.mybakery.com`, then click **Publish**.
   </Step>
-  <Step title="Add the DNS record">
-    The window shows one record to add. Add it in the DNS settings at the company where you bought the domain.
+  <Step title="Add the DNS records">
+    The window shows the records to add. Add them in the DNS settings at the company where you bought the domain.
   </Step>
 </Steps>
 
@@ -82,8 +82,11 @@ If you own a domain such as `mybakery.com`, you can publish to it instead. Surge
 | --- | --- | --- | --- |
 | `www.mybakery.com` | CNAME | `www` | `geo.surge.world` |
 | `mybakery.com` | A | `@` | `138.197.235.123` |
+| `mybakery.com` | CNAME | `www` | `geo.surge.world` |
 
-Not sure where to add it? Click **Not sure how? Guides for GoDaddy, Namecheap and other providers** under the record and pick your company.
+A root domain such as `mybakery.com` also gets the `www` record, so both addresses open your site. If your DNS is at Cloudflare, the window shows a CNAME to `geo.surge.world` for `@` instead of the A record.
+
+Not sure where to add them? Click **Not sure how? Guides for GoDaddy, Namecheap, Cloudflare and others** under the records and pick your company.
 
 Custom domains are in beta. Two things can hold you up:
 
@@ -92,7 +95,7 @@ Custom domains are in beta. Two things can hold you up:
 
 Once the record works, Surge gets a free HTTPS certificate on its own, usually within a few minutes.
 
-The window checks your DNS every 30 seconds while it's open. Click **Check now** to check straight away. When it works, it says **Your site is live**. DNS changes can take up to a day, so your domain may not open the site until then. Come back later and click **Update** to see **Waiting for DNS** or **Live**.
+While the domain connects, you can already see your site at a `surge.sh` preview link shown in the window. The window checks your DNS every 20 seconds while it's open (every minute after the first 10 minutes, and not while AppBlips is in the background). Click **Check now** to check straight away. When it works, it says **Your site is live**. DNS changes can take up to a day, so your domain may not open the site until then. Come back later and click **Update** to see **Waiting for DNS** or **Live**.
 
 To go back to a free address, click **Publish to a different address**, then **Use a free .surge.sh address**.
 

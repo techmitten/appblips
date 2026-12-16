@@ -23,6 +23,8 @@ AppBlips is free. You only pay your provider for the tokens you use. Many provid
 - **DeepSeek**
 - **OpenRouter**, one key for models from many companies
 
+If you run AppBlips yourself (`npm start` or Docker), you can also use a local **LM Studio** or **Ollama** server, with no key needed. See the [Settings reference](/reference/settings#ai-coding-provider).
+
 ## Get an API key
 
 <Steps>
@@ -86,10 +88,11 @@ Many models can think before they write. **Reasoning** in **Settings → AI** se
 
 In **Settings → AI** you can also change:
 
-- **Output tokens: building:** the longest reply the AI may write when building or editing. Leave it empty for the default of 64,000. Raise it only if big projects stop early and your model allows more.
+- **Output tokens: building:** the longest reply the AI may write when building or editing. Leave it empty for the default of 64,000 (128,000 on newer Claude models such as Opus and Sonnet 4.6 and later). Raise it only if big projects stop early and your model allows more.
 - **Output tokens: Ask:** the longest reply in Ask mode. Empty lets your provider decide.
-- **Clarifying questions:** the AI can ask up to five questions before the first build of an app, website or game.
 - **Suggested prompts:** shows ideas for your next prompt after each build.
+
+In **Settings → Skills**, the **Clarify** skill lets the AI ask up to five questions before the first build of an app, website or game. Type `/clarify` in the chat to have it ask at any time.
 
 See the [Settings reference](/reference/settings) for every setting.
 

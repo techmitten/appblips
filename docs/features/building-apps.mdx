@@ -16,7 +16,7 @@ Choose a studio based on what you want to build:
 
 The **Agent (its own computer)** key next to them opens the [Agent](/features/agent), a chat with an assistant that runs code on its own Linux computer instead of building a page.
 
-AppBlips opens on the home page in **Auto studio (auto-pick)**, which chooses App, Website or Game for you based on your prompt. To choose a studio yourself, use the buttons at the bottom of the prompt box. On a phone, tap the studio button to cycle through the choices. What you've typed stays in the box.
+AppBlips opens on the home page in **Auto studio (auto-pick)**, which chooses App, Website or Game for you based on your prompt. To choose a studio yourself, use the studio bar above the prompt box (**Auto**, **App**, **Website**, **Game** and **Agent**). What you've typed stays in the box.
 
 **Multi-file projects** is on by default in **Settings → AI**. Turn it off before your first build to create a project as one HTML file. This applies whether you choose a studio or let Auto studio pick. Website requests for several pages become linked sections on one page, and an app's or game's code and styles go inside the HTML. Saved projects keep their format when you change this setting.
 
@@ -49,7 +49,7 @@ A prompt is the message that tells the AI what to build.
     Press Enter, or click the button under the box. Shift+Enter starts a new line. On a touchscreen keyboard, Enter always starts a new line, so tap the button.
   </Step>
   <Step title="Watch it build">
-    The preview shows progress, then your app appears. See [Live preview](/features/live-preview#while-your-app-builds). To stop part-way, click **Cancel**.
+    The preview shows progress, then your app appears. See [Live preview](/features/live-preview#while-your-app-builds). On a phone or in a narrow window you stay on the chat, so tap **Preview** at the top to watch. To stop part-way, click **Cancel**.
   </Step>
 </Steps>
 
@@ -75,11 +75,11 @@ To put the picture itself on a page, say so: "add this image to the hero" or "us
 
 ## Speak your prompt
 
-On the home page you can say your idea instead of typing it.
+You can say your idea instead of typing it, on the home page or in the chat.
 
 <Steps>
   <Step title="Start recording">
-    Click the microphone (**Speak your prompt**). If asked, allow microphone access. See [Microphone permission](#microphone-permission).
+    Click the microphone (**Speak your prompt**). The first time, AppBlips asks to download the voice model (about 76 MB, once): click **Download**. If asked, allow microphone access. See [Microphone permission](#microphone-permission).
   </Step>
   <Step title="Talk">
     While **Listening** shows under the prompt, describe what you want.
@@ -92,7 +92,7 @@ On the home page you can say your idea instead of typing it.
   </Step>
 </Steps>
 
-Speech is turned into text by Whisper, an open-source model that runs on your own computer. Your recording is never uploaded or saved, and it works offline. The first recording after you open AppBlips takes a few extra seconds while the model loads. It can mishear unusual names, so read the text before sending.
+Speech is turned into text by Whisper, an open-source model that runs on your own computer. Your recording is never uploaded or saved, and after the one-time model download it works offline. The first recording after you open AppBlips takes a few extra seconds while the model loads. It can mishear unusual names, so read the text before sending.
 
 ### Microphone permission
 
@@ -125,7 +125,7 @@ To get ideas for next steps, turn on **Suggested prompts** in **Settings → AI*
 
 ## Ask questions without changing anything
 
-Once your project is built, the **Build** / **Ask** switch in the prompt box chooses what your messages do. In dark mode, a white question mark icon on a tinted background shows that **Ask** is active. A new project always starts in **Build**. In **Ask**, the AI only answers, so you can ask how something works without touching your app. In **Build**, a plain question like "how does the score get saved?" is answered without changes, but a request phrased as a question, like "can you add a dark mode?", is built.
+The **Build** / **Ask** switch in the prompt box chooses what your messages do. In dark mode, a white question mark icon on a tinted background shows that **Ask** is active. A new project starts in **Build**. On the home page, pick **Ask** to start a chat that only answers questions, with no project built. In **Ask**, the AI only answers, so you can ask how something works without touching your app. In **Build**, a plain question like "how does the score get saved?" is answered without changes, but a request phrased as a question, like "can you add a dark mode?", is built.
 
 ## Finish the setup
 
@@ -137,7 +137,7 @@ Some apps need something only you can provide, such as an API key (a password-li
 
 ## Let the AI look things up
 
-The AI's knowledge can be out of date. To let it search the web for current facts, turn on the [Tavily extension](/features/connectors#tavily) with your own free Tavily key. The chat shows **Searching the web…** while it looks. Check important facts before you publish.
+The AI's knowledge can be out of date. To let it search the web for current facts, use the globe button in the prompt box, which searches with your AI provider's own web search and is billed to your provider key (see [Web search with your AI provider](/features/tools#web-search-with-your-ai-provider)). Or turn on the [Tavily extension](/features/connectors#tavily) with your own free Tavily key, which is used instead when connected. The chat shows **Searching the web…** while it looks. Check important facts before you publish.
 
 ## Use your own images
 
@@ -149,11 +149,11 @@ These are in **Settings → AI**.
 
 ### Reasoning
 
-Reasoning lets the AI think before it writes code. It helps with tricky logic, but it's slower and uses more tokens. Pick a level under **Reasoning**, from **Off** up to **Max**. The list shows only what your provider and model support. The default is **Medium**. Ask mode and clarifying questions never use reasoning.
+Reasoning lets the AI think before it writes code. It helps with tricky logic, but it's slower and uses more tokens. Pick a level under **Reasoning**, from **Off** up to **Max**. The list shows only what your provider and model support. The default is **Medium** (**Low** for Claude). Ask mode and clarifying questions never use reasoning.
 
 ### Clarifying questions
 
-With **Clarifying questions** on, the AI may ask a few short questions (up to 5) before the first build when your prompt leaves room for doubt. It's on by default.
+This one is in **Settings → Skills → Clarify**. With **Enable Clarify** on, the AI may ask a few short questions (up to 5) before the first build when your prompt leaves room for doubt. It's on by default. To have it ask again later, for example before a big feature, start a prompt with `/clarify`.
 
 Clarifying questions apply to new apps, websites and games. When you build a business website, the AI may also ask for an optional address and phone number. Enter them or choose **Skip**.
 
@@ -185,7 +185,7 @@ A site gets at most three, and simple sites usually get none. Name a library in 
 
 Before saving an HTML app, website or game, AppBlips checks for JavaScript syntax errors, broken links to project pages, and missing scripts or stylesheets. For React + Vite projects, it checks dependency conflicts and tries to bundle the app for preview. It asks the AI to fix problems it finds. If the checks still fail, the chat shows what failed and your previous version stays active.
 
-After the build opens in the preview, AppBlips watches for errors while it runs. The preview shows **Auto Error Checking** during a runtime repair, and you can click **Cancel** to stop. A saved fix becomes a version you can undo. It doesn't auto-fix errors in code you edited yourself. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
+After the build opens in the preview, AppBlips watches for errors while it runs. The preview shows **An error was found** during a runtime repair, and you can click **Cancel** to stop. A saved fix becomes a version you can undo. It doesn't auto-fix errors in code you edited yourself. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
 
 ## Very large apps
 
