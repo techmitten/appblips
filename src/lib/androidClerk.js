@@ -3,6 +3,7 @@
 
 export const ANDROID_AUTH_RETURN_KEY = 'appblips-android-oauth-return';
 export const ANDROID_AUTH_RETURN_TTL_MS = 15 * 60 * 1000;
+export const ANDROID_CLERK_SIGNED_IN_HINT_KEY = 'appblips-android-clerk-signed-in';
 const VALID_ANDROID_STEPS = new Set(['build', 'preview', 'listing', 'publish']);
 
 let clerkInstance = null;
@@ -12,6 +13,14 @@ let loadPromise = null;
 function defaultSessionStorage() {
   try {
     return typeof window !== 'undefined' ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function defaultLocalStorage() {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
   } catch {
     return null;
   }
@@ -85,18 +94,85 @@ export function clearPendingAndroidAuth(storage = defaultSessionStorage()) {
   } catch { /* storage unavailable */ }
 }
 
-function summarizeUser(user) {
+function formatProviderName(account) {
+  const raw = String(account?.providerTitle || account?.provider || '').trim();
+  if (!raw) return '';
+  const clean = raw.replace(/^oauth_/i, '');
+  const lower = clean.toLowerCase();
+  if (lower === 'github') return 'GitHub';
+  if (lower === 'google') return 'Google';
+  if (lower === 'apple') return 'Apple';
+  if (lower === 'microsoft') return 'Microsoft';
+  if (lower === 'discord') return 'Discord';
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+function toIsoTimestamp(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+export function summarizeAndroidClerkUser(user) {
   if (!user) return null;
   const email = user.primaryEmailAddress?.emailAddress
     || user.emailAddresses?.[0]?.emailAddress
     || '';
-  const name = user.fullName || user.username || email || 'Signed-in user';
+  const fullName = String(user.fullName || '').trim();
+  const username = String(user.username || '').trim();
+  const name = fullName || username || email || 'Signed-in user';
+  const rawAccounts = Array.isArray(user.verifiedExternalAccounts) && user.verifiedExternalAccounts.length
+    ? user.verifiedExternalAccounts
+    : (Array.isArray(user.externalAccounts) ? user.externalAccounts : []);
+  const seenProviders = new Set();
+  const providers = [];
+  for (const account of rawAccounts) {
+    const label = formatProviderName(account);
+    if (!label || seenProviders.has(label.toLowerCase())) continue;
+    seenProviders.add(label.toLowerCase());
+    providers.push({
+      label,
+      email: String(account?.emailAddress || '').trim(),
+      username: String(account?.username || '').trim(),
+    });
+  }
   return {
     id: user.id,
     name,
+    fullName,
+    username,
     email,
     imageUrl: user.imageUrl || '',
+    providers,
+    createdAt: toIsoTimestamp(user.createdAt),
+    lastSignInAt: toIsoTimestamp(user.lastSignInAt),
+    deleteSelfEnabled: user.deleteSelfEnabled !== false,
   };
+}
+
+export function syncAndroidClerkSignedInHint(signedIn, storage = defaultLocalStorage()) {
+  if (!storage) return;
+  try {
+    if (signedIn) storage.setItem(ANDROID_CLERK_SIGNED_IN_HINT_KEY, '1');
+    else storage.removeItem(ANDROID_CLERK_SIGNED_IN_HINT_KEY);
+  } catch { /* storage unavailable */ }
+}
+
+export function hasAndroidClerkSessionHint(
+  storage = defaultLocalStorage(),
+  cookie = typeof document !== 'undefined' ? document.cookie : '',
+) {
+  if (clerkInstance?.user) return true;
+  try {
+    if (storage?.getItem(ANDROID_CLERK_SIGNED_IN_HINT_KEY) === '1') return true;
+  } catch { /* storage unavailable */ }
+  return /(?:^|;\s*)__client_uat=[1-9]\d*/.test(String(cookie || ''));
+}
+
+export function clerkErrorMessage(err, fallback = 'Something went wrong. Please try again.') {
+  const first = Array.isArray(err?.errors) ? err.errors[0] : null;
+  const msg = first?.longMessage || first?.message || err?.message || '';
+  return String(msg || fallback).trim() || fallback;
 }
 
 export async function loadAndroidClerk(publishableKey) {
@@ -113,7 +189,13 @@ export async function loadAndroidClerk(publishableKey) {
     ]);
     const clerk = new Clerk(key);
     await clerk.load({ ui });
-    if (loadPromise === pending) clerkInstance = clerk;
+    if (loadPromise === pending) {
+      clerkInstance = clerk;
+      syncAndroidClerkSignedInHint(Boolean(clerk.user));
+      clerk.addListener(() => {
+        if (clerkInstance === clerk) syncAndroidClerkSignedInHint(Boolean(clerk.user));
+      });
+    }
     return clerk;
   })().catch((err) => {
     if (loadPromise === pending) {
@@ -128,15 +210,31 @@ export async function loadAndroidClerk(publishableKey) {
 }
 
 export function getAndroidClerkUser() {
-  return summarizeUser(clerkInstance?.user || null);
+  return summarizeAndroidClerkUser(clerkInstance?.user || null);
 }
 
 export function subscribeAndroidClerk(listener) {
   const clerk = clerkInstance;
   if (!clerk) return () => {};
   return clerk.addListener(() => {
-    if (clerkInstance === clerk) listener(summarizeUser(clerk.user || null));
+    if (clerkInstance === clerk) listener(summarizeAndroidClerkUser(clerk.user || null));
   });
+}
+
+export async function restoreAndroidClerkUserIfSignedIn() {
+  if (clerkInstance) return summarizeAndroidClerkUser(clerkInstance.user || null);
+  if (!hasAndroidClerkSessionHint()) return null;
+  try {
+    const res = await fetch('/api/android-build/config', { headers: { accept: 'application/json' } });
+    if (!res.ok) return null;
+    const cfg = await res.json();
+    const pk = String(cfg?.clerkPublishableKey || '').trim();
+    if (!pk) return null;
+    await loadAndroidClerk(pk);
+    return getAndroidClerkUser();
+  } catch {
+    return null;
+  }
 }
 
 export async function getAndroidAuthToken() {
@@ -167,6 +265,26 @@ export async function openAndroidSignIn(publishableKey, options = {}) {
 }
 
 export async function signOutAndroid() {
+  clearPendingAndroidAuth();
+  syncAndroidClerkSignedInHint(false);
   if (!clerkInstance) return;
   await clerkInstance.signOut();
+}
+
+export async function deleteAndroidAccount() {
+  if (!clerkInstance?.user) {
+    throw new Error('You are not signed in.');
+  }
+  try {
+    await clerkInstance.user.delete();
+  } catch (err) {
+    throw new Error(clerkErrorMessage(err, 'Could not delete your account. Please try again.'));
+  }
+  clearPendingAndroidAuth();
+  syncAndroidClerkSignedInHint(false);
+  if (clerkInstance?.session) {
+    try {
+      await clerkInstance.signOut();
+    } catch { /* session is already invalidated by user.delete() */ }
+  }
 }

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info, Server } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info, Server, User } from 'lucide-react';
 import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
 import ConnectorsSettings from './ConnectorsSettings';
 import SkillsSettings from './SkillsSettings';
 import McpSettings from './McpSettings';
 import DataSettings from './DataSettings';
+import AccountSettings from './AccountSettings';
 import AboutSettings from './AboutSettings';
 import { UpdateCheckButton, UpdateCheckResult } from './UpdateCheckButton';
 import { useUpdateCheck } from '../hooks/useUpdateCheck';
@@ -23,6 +24,11 @@ import {
 } from '../lib/config';
 import { EFFORT_LABELS, nearestLevel, staticReasoningLevels } from '../../electron/server/reasoning.js';
 import { CURRENT_VERSION, isHostedWeb } from '../lib/updates';
+import {
+  getAndroidClerkUser,
+  subscribeAndroidClerk,
+  restoreAndroidClerkUserIfSignedIn,
+} from '../lib/androidClerk';
 
 // Settings modal, split into tabs: Appearance (theme from useTheme in
 // App, chat font size from useChatFont, build pane side), Workspace (code
@@ -74,7 +80,7 @@ function ReasoningSetting({ value, onChange, reasoning }) {
 
 const GENERIC_REASONING = { ...staticReasoningLevels(null), providerId: null, model: null };
 
-const TABS = [
+const TABS_BEFORE_ACCOUNT = [
   { id: 'appearance', label: 'Appearance', Icon: Palette },
   { id: 'workspace', label: 'Workspace', Icon: LayoutGrid },
   { id: 'ai', label: 'AI', Icon: Sparkles },
@@ -83,9 +89,14 @@ const TABS = [
   { id: 'tools', label: 'Tools', Icon: Wrench },
   { id: 'skills', label: 'Skills', Icon: Lightbulb },
   { id: 'data', label: 'Data', Icon: HardDrive },
+];
+const ACCOUNT_TAB = { id: 'account', label: 'Account', Icon: User };
+const TABS_AFTER_ACCOUNT = [
   { id: 'about', label: 'About', Icon: Info },
   { id: 'danger', label: 'Danger Zone', Icon: ShieldAlert },
 ];
+const BASE_TABS = [...TABS_BEFORE_ACCOUNT, ...TABS_AFTER_ACCOUNT];
+const ALL_TABS = [...TABS_BEFORE_ACCOUNT, ACCOUNT_TAB, ...TABS_AFTER_ACCOUNT];
 const TAB_STORAGE_KEY = 'orion-settings-tab';
 
 const loadTab = (tabs) => {
@@ -159,8 +170,51 @@ export default function SettingsModal({
   seoProject = null,
   galleryProject = null,
 }) {
-  const tabs = TABS;
+  const [clerkUser, setClerkUser] = useState(() => getAndroidClerkUser());
+  const tabs = useMemo(() => (clerkUser ? ALL_TABS : BASE_TABS), [clerkUser]);
   const [tab, setTab] = useState(() => (tabs.some((t) => t.id === initialTab) ? initialTab : loadTab(tabs)));
+  const activeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
+
+  const handleClerkUserChange = (nextUser) => {
+    setClerkUser(nextUser);
+    if (!nextUser) {
+      setTab((prev) => (prev === 'account' ? BASE_TABS[0].id : prev));
+      try {
+        if (sessionStorage.getItem(TAB_STORAGE_KEY) === 'account') {
+          sessionStorage.removeItem(TAB_STORAGE_KEY);
+        }
+      } catch { /* storage unavailable */ }
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const onClerkChange = (nextUser) => {
+      if (!active) return;
+      setClerkUser(nextUser);
+      if (!nextUser) {
+        setTab((prev) => (prev === 'account' ? BASE_TABS[0].id : prev));
+        try {
+          if (sessionStorage.getItem(TAB_STORAGE_KEY) === 'account') {
+            sessionStorage.removeItem(TAB_STORAGE_KEY);
+          }
+        } catch { /* storage unavailable */ }
+      }
+    };
+    let unsubscribe = subscribeAndroidClerk(onClerkChange);
+    if (!getAndroidClerkUser()) {
+      restoreAndroidClerkUserIfSignedIn().then((restored) => {
+        if (!active) return;
+        if (restored) setClerkUser(restored);
+        unsubscribe();
+        unsubscribe = subscribeAndroidClerk(onClerkChange);
+      }).catch(() => {});
+    }
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
   const [checkUpdates, setCheckUpdates] = useState(loadCheckUpdates);
   // The extension page open on the Extensions and Tools tabs, kept here so
   // switching to another tab and back returns to it.
@@ -213,7 +267,7 @@ export default function SettingsModal({
   // While the AI provider has changes (a key, provider or model entered),
   // the footer's Done key reads Save: it saves them and closes Settings.
   const [providerDraft, setProviderDraft] = useState({ unsaved: false, canSave: false });
-  const saveProvider = tab === 'ai' && providerDraft.unsaved;
+  const saveProvider = activeTab === 'ai' && providerDraft.unsaved;
   // After saving, the key reads "Saved" for a moment so the save is seen,
   // then Settings closes.
   const [providerJustSaved, setProviderJustSaved] = useState(false);
@@ -254,7 +308,7 @@ export default function SettingsModal({
   };
 
   const selectTab = (id) => {
-    if (id === tab) return;
+    if (id === activeTab) return;
     leaveAfterCheck(() => {
       setTab(id);
       try { sessionStorage.setItem(TAB_STORAGE_KEY, id); } catch { /* storage unavailable */ }
@@ -280,16 +334,16 @@ export default function SettingsModal({
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col sm:flex-row">
-        <TabList tabs={tabs} active={tab} onSelect={selectTab} idPrefix="settings" label="Settings categories" />
+        <TabList tabs={tabs} active={activeTab} onSelect={selectTab} idPrefix="settings" label="Settings categories" />
 
         <div
           role="tabpanel"
-          id={`settings-panel-${tab}`}
-          aria-labelledby={`settings-tab-${tab}`}
+          id={`settings-panel-${activeTab}`}
+          aria-labelledby={`settings-tab-${activeTab}`}
           tabIndex={0}
           className={`${TAB_PANEL_CLASS} divide-y divide-slate-200`}
         >
-          {tab === 'appearance' && (
+          {activeTab === 'appearance' && (
             <>
               <SettingRow
                 id="set-theme"
@@ -354,7 +408,7 @@ export default function SettingsModal({
             </>
           )}
 
-          {tab === 'workspace' && (
+          {activeTab === 'workspace' && (
             <>
               <SettingRow id="set-code" title="Code view" description="Show the Code tab in the preview toolbar to inspect and edit the generated code.">
                 <Switch checked={showCodeView} onChange={onShowCodeViewChange} labelledBy="set-code" />
@@ -400,11 +454,19 @@ export default function SettingsModal({
             </>
           )}
 
-          {tab === 'data' && <DataSettings />}
+          {activeTab === 'data' && <DataSettings />}
 
-          {tab === 'about' && <AboutSettings />}
+          {activeTab === 'account' && clerkUser && (
+            <AccountSettings
+              user={clerkUser}
+              onAccountDeleted={() => handleClerkUserChange(null)}
+              onSignedOut={() => handleClerkUserChange(null)}
+            />
+          )}
 
-          {tab === 'danger' && (
+          {activeTab === 'about' && <AboutSettings />}
+
+          {activeTab === 'danger' && (
             <>
               <SettingRow
                 id="set-delete-all"
@@ -441,7 +503,7 @@ export default function SettingsModal({
             </>
           )}
 
-          {tab === 'ai' && (
+          {activeTab === 'ai' && (
             <>
               <DesktopProviderSettings guardRef={providerGuardRef} onSavedChange={setProviderInfo} onDraftChange={setProviderDraft} />
               <OutputTokenSettings provider={tokenProvider} />
@@ -463,13 +525,13 @@ export default function SettingsModal({
             </>
           )}
 
-          {tab === 'connectors' && <ConnectorsSettings key="services" seoProject={seoProject} galleryProject={galleryProject} {...connectorPagesFor('services')} />}
+          {activeTab === 'connectors' && <ConnectorsSettings key="services" seoProject={seoProject} galleryProject={galleryProject} {...connectorPagesFor('services')} />}
 
-          {tab === 'mcp' && <McpSettings />}
+          {activeTab === 'mcp' && <McpSettings />}
 
-          {tab === 'skills' && <SkillsSettings enabled={askClarifyingQuestions} onEnabledChange={onAskClarifyingQuestionsChange} />}
+          {activeTab === 'skills' && <SkillsSettings enabled={askClarifyingQuestions} onEnabledChange={onAskClarifyingQuestionsChange} />}
 
-          {tab === 'tools' && <ConnectorsSettings key="tools" kind="tools" seoProject={seoProject} galleryProject={galleryProject} {...connectorPagesFor('tools')} />}
+          {activeTab === 'tools' && <ConnectorsSettings key="tools" kind="tools" seoProject={seoProject} galleryProject={galleryProject} {...connectorPagesFor('tools')} />}
 
         </div>
       </div>

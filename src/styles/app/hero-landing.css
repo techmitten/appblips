@@ -91,6 +91,12 @@
   z-index: 30;
 }
 
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .hero-stage-first::after {
+    display: none;
+  }
+}
+
 /* A slow drift on the top-lit bloom keeps the screen alive without competing
    with the composer. Off under reduced motion. */
 .hero-stage::before {
