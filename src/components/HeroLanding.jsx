@@ -2,7 +2,7 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github, Store } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Github } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL, isImportedProject, normalizeStudioMode } from '../lib/constants';
 import { isWeb } from '../lib/desktop';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
@@ -28,19 +28,6 @@ const AURORA_COLORS = {
   android: ['#22c55e', '#10b981', '#84cc16'],
 };
 
-// The selected studio key's tint: [icon and edge, second wash stop], taken
-// from the studio's aurora but chosen so the three keys read apart. Game leads
-// with the aurora's pink (its violet sat too close to Website's blue), and
-// Website keeps to sky blue.
-const SWITCH_TINT = {
-  auto: [AURORA_COLORS.app[0], AURORA_COLORS.website[0]],
-  app: [AURORA_COLORS.app[0], AURORA_COLORS.app[2]],
-  website: [AURORA_COLORS.website[0], AURORA_COLORS.website[1]],
-  game: [AURORA_COLORS.game[1], AURORA_COLORS.game[0]],
-  agent: [AURORA_COLORS.agent[0], AURORA_COLORS.agent[1]],
-  android: [AURORA_COLORS.android[0], AURORA_COLORS.android[1]],
-};
-
 // The light theme's moving backdrop: React Bits' Aurora drawn as soft pastel
 // light (lightMode) hanging from the top of the stage, in the studio's
 // colours (AURORA_COLORS). Rendered at 1x pixel density: the light
@@ -61,17 +48,14 @@ const AURORA_PROPS = {
   dpr: 1,
 };
 
-// The studio switch inside the home composer's footer.
-// Named by the plain `title`: a styled tooltip would be clipped by the dock.
+// The studio links below the hero subtitle.
 const STUDIO_SWITCH = [
-  { key: 'auto', Icon: Sparkles, label: 'Smart studio (auto-pick)', shortLabel: 'Smart' },
-  { key: 'app', Icon: Smartphone, label: 'App studio', shortLabel: 'App' },
-  { key: 'website', Icon: AppWindow, label: 'Website studio', shortLabel: 'Website' },
-  { key: 'game', Icon: Gamepad2, label: 'Game studio', shortLabel: 'Game' },
+  { key: 'auto', label: 'Smart studio (auto-pick)', shortLabel: 'Smart' },
+  { key: 'app', label: 'App studio', shortLabel: 'App' },
+  { key: 'website', label: 'Website studio', shortLabel: 'Website' },
+  { key: 'game', label: 'Game studio', shortLabel: 'Game' },
   // Runs on the user's own Pollinations sign-in (AgentWorkspace.jsx).
-  { key: 'agent', Icon: Bot, label: 'Agent (its own computer)', shortLabel: 'Agent' },
-  // Turns an AppBlips project into a signed Android APK / AAB (AndroidWorkspace.jsx).
-  { key: 'android', Icon: Store, label: 'App Publisher (APK & Play Store AAB)', shortLabel: 'Publish' },
+  { key: 'agent', label: 'Agent (its own computer)', shortLabel: 'Agent' },
 ];
 
 // Switching studio fades the aurora from one studio's colours to the next
@@ -210,7 +194,6 @@ export default function HeroLanding({
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
 
-  const studioSwitch = isWeb ? STUDIO_SWITCH : STUDIO_SWITCH.filter((s) => s.key !== 'android');
   const studioKey = COPY[studioMode] && (isWeb || studioMode !== 'android') ? studioMode : 'auto';
   const copy = COPY[studioKey];
   const isAgent = studioKey === 'agent';
@@ -274,7 +257,9 @@ export default function HeroLanding({
         studioMode={studioMode}
         {...sidebarProps}
         onNewProject={closeOverlayThen(sidebarProps.onNewProject)}
+        onAndroidCheck={onAndroidCheck}
         onLoadProject={closeOverlayThen(sidebarProps.onLoadProject)}
+        onStartTour={closeOverlayThen(sidebarProps.onStartTour)}
         chatMode={chatMode}
         onChatModeChange={onChatModeChange}
         isGenerating={isGenerating}
@@ -326,6 +311,26 @@ export default function HeroLanding({
                   </span>
                 </h1>
                 <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
+                {sidebarProps.onNewProject && (
+                  <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
+                    {STUDIO_SWITCH.map(({ key, label, shortLabel }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={studioMode === key}
+                        aria-label={label}
+                        title={label}
+                        onClick={() => {
+                          if (studioMode !== key) sidebarProps.onNewProject(key);
+                          else if (key === 'agent') onAgentCheck?.();
+                        }}
+                        className="hero-studio-link"
+                      >
+                        {shortLabel}
+                      </button>
+                    ))}
+                  </nav>
+                )}
               </div>
 
               {isAndroidStudio && onOpenAndroidStudio && (() => {
@@ -382,20 +387,6 @@ export default function HeroLanding({
                   webSearch={webSearch}
                   onWebSearchChange={onWebSearchChange}
                   voiceInput
-                  condensedTools
-                  studioOptions={sidebarProps.onNewProject ? studioSwitch.map(({ key, Icon, label, shortLabel }) => ({
-                    key,
-                    Icon,
-                    label,
-                    shortLabel,
-                    active: studioMode === key,
-                    tint: SWITCH_TINT[key] || SWITCH_TINT.auto,
-                    onSelect: () => {
-                      if (studioMode !== key) sidebarProps.onNewProject(key);
-                      else if (key === 'agent') onAgentCheck?.();
-                      else if (key === 'android') onAndroidCheck?.();
-                    },
-                  })) : null}
                 />
               </div>
 

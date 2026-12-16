@@ -56,6 +56,7 @@ for (const studioMode of ['app', 'website', 'game', 'codebase']) {
         assert.equal(Boolean(steps.find((step) => step.id === 'chats')?.tips?.length), !wideScreen, `${label}: mobile new chat tip`);
         for (const step of steps) {
           for (const target of step.target) assert.ok(anchors.has(target), `${label}: ${step.id} targets missing anchor "${target}"`);
+          assert.equal(step.rail, undefined, `${label}: ${step.id} has no rail flag`);
           // AI mode was removed from the composer; the tour must not offer it.
           assert.doesNotMatch(text(step), /\bAI builds\b|Build, Ask, or AI/, `${label}: ${step.id} mentions AI mode`);
         }
@@ -78,6 +79,9 @@ for (const studioMode of ['app', 'website', 'game', 'codebase']) {
           assert.equal(/React project/.test(text(download)), studioMode === 'app', `${label}: React project choice`);
         }
         assert.equal(steps.some((step) => step.id === 'edit'), studioMode === 'website' && hasCode, `${label}: edit step`);
+        if (studioMode === 'website' && hasCode) {
+          assert.equal(steps.find((step) => step.id === 'edit').target[0], 'edit', `${label}: edit targets edit button`);
+        }
         // The settings tab was renamed Connectors -> Extensions.
         assert.match(text(steps.at(-1)), /Extensions/, `${label}: finish mentions Extensions`);
       }

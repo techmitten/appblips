@@ -4,6 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AppBlips turns a text prompt into a working app, multi-page website, or browser game with a live sandboxed preview, and also imports and edits multi-file React + Vite codebases. It is a React 19 + Vite 8 + Tailwind 4 client written in plain JavaScript (JSX, no TypeScript sources). The same client ships as an Electron desktop app, a browser version (`server.js`, Docker, Cloudflare Worker), and an Android app (Capacitor).
 
+## Testing and checks policy
+
+**All agents must ask the user before running any tests, checks, or browser/Playwright tools.** This includes:
+
+- Test suites and scripts (`npm test`, `node --test`, `testing/*`, etc.)
+- Lint, type, and verification checks (`npm run lint`, `npm run check`, `npm run typecheck`, etc.)
+- Any browser or Playwright usage (Playwright UI tests/scripts, browser automation, or inspecting the app in a browser)
+
+**Do not run tests or checks after every single edit.** Work is typically done one small edit at a time, so testing after each edit wastes time. Wait until changes are ready and ask to run all checks and tests together at once before a commit.
+
 ## Commands
 
 Node 22.12+.

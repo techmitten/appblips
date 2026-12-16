@@ -3583,7 +3583,9 @@ export default function App({ coldStart = false }) {
       setTourPart('home');
       return;
     }
-    tourLayoutRef.current = { mobileView, activeTab };
+    if (agentSession || androidSession) return;
+    tourLayoutRef.current = { mobileView, activeTab, buildPaneCollapsed };
+    setBuildPaneCollapsed(false);
     setActiveTab('preview');
     setTourPart('build');
   };
@@ -3592,6 +3594,7 @@ export default function App({ coldStart = false }) {
     if (tourLayoutRef.current) {
       setMobileView(tourLayoutRef.current.mobileView);
       setActiveTab(tourLayoutRef.current.activeTab);
+      setBuildPaneCollapsed(tourLayoutRef.current.buildPaneCollapsed);
     }
   };
 
@@ -3764,7 +3767,7 @@ export default function App({ coldStart = false }) {
             <HomeTourInvitation onStart={startTour} onDecline={declineHomeTour} />
           </Suspense>
         )}
-      {!isResumingProject && !showHero && hasBuildToTour(versions) && (
+      {!isResumingProject && !showHero && !agentSession && !androidSession && hasBuildToTour(versions) && (
         <Suspense fallback={null}>
           <TourInvitation onStart={startTour} building={isGenerating} />
         </Suspense>
@@ -4042,7 +4045,7 @@ export default function App({ coldStart = false }) {
         chatSessions={chatSessions}
         currentVersionIndex={currentVersionIndex}
         onSwitchVersion={switchVersion}
-        onStartTour={startTour}
+        onStartTour={agentSession || androidSession ? null : startTour}
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}

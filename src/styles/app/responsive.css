@@ -204,6 +204,12 @@
     position: absolute;
     inset: -15px -10px;
   }
+  .hero-studio-link { position: relative; }
+  .hero-studio-link::after {
+    content: '';
+    position: absolute;
+    inset: -12px -7px;
+  }
   .prompt-input-field { font-size: 16px; max-height: min(176px, 28dvh); }
   .prompt-input-footer { gap: 8px; }
   /* The workspace composer keeps attach/AI, the Build/Ask button and send on

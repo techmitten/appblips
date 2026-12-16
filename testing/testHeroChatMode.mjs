@@ -50,9 +50,18 @@ try {
     await prompt.fill(question);
     if (mobile) {
       await expect(hero.getByRole('radiogroup', { name: 'Message mode' })).toBeHidden();
-      const toolsTrigger = hero.locator('.prompt-tools-trigger');
-      await expect(toolsTrigger).toBeVisible();
-      const selectors = [toolsTrigger, buildIcon];
+      await expect(hero.locator('.prompt-tools-trigger')).toHaveCount(0);
+      const search = hero.locator('.prompt-web-search');
+      const tools = [hero.getByRole('button', { name: 'Attach an image from your device' }), search];
+      await expect(tools[0]).toBeVisible();
+      await expect(search).toBeVisible();
+      if (webSearch) {
+        await expect(search).toBeEnabled();
+      } else {
+        await expect(search).toBeDisabled();
+        await expect(search).toHaveAttribute('aria-pressed', 'false');
+      }
+      const selectors = [buildIcon];
       const actions = [
         hero.getByRole('button', { name: 'Start voice input' }),
         hero.locator('.prompt-input-send'),
@@ -63,7 +72,7 @@ try {
           .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
           .map((animation) => animation.finished.catch(() => {})));
       });
-      const rows = [[...selectors, ...actions]];
+      const rows = width < 370 ? [selectors, [...tools, ...actions]] : [[...tools, ...selectors, ...actions]];
       const footer = await hero.locator('.prompt-input-footer').boundingBox();
       let previousRowBottom = footer.y;
       for (const row of rows) {
@@ -80,22 +89,14 @@ try {
         }
         previousRowBottom = Math.max(...bounds.map((button) => button.y + button.height));
       }
-      await toolsTrigger.tap();
-      const tray = page.locator('#prompt-tools-tray');
-      await expect(tray).toBeVisible();
-      await expect(tray.getByRole('button', { name: 'Attach an image from your device' })).toContainText('Attach');
-      if (webSearch) {
-        await expect(tray.locator('.prompt-web-search')).toContainText('Search');
-      } else {
-        await expect(tray.locator('.prompt-web-search')).toBeHidden();
-      }
-      await tray.getByRole('button', { name: 'Website studio', exact: true }).tap();
-      await expect(tray).toBeHidden();
-      await expect(toolsTrigger).toContainText('Website');
+
+      const studioLinks = page.locator('.hero-studio-links');
+      await expect(studioLinks).toBeVisible();
+      await studioLinks.getByRole('button', { name: 'Website studio', exact: true }).tap();
+      await expect(page.locator('.hero-crumbs-current')).toHaveText('Website Studio');
       await expect(prompt).toHaveValue(question);
-      await toolsTrigger.tap();
-      await tray.getByRole('button', { name: 'Smart studio (auto-pick)', exact: true }).tap();
-      await expect(toolsTrigger).toContainText('Smart');
+      await studioLinks.getByRole('button', { name: 'Smart studio (auto-pick)', exact: true }).tap();
+      await expect(page.locator('.hero-crumbs-current')).toHaveText('Smart Studio');
 
       await buildIcon.tap();
       await expect(page.getByRole('heading', { name: 'Ask anything' })).toBeVisible();
@@ -114,13 +115,25 @@ try {
       await expect(hero.getByRole('button', { name: 'Build Project', exact: true })).toBeEnabled();
       await build.press('ArrowRight');
       await expect(ask).toBeChecked();
-      const toolsTrigger = hero.locator('.prompt-tools-trigger');
-      await toolsTrigger.click();
-      const tray = page.locator('#prompt-tools-tray');
-      await expect(tray).toBeVisible();
-      await tray.getByRole('button', { name: 'Website studio', exact: true }).click();
-      await expect(tray).toBeHidden();
-      await expect(toolsTrigger).toContainText('Website');
+      await expect(hero.locator('.prompt-tools-trigger')).toHaveCount(0);
+      await expect(hero.getByRole('button', { name: 'Attach an image from your device' })).toBeVisible();
+      const search = hero.locator('.prompt-web-search');
+      await expect(search).toBeVisible();
+      if (webSearch) {
+        await expect(search).toBeEnabled();
+      } else {
+        await expect(search).toBeDisabled();
+        await expect(search).toHaveAttribute('aria-pressed', 'false');
+      }
+
+      const studioLinks = page.locator('.hero-studio-links');
+      await expect(studioLinks).toBeVisible();
+      const websiteLink = studioLinks.getByRole('button', { name: 'Website studio', exact: true });
+      await websiteLink.hover();
+      await expect(websiteLink).toHaveCSS('text-decoration-line', 'underline');
+      await websiteLink.click();
+      await expect(websiteLink).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.hero-crumbs-current')).toHaveText('Website Studio');
     }
     await expect(prompt).toHaveValue(question);
     await expect(prompt).toHaveAttribute('placeholder', 'Ask a question…');

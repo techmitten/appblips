@@ -10,8 +10,7 @@
 // Each step names one or more `data-tour` anchors, tried in order: several
 // controls only render after a first build or at wide widths, so a step falls
 // back to a broader anchor rather than losing its spotlight. `view` switches
-// the mobile pane before the step is measured. `rail` opens the desktop side
-// rail for the step, so the keys it points at show their labels.
+// the mobile pane before the step is measured.
 
 import { safeStorage } from './config.js';
 import { SHORTCUT_HINTS } from './shortcuts.js';
@@ -62,7 +61,7 @@ export function buildHomeTourSteps({ wideScreen }) {
       icon: 'studios',
       target: ['studios', 'prompt'],
       title: 'Smart studio picker',
-      body: 'Leave it on Auto and AppBlips picks App, Website or Game for you from your prompt — or choose one yourself.',
+      body: 'Leave it on Smart and AppBlips picks App, Website or Game for you from your prompt — or choose App, Website, Game or Agent yourself.',
       tips: ['Switching keeps what you have typed.'],
     },
   ];
@@ -112,7 +111,7 @@ export function buildHomeTourSteps({ wideScreen }) {
         icon: 'finish',
         target: ['help'],
         title: 'Help is always here',
-        body: `The Help menu has the full docs (${SHORTCUT_HINTS.help}), this tour to replay, What’s New for recent updates, and Send feedback to reach the team.`,
+        body: `The Help menu has the full docs (${SHORTCUT_HINTS.help}), this tour to replay, What’s New for recent updates, Contact and Send feedback to reach the team.`,
         tips: [
           'Once you have a build, a second tour walks through the workspace.',
         ],
@@ -198,7 +197,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     steps.push({
       id: 'edit',
       icon: 'edit',
-      target: ['preview'],
+      target: ['edit', 'preview'],
       view: 'preview',
       title: 'Edit text directly',
       body: 'Turn on Edit Mode in the preview toolbar, then click any element to change its words, font, color, links or images, or to duplicate or delete it. Drag elements anywhere on the page to move them. No prompt needed. Every change is saved as a new version.',
@@ -263,11 +262,9 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     steps.push({
       id: 'finish',
       icon: 'finish',
-      // Opens the rail so History shows its label and versions list.
-      rail: true,
       target: ['history', 'help'],
       title: 'You are ready',
-      body: `History lists every checkpoint of this ${noun}, grouped by chat; click one to restore it. Exit, at the bottom of this menu, closes the project and returns to the home page. You can replay this tour from Help any time.`,
+      body: `History lists every checkpoint of this ${noun}, grouped by chat; click one to restore it. Exit, at the bottom of the side panel, closes the project and returns to the home page. You can replay this tour from Help any time.`,
       tips: [
         'Settings: theme, chat font, Code tab, AI provider and reasoning.',
         'Settings → Extensions adds services like contact forms, payments, analytics, live chat and AI images; Settings → Tools has SEO and My images.',

@@ -4,12 +4,12 @@ import {
   FolderOpen, Settings, PanelLeftClose, PanelLeftOpen, Plus,
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
-  Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
+  Sparkles, FolderUp, Store, Rocket, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
-import { isDesktop, desktopBridge } from '../lib/desktop';
+import { isDesktop, isWeb, desktopBridge } from '../lib/desktop';
 import { loadHeroRailCollapsed, saveHeroRailCollapsed } from '../lib/config';
 import { displayBuildPrompt } from '../lib/buildMessages';
 import DiscordIcon from './DiscordIcon';
@@ -112,6 +112,7 @@ function RailItem({
 export default function HeroSidebar({
   studioMode = null,
   onNewProject,
+  onAndroidCheck,
   onImportSite,
   onExport = null,
   onExportReactProject = null,
@@ -167,6 +168,11 @@ export default function HeroSidebar({
 
   // On the home page the studio you are in is the current one.
   const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
+  const showPublish = isWeb && Boolean(onNewProject);
+  const handlePublish = () => {
+    if (currentStudio !== 'android') onNewProject?.('android');
+    else onAndroidCheck?.();
+  };
 
   // Help: the docs, the tour, What's New, Contact and Feedback share one key and menu.
   // Hovering Help opens the menu automatically; a short close delay lets the pointer
@@ -393,6 +399,19 @@ export default function HeroSidebar({
             onClick={onOpenStore}
           />
         )}
+        {showPublish && (
+          <RailItem
+            icon={Rocket}
+            caption="Publish"
+            expandedLabel="Publish"
+            label="App Publisher (APK & Play Store AAB)"
+            tip="App Publisher (APK & Play Store AAB)"
+            collapsed={collapsed}
+            onClick={handlePublish}
+            active={currentStudio === 'android'}
+            ariaCurrent={currentStudio === 'android' ? 'page' : undefined}
+          />
+        )}
 
         {/* Library: saved projects, and this project's versions. */}
         <span className="hero-rail-sep" role="separator" />
@@ -588,6 +607,16 @@ export default function HeroSidebar({
           {onOpenStore && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenStore)}>
               <Store size={18} aria-hidden="true" /> App Store
+            </button>
+          )}
+          {showPublish && (
+            <button
+              type="button"
+              className="studio-menu-item"
+              aria-current={currentStudio === 'android' ? 'page' : undefined}
+              onClick={fromMenu(handlePublish)}
+            >
+              <Rocket size={18} aria-hidden="true" /> Publish
             </button>
           )}
           {hasTransfer && (
