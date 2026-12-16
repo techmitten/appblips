@@ -4,7 +4,9 @@
 // gallery (galleryImages.js), referred to as images/<name>.
 //
 // So each page stays one self-contained document, local stylesheets and
-// scripts are built into every page that uses them, sub-folder pages get
+// scripts are built into every page that uses them (an App or Game export
+// keeps them as its own .css/.js project files instead, as the studio stores
+// them: see keepAsFile below), sub-folder pages get
 // flat names (blog/post.html -> blog-post.html) with links rewritten to
 // match, and other small files (fonts, icons) become data: URLs. Well-known
 // libraries (jQuery, Bootstrap, ...) load from a CDN instead of being copied
@@ -14,7 +16,7 @@
 // and rewritten with function replacers (a stored "$'" must never reach
 // String.replace as a replacement string).
 import { unzip } from 'fflate';
-import { LANDING_PAGE, MAX_FILES_BYTES, MAX_PAGES, filesSize } from './pages.js';
+import { LANDING_PAGE, MAX_FILES, MAX_FILES_BYTES, MAX_PAGES, filesSize, pageNames, usesProjectFiles } from './pages.js';
 import { MAX_GALLERY_BYTES, MAX_GALLERY_IMAGES, galleryName, galleryPath } from './galleryImages.js';
 import { bytesToBase64 } from './siteImages.js';
 import { sha256Hex } from './codebase/hash.js';
@@ -120,6 +122,20 @@ export function pageNameFor(path, root, taken) {
   }
 }
 
+// Flat project file name (pages.js validateFileName) for a stylesheet or
+// script at `path`: style.css -> style.css, js/main.js -> js-main.js,
+// lib/util.mjs -> lib-util.js.
+export function projectFileNameFor(path, root, taken) {
+  const ext = extOf(path) === 'css' ? 'css' : 'js';
+  const rel = (path.startsWith(root) ? path.slice(root.length) : path).replace(/\.[a-z0-9]+$/i, '');
+  const fallback = ext === 'css' ? 'style' : 'script';
+  const stem = (slug(rel.replace(/\//g, '-')) || fallback).slice(0, 34).replace(/-+$/, '') || fallback;
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? `${stem}.${ext}` : `${stem}-${n}.${ext}`;
+    if (!taken.has(name)) return name;
+  }
+}
+
 // --- Well-known libraries: load from a CDN instead of copying ---
 
 const LIBRARIES = [
@@ -166,6 +182,9 @@ const attrOf = (attrs, name) => {
   return m ? (m[1] ?? m[2] ?? m[3]) : null;
 };
 const hasAttr = (attrs, name) => new RegExp(`\\s${name}(?=[\\s=>/]|$)`, 'i').test(attrs);
+// `tag` with its `name` attribute (which it has) set to `value`.
+const withAttr = (tag, name, value) => tag
+  .replace(new RegExp(`(\\s${name}\\s*=\\s*)(?:"[^"]*"|'[^']*'|[^\\s>"']+)`, 'i'), (m, prefix) => `${prefix}"${escAttr(value)}"`);
 
 const URL_ATTR_RE = /(\s(?:src|href|poster|action|data-src|data-bg|data-background|data-image)\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi;
 const SRCSET_RE = /(\s(?:srcset|data-srcset)\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
@@ -325,6 +344,21 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
   const moduleImports = new Set();
   let inlineAssets = true;
 
+  // App and Game projects keep index.html's stylesheets and scripts as their
+  // own files (pages.js usesProjectFiles), as they were exported; a website's
+  // pages each stay self-contained. Filled in by buildAll.
+  const keepFiles = usesProjectFiles(studioMode);
+  let keptFiles = new Map(); // zip path -> { name, text }
+  const keepAsFile = async (path, makeText) => {
+    if (keptFiles.has(path)) return keptFiles.get(path).name;
+    // Past the studio's file limit, the rest are built into the page.
+    if (pageName.size + keptFiles.size >= MAX_FILES) return null;
+    const name = projectFileNameFor(path, root, new Set([...keptFiles.values()].map((f) => f.name)));
+    keptFiles.set(path, { name, text: null });
+    keptFiles.get(path).text = await makeText();
+    return name;
+  };
+
   // A local file reference -> its new value, or null to leave it alone.
   const rewriteTarget = async (value, fromPath, { pages = true } = {}) => {
     const ref = resolveRef(value, fromPath, root);
@@ -459,6 +493,10 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
       if (css == null) { missing.add(ref.path); return match; }
       const cdn = libraryCdn(ref.path, css);
       if (cdn) { cdnUsed.add(cdn.label); return `<link rel="stylesheet" href="${cdn.url}">`; }
+      if (keepFiles) {
+        const name = await keepAsFile(ref.path, () => rewriteCss(css, ref.path, new Set([ref.path])));
+        if (name) return withAttr(match, 'href', name);
+      }
       const media = attrOf(attrs, 'media');
       const body = (await rewriteCss(css, ref.path, new Set([ref.path]))).replace(/<\/style/gi, '<\\/style');
       return `<style${media ? ` media="${escAttr(media)}"` : ''}>\n${body}\n</style>`;
@@ -475,6 +513,12 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
       const type = attrOf(attrs, 'type');
       const isModule = /^module$/i.test(type || '');
       if (isModule && /(?:^|[;\n])\s*(?:import|export)\b[^'"]*from\s*["']\.{0,2}\//.test(js)) moduleImports.add(ref.path);
+      if (keepFiles) {
+        // The tag stays where it is, defer/async/type and all: the preview
+        // and export handle those for project files (pages.js assembleDocument).
+        const name = await keepAsFile(ref.path, () => rewriteJsStrings(js, pagePath));
+        if (name) return withAttr(match, 'src', name);
+      }
       const keep = type ? ` type="${escAttr(type)}"` : '';
       const tag = `<script${keep}>\n${(await rewriteJsStrings(js, pagePath)).replace(/<\/script/gi, '<\\/script')}\n</script>`;
       if (hasAttr(attrs, 'defer') || hasAttr(attrs, 'async') || isModule) {
@@ -499,7 +543,9 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
 
   const buildAll = async () => {
     const files = {};
+    keptFiles = new Map();
     for (const [path, name] of pageName) files[name] = await buildPage(path);
+    for (const { name, text } of keptFiles.values()) files[name] = text;
     return files;
   };
   let files = await buildAll();
@@ -512,8 +558,10 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
   }
   const size = filesSize(files);
   if (size > MAX_FILES_BYTES) {
-    const pages = Object.keys(files).length;
-    fail(`This site's pages come to ${formatBytes(size)} once each page's stylesheets and scripts are built in${pages > 1 ? ` (${pages} pages)` : ''}. A Website Studio site can be at most ${formatBytes(MAX_FILES_BYTES)}.`);
+    const pages = pageNames(files).length;
+    fail(keepFiles
+      ? `This project's files come to ${formatBytes(size)}. A project can be at most ${formatBytes(MAX_FILES_BYTES)}.`
+      : `This site's pages come to ${formatBytes(size)} once each page's stylesheets and scripts are built in${pages > 1 ? ` (${pages} pages)` : ''}. A Website Studio site can be at most ${formatBytes(MAX_FILES_BYTES)}.`);
   }
 
   // What the user should know.
@@ -540,7 +588,7 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
     blobs,
     meta: {
       sourceName: String(sourceName).slice(0, 200),
-      pageCount: Object.keys(files).length,
+      pageCount: pageNames(files).length,
       studioMode,
     },
     skipped,

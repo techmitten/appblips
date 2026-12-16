@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { zipSync } from 'fflate';
 import {
-  importHtmlFile, importStaticZip, importStaticSite, detectZipKind, pageNameFor, libraryCdn, StaticImportError,
+  importHtmlFile, importStaticZip, importStaticSite, detectZipKind, pageNameFor, projectFileNameFor, libraryCdn, StaticImportError,
 } from '../src/lib/staticSiteImport.js';
-import { MAX_FILES_BYTES } from '../src/lib/pages.js';
+import { MAX_FILES_BYTES, assembleDocument, findMissingAssets, validateFileName } from '../src/lib/pages.js';
 import { EXPORT_MANIFEST_FILE, buildExportManifest, stampHtmlExportMarker } from '../src/lib/exportMarker.js';
 
 const enc = (s) => new TextEncoder().encode(s);
@@ -88,6 +88,56 @@ test('a multi-page zip becomes flat Website Studio pages', async () => {
   assert.ok(!result.warnings.some((w) => /aren't in the zip/.test(w)), result.warnings.join('\n'));
 });
 
+// A multi-file App as Export writes it: index.html plus the stylesheet and
+// scripts the studio keeps as their own files.
+const APP_EXPORT = (studio) => ({
+  [`quick-calc/${EXPORT_MANIFEST_FILE}`]: buildExportManifest(studio),
+  'quick-calc/index.html': stampHtmlExportMarker(`<!DOCTYPE html><html><head><title>Quick Calc</title>
+<link rel="stylesheet" href="style.css">
+<script src="js/vendor/jquery.min.js"></script>
+</head><body><div id="display">0</div>
+<script defer src="./app.js?v=2"></script>
+<script type="module" src="js/Keypad.mjs"></script></body></html>`, studio),
+  'quick-calc/style.css': '.key { background: url(img/key.png); }',
+  'quick-calc/app.js': 'document.getElementById("display").textContent = "1"; const s = "</script>";',
+  'quick-calc/js/Keypad.mjs': 'export const keys = 10;',
+  'quick-calc/js/vendor/jquery.min.js': '/*! jQuery v3.7.1 | (c) OpenJS Foundation */ !function(){}()',
+  'quick-calc/img/key.png': png(5),
+});
+
+test('an App or Game export keeps its stylesheet and scripts as project files', async () => {
+  for (const studio of ['app', 'game']) {
+    const result = await importStaticZip(zip(APP_EXPORT(studio)), { sourceName: 'quick-calc.zip' });
+    assert.equal(result.meta.studioMode, studio);
+    assert.equal(result.meta.pageCount, 1);
+    assert.deepEqual(Object.keys(result.files).sort(), ['app.js', 'index.html', 'js-keypad.js', 'style.css']);
+    for (const name of Object.keys(result.files)) assert.ok(validateFileName(name), name);
+    const home = result.files['index.html'];
+    // Tags point at the flat names and keep their place and attributes.
+    assert.match(home, /<link rel="stylesheet" href="style\.css">/);
+    assert.match(home, /<script defer src="app\.js"><\/script>/);
+    assert.match(home, /<script type="module" src="js-keypad\.js"><\/script><\/body>/);
+    assert.ok(!/<style>|getElementById/.test(home), 'nothing is built into the page');
+    // Libraries still load from a CDN instead of becoming a file.
+    assert.match(home, /cdn\.jsdelivr\.net\/npm\/jquery@3\.7\.1/);
+    // The files' own references are rewritten like a page's.
+    assert.equal(result.files['style.css'], '.key { background: url(images/key.png); }');
+    assert.equal(result.files['app.js'], 'document.getElementById("display").textContent = "1"; const s = "</script>";');
+    assert.deepEqual(result.images.map((i) => i.name), ['key.png']);
+    // The preview can put them back together.
+    assert.deepEqual(findMissingAssets(result.files), []);
+    const doc = assembleDocument(result.files);
+    assert.match(doc, /<style>\.key \{ background: url\(images\/key\.png\); \}/);
+    assert.match(doc, /textContent = "1"/);
+  }
+});
+
+test('a Website export still builds stylesheets and scripts into its pages', async () => {
+  const result = await importStaticZip(zip(APP_EXPORT('website')));
+  assert.deepEqual(Object.keys(result.files), ['index.html']);
+  assert.match(result.files['index.html'], /<style>\n\.key \{ background: url\(images\/key\.png\); \}/);
+});
+
 test('a single HTML file becomes index.html and reports missing files', async () => {
   const html = stampHtmlExportMarker('<html><head><link rel="stylesheet" href="style.css"></head><body><h1>Hello</h1><img src="data:image/png;base64,' +
     Buffer.alloc(4000, 7).toString('base64') + '"></body></html>', 'app');
@@ -158,6 +208,10 @@ test('page names and library detection', () => {
   assert.equal(pageNameFor('site/blog/index.html', 'site/', taken), 'blog.html');
   taken.add('blog.html');
   assert.equal(pageNameFor('site/Blog.html', 'site/', taken), 'blog-2.html');
+  assert.equal(projectFileNameFor('site/style.css', 'site/', new Set()), 'style.css');
+  assert.equal(projectFileNameFor('site/js/Main App.mjs', 'site/', new Set()), 'js-main-app.js');
+  assert.equal(projectFileNameFor('site/css/style.css', 'site/', new Set(['css-style.css'])), 'css-style-2.css');
+  assert.ok(validateFileName(projectFileNameFor(`site/${'x'.repeat(80)}.js`, 'site/', new Set())));
   assert.equal(libraryCdn('css/bootstrap.min.css', '/*!\n * Bootstrap  v5.3.2 (https://getbootstrap.com/)')?.url, 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css');
   assert.equal(libraryCdn('js/bootstrap.bundle.min.js', '/*!\n  * Bootstrap v5.3.2 (https://getbootstrap.com/)')?.url, 'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js');
   assert.equal(libraryCdn('css/site.css', 'body{}'), null);

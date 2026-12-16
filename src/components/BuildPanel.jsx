@@ -216,7 +216,7 @@ export default function BuildPanel({
 
       {/* Fixed Bottom Input Area */}
       <div className="build-panel-composer shrink-0 px-3 sm:px-4 pt-1 pb-3 sm:pb-4 relative z-1">
-        <div className="w-full max-w-xl mx-auto">
+        <div className="build-panel-composer-inner w-full max-w-xl mx-auto">
         {/* Next-step ideas for Build mode only: they are build requests. */}
         {chatMode === 'build' && !isGenerating && onPickSuggestion && (
           <PromptSuggestions suggestions={suggestions} onPick={onPickSuggestion} />

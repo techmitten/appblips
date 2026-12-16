@@ -102,9 +102,10 @@ export default function usePreviewViewport({ activeTab, fillDesktop = false }) {
   useEffect(() => {
     if (!containerNode) return;
 
-    // Full size always measures: a manual zoom left over from another
-    // preset would otherwise drop it back to the fixed desktop box.
-    const autoZoom = isAutoZoom || isFillMode;
+    // Full size and the bare phone preview always measure: a manual zoom
+    // left over from another preset (or from the desktop layout before the
+    // window narrowed) would otherwise drop them back to the fixed preset box.
+    const autoZoom = isAutoZoom || isFillMode || isBareFill;
     const calculateZoom = () => {
       if (!autoZoom) setFillSize(null);
       if (!autoZoom || activeTab !== 'preview' || !containerNode.isConnected) return;
@@ -191,7 +192,10 @@ export default function usePreviewViewport({ activeTab, fillDesktop = false }) {
     return () => {
       if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener('resize', onContainerResize);
+      // Clearing the timer mid-resize would otherwise leave the flag stuck
+      // on, and the device would never animate again.
       clearTimeout(resizeTimerRef.current);
+      setIsContainerResizing(false);
     };
   }, [isAutoZoom, activeTab, previewMode, previewOrientation, containerNode, fillDesktop, isBareFill, isFillMode]);
 

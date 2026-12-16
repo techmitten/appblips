@@ -41,7 +41,7 @@ In the Website studio, each page is a self-contained file, so AppBlips adjusts t
 
 - **Home page:** the `index.html` in the top folder. A zip with several pages but no `index.html` is refused, so name your home page `index.html`.
 - **Other pages:** pages the home page links to, plus other pages in the top folder. Pages in sub-folders get flat names (`blog/post.html` becomes `blog-post.html`) and links are updated. Pages nothing links to are left out.
-- **Stylesheets and scripts** are built into each page that uses them.
+- **Stylesheets and scripts** are built into each page that uses them. An App or Game keeps them as its own files instead (`style.css`, `app.js` and so on), the way it was exported. Files in sub-folders get flat names (`js/main.js` becomes `js-main.js`) and the page's tags are updated.
 - **Pictures** (JPEG, PNG, WebP, GIF, SVG) go into [My images](/features/tools#my-images-beta).
 - **Fonts and icons** up to 60 KB each are built in. Larger files and other types, such as PDFs, are left out.
 - **Common libraries** (jQuery, Bootstrap, Font Awesome, Swiper, Animate.css) load from a CDN, a free public server for code.

@@ -2992,7 +2992,8 @@ export default function App({ coldStart = false }) {
     const projectId = Date.now().toString();
     await putBlobs(projectId, imported.blobs);
     const sessionId = newChatSessionId();
-    const pageCount = Object.keys(imported.files).length;
+    // An app's or game's stylesheets and scripts are files, not pages.
+    const pageCount = pageNames(imported.files).length;
     const targetStudio = HTML_EXPORT_STUDIOS.has(imported.meta?.studioMode) ? imported.meta.studioMode : 'website';
     const version = {
       id: Date.now(),

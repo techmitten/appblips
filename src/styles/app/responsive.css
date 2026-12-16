@@ -192,7 +192,12 @@
   *::-webkit-scrollbar { display: none !important; }
 
   .build-panel-scroll { margin-right: 0; padding-inline: 16px; }
-  .build-panel-stage { min-width: 0; overflow-wrap: anywhere; }
+  /* Single-pane layout (phones and touch tablets, which stay single-pane even
+     past 1024px): the pane is the full screen, so the desktop column cap
+     (max-w-xl) left wide empty gutters on a 1032px tablet. A wider cap keeps
+     line lengths readable without stretching across the whole screen. */
+  .build-panel-stage { min-width: 0; overflow-wrap: anywhere; max-width: 48rem; }
+  .build-panel-composer-inner { max-width: 48rem; }
   .build-panel-composer {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));

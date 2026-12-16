@@ -509,21 +509,24 @@ export default function DeviceMockup({
         // while the side menu or build pane animates; the measured size lags
         // a frame and left a strip of stage beside the page. Same inset and
         // minimums as usePreviewViewport's fill measurement.
-        ...(fillSize
-          ? (isBareFill
-            ? { width: '100%', height: '100%' }
-            : {
+        // Bare always fills, whether or not the size has been measured yet
+        // and whatever zoom is left over: the 400x800 preset box overflows a
+        // phone's canvas, whose safe centering then pins it to the top left.
+        ...(isBareFill
+          ? { width: '100%', height: '100%' }
+          : fillSize
+            ? {
               width: 'max(320px, calc(100% - 16px))',
               height: 'max(240px, calc(100% - 16px))',
-            })
-          : { width: box.width * zoomLevel, height: box.height * zoomLevel })
+            }
+            : { width: box.width * zoomLevel, height: box.height * zoomLevel })
       }}
     >
       <div
         className={`device-embedded-browser ${PREVIEW_MODES[mode].deviceClass}${isBareFill ? ' device-bare' : ''}${PREVIEW_MODES[mode].isTouchChrome && orientation === 'landscape' ? ' device-landscape' : ''}${flipClass ? ` ${flipClass}` : ''} ${sizeTransition}`}
         style={{
-          '--preview-zoom': zoomLevel,
-          ...(fillSize ? { width: '100%', height: '100%' } : null)
+          '--preview-zoom': isBareFill ? 1 : zoomLevel,
+          ...(fillSize || isBareFill ? { width: '100%', height: '100%' } : null)
         }}
         onAnimationEnd={onFlipAnimationEnd}
       >

@@ -4,7 +4,7 @@ import Modal from './Modal';
 import { formatBytes } from '../lib/codebase/paths';
 import { completeEnvironment, environmentDraft } from '../lib/codebase/environment';
 import { logError } from '../lib/errorLog';
-import { LANDING_PAGE, pageTitle } from '../lib/pages';
+import { LANDING_PAGE, isPageFile, pageTitle } from '../lib/pages';
 import { STUDIO_MODES } from '../lib/constants';
 import { isCoarsePointer } from '../lib/config';
 
@@ -147,6 +147,9 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
   const isWebsite = result?.kind === 'website';
   const importedStudioLabel = STUDIO_MODES[result?.meta?.studioMode]?.label || 'Website';
   const fileCount = result ? Object.keys(result.files).length + Object.keys(result.assets || {}).length : 0;
+  // An imported app's or game's stylesheets and scripts, kept beside its pages.
+  const pageCount = isWebsite ? Object.keys(result.files).filter(isPageFile).length : 0;
+  const codeFiles = isWebsite ? Object.keys(result.files).filter((name) => !isPageFile(name)).sort() : [];
   const assetBytes = result ? [...result.blobs.values()].reduce((n, b) => n + b.length, 0) : 0;
   const busy = phase === 'reading' || phase === 'saving' || phase === 'adapting';
 
@@ -276,7 +279,8 @@ export default function ImportSiteDialog({ onImported, onCancel, isNameTaken, re
             {isWebsite ? (
               <div>
                 <p className="font-semibold">
-                  {fileCount === 1 ? `Found a one-page ${importedStudioLabel.toLowerCase()}` : `Found a ${importedStudioLabel.toLowerCase()} with ${fileCount} pages`}
+                  {pageCount === 1 ? `Found a one-page ${importedStudioLabel.toLowerCase()}` : `Found a ${importedStudioLabel.toLowerCase()} with ${pageCount} pages`}
+                  {codeFiles.length ? `, plus ${codeFiles.length === 1 ? codeFiles[0] : codeFiles.length <= 3 ? `${codeFiles.slice(0, -1).join(', ')} and ${codeFiles.at(-1)}` : `${codeFiles.length} stylesheets and scripts`}` : ''}
                 </p>
                 <p className="mt-0.5 text-emerald-700">
                   Opens in the {importedStudioLabel} Studio
