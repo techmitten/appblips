@@ -72,7 +72,7 @@ try {
           .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime))
           .map((animation) => animation.finished.catch(() => {})));
       });
-      const rows = width < 370 ? [selectors, [...tools, ...actions]] : [[...tools, ...selectors, ...actions]];
+      const rows = [[...tools, ...selectors, ...actions]];
       const footer = await hero.locator('.prompt-input-footer').boundingBox();
       let previousRowBottom = footer.y;
       for (const row of rows) {

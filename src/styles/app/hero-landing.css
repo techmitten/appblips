@@ -298,13 +298,6 @@
   outline-offset: 1px;
 }
 
-/* Leave room for longer prompts to wrap on narrow phones. */
-@media (max-width: 359px) {
-  .hero-landing .hero-composer .prompt-input-field {
-    min-height: 6.5rem;
-  }
-}
-
 .hero-landing {
   --hero-switch-divider: rgb(255 255 255 / 0.12);
   --hero-switch-fg: rgb(255 255 255 / 0.55);
@@ -694,13 +687,15 @@
       grid-column: 4;
     }
 
+    /* Narrow phones keep every key on one row (tighter gaps, same 44px
+       touch targets) instead of pushing the mode key onto a row of its own. */
     @media (max-width: 369px) {
-      &:has(.prompt-web-search) {
-        --hero-controls-row: 2;
+      gap: 8px 0;
+      padding-inline: 0.5rem;
 
-        .prompt-input-selectors {
-          grid-area: 1 / 1 / auto / -1;
-        }
+      .prompt-input-mode,
+      .prompt-input-selectors {
+        gap: 0;
       }
     }
   }
@@ -747,7 +742,9 @@
   opacity: 0.55;
 }
 
-@media (hover: none) and (pointer: coarse) {
+/* Phones have no Enter/Shift keys to hint at, and the hint wraps badly in
+   a narrow column. */
+@media (hover: none) and (pointer: coarse), (max-width: 639px) {
   .hero-kbd-hint { display: none; }
 }
 
