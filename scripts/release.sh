@@ -118,8 +118,6 @@ else echo "  GitHub: FAILED, no draft release."; fi
 if [ "$all_ok" = false ]; then
   echo
   echo "See: $(gh run view "$run_id" --json url --jq .url)"
-  echo "The Store package is built either way (gh run download $run_id -n store -D .),"
-  echo "even when its submission is blocked by a pending Partner Center change."
   echo "If the fix was outside the code (e.g. a pending Partner Center submission,"
   echo "or an expired secret), rerun just the failed jobs:"
   echo "  gh run rerun $run_id --failed"

@@ -10,9 +10,7 @@ name: Desktop
 #     (Ubuntu's App Center; SNAPCRAFT_STORE_CREDENTIALS, made with
 #     `snapcraft export-login` with stable channel access; see notes/RELEASING.md).
 #   - store -> publish-store: a Microsoft Store submission (goes live by itself
-#     once certified). The store job builds and uploads its package before its
-#     Partner Center check, so even a release the Store can't take yet leaves
-#     the .appx on the run as the store artifact (7 days) to download by hand.
+#     once certified).
 # A failed track can be retried on its own with `gh run rerun <id> --failed`.
 # Run by hand from the Actions tab it only builds, or with store_only it
 # builds and submits just the Store package (npm run release store).
@@ -138,9 +136,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # The package is built and uploaded before the Partner Center check, so a
-      # release the Store can't take yet (a pending submission, an expired
-      # secret) still leaves the .appx on the run as the store artifact.
+      # Fail before building if Partner Center can't take a new submission (bad
+      # secrets, or a submission still pending). Only the Store track stops;
+      # the Linux builds and the snap carry on.
+      - name: Check Partner Center
+        shell: bash
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID }}
+        run: node .ci/scripts/store-submit.js --check
       - run: npm ci
       - run: npm run desktop:store
       - name: Zip the package
@@ -156,24 +162,7 @@ jobs:
           name: store
           retention-days: 7
           if-no-files-found: error
-          # The zip publish-store submits, plus the raw .appx beside it, so
-          # downloading the artifact (gh run download <id> -n store) puts the
-          # package itself in the project root, not just a zip of it.
-          path: |
-            dist-desktop/AICodeZero-Store.zip
-            dist-desktop/AICodeZero-Store-*.appx
-      # Fail here, after the artifact is safe, if Partner Center can't take a
-      # new submission (bad secrets, or a submission still pending). Only the
-      # Store track stops: the Linux builds and the snap carry on, and
-      # publish-store is skipped.
-      - name: Check Partner Center
-        shell: bash
-        env:
-          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
-          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
-          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
-          MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID }}
-        run: node .ci/scripts/store-submit.js --check
+          path: dist-desktop/AICodeZero-Store.zip
 
   # The AppImage and .deb into a draft GitHub release. Publishing the draft
   # (npm run release asks) is what rolls the update out to those users.
