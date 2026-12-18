@@ -8,6 +8,7 @@ import { MODEL_SIZE_LABEL } from '../lib/whisperModel';
 import { matchSkillCommands } from '../lib/skills';
 import ChatModeToggle from './ChatModeToggle';
 import VoiceStatus from './VoiceStatus';
+import EnhancedWebsiteControl from './EnhancedWebsiteControl';
 
 // Names for the web search tooltip, by provider id (lib/providerWeb.js).
 const WEB_SEARCH_PROVIDERS = { deepseek: 'DeepSeek', anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini', xai: 'xAI', openrouter: 'OpenRouter' };
@@ -400,6 +401,8 @@ export default function PromptInput({
               >
                 <Globe size={18} aria-hidden="true" />
               </button>
+              {/* Enhanced websites (lib/enhancedWebsites.js): Website Studio builds only. */}
+              {isWebsite && chatMode !== 'ask' && <EnhancedWebsiteControl />}
             </div>
           )}
           {(onChatModeChange || compactModeOnPhone || footerExtra) && (

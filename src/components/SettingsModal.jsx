@@ -13,6 +13,7 @@ import { useUpdateCheck } from '../hooks/useUpdateCheck';
 import DesktopProviderSettings from './DesktopProviderSettings';
 import OutputTokenSettings from './OutputTokenSettings';
 import BuildStepSetting, { AgentCommandSetting } from './BuildStepSetting';
+import { EnhancedWebsitesSetting } from './EnhancedWebsitesSetting';
 import {
   SelectMenu, SettingRow, Switch, TabList, PRIMARY_BUTTON, SECONDARY_BUTTON, TAB_PANEL_CLASS,
 } from './SettingControls';
@@ -518,6 +519,7 @@ export default function SettingsModal({
               <SettingRow id="set-engine-router" title="Smart game engine" description="The AI picks an engine for each game, like Phaser or Three.js. An engine named in your prompt always wins.">
                 <Switch checked={gameEngineRouter} onChange={onGameEngineRouterChange} labelledBy="set-engine-router" />
               </SettingRow>
+              <EnhancedWebsitesSetting />
               <SettingRow id="set-addon-router" title="Smart website add-ons" description="The AI adds libraries a website needs, like GSAP or Chart.js. Off uses plain JavaScript only.">
                 <Switch checked={websiteAddonRouter} onChange={onWebsiteAddonRouterChange} labelledBy="set-addon-router" />
               </SettingRow>

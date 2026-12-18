@@ -185,6 +185,47 @@ export const loadWebsiteAddonRouter = () => {
   }
 };
 
+export const ENHANCED_WEBSITES_KEY = 'orion-enhanced-websites';
+export const ENHANCED_STYLE_KEY = 'orion-enhanced-website-style';
+
+// Boolean: whether the Website Studio builds Enhanced websites (lib/enhancedWebsites.js),
+// designed after popular Dribbble web designs. Off by default; only an explicit
+// 'true' turns it on.
+export const loadEnhancedWebsites = () => {
+  try {
+    return safeStorage('local')?.getItem(ENHANCED_WEBSITES_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
+export const saveEnhancedWebsites = (on) => {
+  try {
+    safeStorage('local')?.setItem(ENHANCED_WEBSITES_KEY, String(Boolean(on)));
+  } catch {
+    // Storage unavailable: the choice lasts for this session only.
+  }
+};
+
+// The Enhanced website style the user picked: 'auto' (the AI picks one that
+// fits each request) or a style id from lib/enhancedWebsites.js. Unknown ids
+// fall back to 'auto' where they are used.
+export const loadEnhancedStyle = () => {
+  try {
+    return safeStorage('local')?.getItem(ENHANCED_STYLE_KEY) || 'auto';
+  } catch {
+    return 'auto';
+  }
+};
+
+export const saveEnhancedStyle = (style) => {
+  try {
+    safeStorage('local')?.setItem(ENHANCED_STYLE_KEY, String(style || 'auto'));
+  } catch {
+    // Storage unavailable: the choice lasts for this session only.
+  }
+};
+
 export const CHECK_UPDATES_KEY = 'orion-check-updates';
 export const DISMISSED_UPDATE_KEY = 'orion-update-dismissed';
 

@@ -396,6 +396,20 @@
   color: var(--color-red-400);
 }
 
+/* Enhanced websites: the sparkle key turns indigo while on. */
+.chat-mode-option.prompt-enhanced[aria-pressed="true"] {
+  color: var(--color-indigo-600);
+}
+
+:is(html.dark, .force-dark) .chat-mode-option.prompt-enhanced[aria-pressed="true"] {
+  color: var(--color-indigo-300);
+}
+
+:is(.prompt-enhanced, .prompt-enhanced-style):focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
+}
+
 .prompt-web-search:focus-visible {
   outline: 2px solid var(--color-indigo-500);
   outline-offset: 2px;

@@ -4,6 +4,7 @@ import { embedSnippet, squareLinks } from './connectors.js';
 import { MAX_IMAGES_PER_BUILD, POLLINATIONS_IMAGE_MODEL } from './pollinationsApp.js';
 import { galleryPath, getActiveGallery } from './galleryImages.js';
 import { photoLibraryAvailable } from './unsplash.js';
+import { ENHANCED_WEBSITE_DESIGN_PROMPT } from './enhancedWebsites.js';
 
 export const SURGICAL_EDIT_TOOL = {
   type: 'function',
@@ -1178,7 +1179,7 @@ export const PHOTO_LIBRARY_PROMPT = `PHOTO LIBRARY: Real photographs come from t
 - Give each photo alt text based on its description, and a background colour or gradient behind it in the site's palette.
 - CREDITS (required): every library photo on the page credits its photographer and Unsplash, with the links the library gave you: Photo by <a href="PHOTOGRAPHER_URL">PHOTOGRAPHER</a> on <a href="UNSPLASH_URL">Unsplash</a>. Put it in a small, quiet caption on or just under the photo (text-xs, muted, links not bold). For background images where a caption doesn't fit, list them on one "Photos:" line in the footer instead. Write credits as static HTML, keep them when editing, and remove a credit when its photo is removed.`;
 
-export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], gallery = getActiveGallery(), photos = photoLibraryAvailable(), singleFile = false) => {
+export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], gallery = getActiveGallery(), photos = photoLibraryAvailable(), singleFile = false, enhanced = false) => {
   const base = studioMode === "website"
     ? WEBSITE_HTML_SYSTEM_PROMPT + "\n\n" + (singleFile ? SINGLE_FILE_PROMPT : MULTI_PAGE_PROMPT)
     : studioMode === "game"
@@ -1189,6 +1190,8 @@ export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], galle
     buildImageGalleryNote(gallery, studioMode),
     // Games draw their art in code (rule 13 of the game prompt).
     photos && studioMode !== 'game' ? PHOTO_LIBRARY_PROMPT : '',
+    // Enhanced websites: the design baseline modeled on popular web designs.
+    enhanced && studioMode === 'website' ? ENHANCED_WEBSITE_DESIGN_PROMPT : '',
   ].filter(Boolean);
   return extras.length ? base + "\n\n" + extras.join("\n\n") : base;
 };
@@ -1241,10 +1244,11 @@ Fix these with apply_surgical_edits before finishing. If a search anchor around 
 // prompt's layout-target switch (mobile/desktop/both): the site is always
 // responsive (designed for desktop, coded mobile-first), so one instruction
 // covers it.
-export const buildWebsiteInitialGenerationPrompt = (prompt, projectName, addonDirective = '') => {
+export const buildWebsiteInitialGenerationPrompt = (prompt, projectName, addonDirective = '', styleDirective = '') => {
   const trimmedPrompt = prompt.trim();
   const nameInstruction = buildProjectNameInstruction(projectName, 'website');
-  const addonLine = addonDirective ? `\n\n${addonDirective}` : '';
+  // An Enhanced website's style direction (lib/enhancedWebsites.js) follows the add-ons line.
+  const addonLine = [addonDirective, styleDirective].filter(Boolean).map((line) => `\n\n${line}`).join('');
 
   return `Create a complete, polished, responsive website based on this request: ${trimmedPrompt}.${addonLine}
 

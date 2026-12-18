@@ -2,7 +2,8 @@ import { applySurgicalEdits, listSections, viewCode, sanitizeHtmlResponse, extra
 import { messageHeaders } from './messageId';
 import { EFFORT_SCALE } from '../../electron/server/reasoning.js';
 import { isDesktop, webProviderStore } from './desktop';
-import { loadAskClarifyingQuestions, loadBuildStepLimit, loadOutputTokenLimit, loadPromptSuggestions } from './config';
+import { loadAskClarifyingQuestions, loadBuildStepLimit, loadEnhancedStyle, loadEnhancedWebsites, loadOutputTokenLimit, loadPromptSuggestions } from './config';
+import { ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT, buildEnhancedStyleDirective, describeEnhancedStyle, findEnhancedStyle, parseEnhancedStyle } from './enhancedWebsites';
 import { MCP_GUIDANCE } from './mcp.js';
 import { describeProjectForSuggestions, describeBuildLimits, recentRequests, parseSuggestions, MAX_SUGGESTIONS } from './promptSuggestions';
 import { connectorStatus, getActiveConnectors, savePollinationsAccount } from './connectors';
@@ -213,6 +214,24 @@ export const routeWebsiteAddons = async ({ requestText, signal = null }) => {
     logWarn(`Add-on router reply named no add-on, building without any. Reply: ${reply.slice(0, 300) || '(empty)'}`);
   }
   return { directive: buildWebsiteAddonDirective(addons), note: describeWebsiteAddons(addons) };
+};
+
+// Enhanced websites, Auto style: asks the model which style direction
+// (lib/enhancedWebsites.js) fits a new website's request. Returns the style,
+// or null when the reply names none (the caller then uses the default).
+export const routeEnhancedStyle = async ({ requestText, signal = null }) => {
+  const message = await requestModelText({
+    messages: [
+      { role: 'system', content: ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT },
+      { role: 'user', content: `Request: ${requestText}` }
+    ],
+    reasoningEffort: CHAT_REASONING_EFFORT,
+    signal
+  });
+  const reply = String(message?.content ?? message ?? '');
+  const style = parseEnhancedStyle(reply);
+  if (!style) logWarn(`Enhanced style router named no style, using the default. Reply: ${reply.slice(0, 300) || '(empty)'}`);
+  return style;
 };
 
 // Smart studio picker: asks the model which studio (app, website, or game)
@@ -1139,7 +1158,7 @@ const createMissingPages = async ({ files, targets, request, signal, onChunk, pr
         if (attempt > 0 && onChunk) onChunk('', 'page_stream_reset');
         const message = await requestFullText({
           messages: [
-            { role: 'system', content: buildHtmlSystemPrompt('website', getActiveConnectors()) },
+            { role: 'system', content: buildHtmlSystemPrompt('website', getActiveConnectors(), undefined, undefined, false, loadEnhancedWebsites()) },
             { role: 'user', content: createPageContent(buildCreatePageParts({ pageName, request, landingHtml: getLanding(files), projectName })) }
           ],
           onChunk: forwardLive,
@@ -1259,7 +1278,11 @@ const generateAppCodeCore = async (
 ) => {
   const isWebsite = studioMode === 'website';
   const isGame = studioMode === 'game';
-  const htmlSystemPrompt = () => buildHtmlSystemPrompt(studioMode, getActiveConnectors(), undefined, undefined, singleFile);
+  // Enhanced websites (Settings, or the composer's sparkle key): the system
+  // prompt carries the design baseline for every website call, and a new
+  // website also gets one style direction (see below).
+  const enhanced = isWebsite && loadEnhancedWebsites();
+  const htmlSystemPrompt = () => buildHtmlSystemPrompt(studioMode, getActiveConnectors(), undefined, undefined, singleFile, enhanced);
   const refinementTools = getRefinementTools(studioMode, singleFile);
   // Every code-writing call (build, edits, syntax/link repairs) follows the
   // user's reasoning setting; chat-only calls and automatic background error
@@ -1275,8 +1298,9 @@ const generateAppCodeCore = async (
   // Set by the engine / add-on router before the first build (see below).
   let engineDirective = '';
   let addonDirective = '';
+  let styleDirective = '';
   const buildInitialPrompt = isWebsite
-    ? (p) => buildWebsiteInitialGenerationPrompt(p, projectName, addonDirective)
+    ? (p) => buildWebsiteInitialGenerationPrompt(p, projectName, addonDirective, styleDirective)
     : isGame
       ? (p) => buildGameInitialGenerationPrompt(p, projectName, engineDirective)
       : (p) => buildInitialGenerationPrompt(p, layoutTarget, projectName);
@@ -1469,7 +1493,27 @@ const generateAppCodeCore = async (
       routerNote = describeWebsiteAddons([], { failed: true });
     }
   }
-  const combinedRouterNote = [studioNote, routerNote].filter(Boolean).join('\n');
+  // An Enhanced website's style direction: the one the user picked, or the
+  // one the style router finds fits the request best ('auto').
+  let styleNote = '';
+  if (enhanced && !currentCode) {
+    const picked = findEnhancedStyle(loadEnhancedStyle());
+    let style = picked;
+    if (!style) {
+      try {
+        style = await routeEnhancedStyle({
+          requestText: [...chatHistory.filter((m) => m.role === 'user' && typeof m.content === 'string').map((m) => m.content), prompt].join('\n'),
+          signal
+        });
+      } catch (err) {
+        if (err?.name === 'AbortError') throw err;
+        logWarn('Enhanced style routing failed, using the default style', err);
+      }
+    }
+    styleDirective = buildEnhancedStyleDirective(style);
+    styleNote = describeEnhancedStyle(style, { picked: Boolean(picked) });
+  }
+  const combinedRouterNote = [studioNote, routerNote, styleNote].filter(Boolean).join('\n');
   if (combinedRouterNote && onChunk) onChunk(`${introReply ? '\n\n' : ''}${combinedRouterNote}`, 'reply');
 
   // A new project's research and photos, and the messages that build it.
