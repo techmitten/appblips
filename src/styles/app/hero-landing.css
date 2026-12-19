@@ -996,6 +996,7 @@
   font-weight: 500;
   line-height: 1.2;
   text-align: center;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
