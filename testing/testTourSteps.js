@@ -1,7 +1,7 @@
 // Run: node testing/testTourSteps.js
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { buildHomeTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, TOUR_KEY } from '../src/lib/tourSteps.js';
+import { buildHomeTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, shouldOfferBuildTour, TOUR_KEY } from '../src/lib/tourSteps.js';
 
 // Every anchor a step names must exist somewhere in the UI, or the step loses
 // its spotlight (it falls back to the next anchor, and the last one is final).
@@ -95,5 +95,13 @@ assert.equal(hasBuildToTour([{ editMode: 'ask', reply: 'An answer' }]), false, '
 assert.equal(hasBuildToTour([{ editMode: 'clarify' }, { editMode: 'full-generation' }]), true, 'built after answering');
 assert.equal(hasBuildToTour([{ editMode: 'import' }]), true, 'imported site');
 assert.equal(hasBuildToTour([{ code: '<p>saved</p>' }]), true, 'version saved without editMode');
+
+// Declining or skipping the home tour suppresses the build tour invitation too.
+assert.equal(shouldOfferBuildTour(null, null), true, 'unseen home and build tours');
+assert.equal(shouldOfferBuildTour('completed', null), true, 'completed home tour offers build tour');
+assert.equal(shouldOfferBuildTour('dismissed', null), false, 'dismissed home tour suppresses build tour');
+assert.equal(shouldOfferBuildTour('completed', 'dismissed'), false, 'dismissed build tour stays hidden');
+assert.equal(shouldOfferBuildTour('completed', 'completed'), false, 'completed build tour stays hidden');
+assert.equal(shouldOfferBuildTour(null, 'dismissed'), false, 'dismissed build tour alone stays hidden');
 
 console.log('tour steps ok');

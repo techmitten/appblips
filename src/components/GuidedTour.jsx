@@ -6,7 +6,7 @@ import {
   ArrowLeft, ArrowRight, Check, Compass, Download, FolderOpen, History, LayoutGrid, Menu, MessageSquarePlus, MonitorSmartphone,
   MousePointerClick, PartyPopper, Play, Plug, Plus, Repeat2, Rocket, Settings, Share2, Sparkles, Store, X,
 } from 'lucide-react';
-import { buildHomeTourSteps, buildTourSteps, getTourState, setTourState } from '../lib/tourSteps';
+import { buildHomeTourSteps, buildTourSteps, setTourState, shouldOfferBuildTour } from '../lib/tourSteps';
 import useTourGeometry from '../hooks/useTourGeometry';
 
 const STEP_ICONS = {
@@ -69,7 +69,7 @@ export function TourInvitation({ onStart, building = false }) {
   // On a phone the toast would cover the build in progress, so it waits.
   const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
   const held = building && !wideScreen;
-  const [visible, setVisible] = useState(() => getTourState('build') == null);
+  const [visible, setVisible] = useState(() => shouldOfferBuildTour());
   const asideRef = useRef(null);
   const [leaving, setLeaving] = useState(false);
   // Hovering or focusing the toast pauses the countdown, so it cannot vanish

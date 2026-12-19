@@ -256,6 +256,7 @@ export default function HeroLanding({
         studioMode={studioMode}
         {...sidebarProps}
         onNewProject={closeOverlayThen(sidebarProps.onNewProject)}
+        onOpenTemplates={closeOverlayThen(sidebarProps.onOpenTemplates)}
         onAndroidCheck={onAndroidCheck}
         onLoadProject={closeOverlayThen(sidebarProps.onLoadProject)}
         onStartTour={closeOverlayThen(sidebarProps.onStartTour)}

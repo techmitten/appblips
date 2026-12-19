@@ -401,8 +401,8 @@ export default function PromptInput({
               >
                 <Globe size={18} aria-hidden="true" />
               </button>
-              {/* Enhanced websites (lib/enhancedWebsites.js): Website Studio builds only. */}
-              {isWebsite && chatMode !== 'ask' && <EnhancedWebsiteControl />}
+              {/* Enhanced websites (lib/enhancedWebsites.js): initial Website Studio prompt only. */}
+              {isWebsite && chatMode !== 'ask' && !isChatActive && !hasCode && <EnhancedWebsiteControl />}
             </div>
           )}
           {(onChatModeChange || compactModeOnPhone || footerExtra) && (

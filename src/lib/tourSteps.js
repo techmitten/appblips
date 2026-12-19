@@ -33,6 +33,14 @@ export function setTourState(state, part = 'build') {
   try { safeStorage('local')?.setItem(TOUR_KEYS[part], state); } catch { /* Optional preference. */ }
 }
 
+// Whether to offer the build-tour invitation once a build exists. Declining or
+// skipping the home tour opts out of automatic tour prompts altogether (Help >
+// Take the tour stays available); completing the home tour still offers the
+// second part once a build is ready.
+export function shouldOfferBuildTour(homeState = getTourState('home'), buildState = getTourState('build')) {
+  return buildState == null && homeState !== 'dismissed';
+}
+
 // Whether the project has a build for the build tour to show, so its
 // invitation ("Your build is ready") can be offered. Clarifying questions and
 // image confirmations ('clarify') and Ask answers come before the first build

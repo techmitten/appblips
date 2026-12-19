@@ -4,7 +4,7 @@ import {
   FolderOpen, Settings, PanelLeftClose, PanelLeftOpen, Plus,
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
-  Sparkles, FolderUp, Store, Rocket, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
+  Sparkles, LayoutTemplate, FolderUp, Store, Rocket, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -113,6 +113,7 @@ export default function HeroSidebar({
   studioMode = null,
   onNewProject,
   onAndroidCheck,
+  onOpenTemplates,
   onImportSite,
   onExport = null,
   onExportReactProject = null,
@@ -347,6 +348,17 @@ export default function HeroSidebar({
             active={currentStudio === 'auto'}
             ariaCurrent={currentStudio === 'auto' ? 'page' : undefined}
           />
+          {onOpenTemplates && (
+            <RailItem
+              icon={LayoutTemplate}
+              caption="Templates"
+              expandedLabel="Templates"
+              tip="Start from a ready-made website template"
+              collapsed={collapsed}
+              onClick={onOpenTemplates}
+              ariaHaspopup="dialog"
+            />
+          )}
           {hasTransfer && (
             <>
               <RailItem
@@ -605,6 +617,11 @@ export default function HeroSidebar({
           >
             <Sparkles size={18} aria-hidden="true" /> New project
           </button>
+          {onOpenTemplates && (
+            <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenTemplates)}>
+              <LayoutTemplate size={18} aria-hidden="true" /> Templates
+            </button>
+          )}
           {onOpenStore && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenStore)}>
               <Store size={18} aria-hidden="true" /> App Store

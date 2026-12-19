@@ -54,7 +54,21 @@ try {
       await page.getByRole('status', { name: 'Loading AppBlips' }).waitFor({ state: 'detached' });
       assert.equal(await homeInvitation.count(), 0);
       assert.equal(await page.locator('.tour-card').count(), 0);
-      await page.evaluate(() => localStorage.removeItem('appblips-tour-home-v1'));
+      // Opening a built project after declining the home tour must not ask to take a tour again.
+      if (viewport.width < 1024) {
+        await page.getByRole('button', { name: 'Open menu', exact: true }).click();
+        await page.locator('#hero-mobile-menu').getByRole('button', { name: /^All projects/ }).click();
+      } else {
+        await page.locator('.hero-rail [data-tour="apps"]').click();
+      }
+      await page.locator('.modal-card').getByRole('button', { name: /Tour fixture/ }).first().click();
+      await page.locator('#prompt').waitFor();
+      await page.waitForTimeout(500);
+      assert.equal(await page.locator('.tour-invite').count(), 0, 'Declining the home tour suppresses the build tour invitation');
+      await page.evaluate(() => {
+        localStorage.removeItem('appblips-tour-home-v1');
+        localStorage.removeItem('orion-current-project-id');
+      });
       await page.reload({ waitUntil: 'domcontentloaded' });
     }
 

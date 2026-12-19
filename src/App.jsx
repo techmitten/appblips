@@ -40,7 +40,9 @@ const SettingsModal = lazy(loadSettingsModal);
 const ProjectsListModal = lazy(() => import('./components/ProjectsListModal'));
 const ImportSiteDialog = lazy(() => import('./components/ImportSiteDialog'));
 const StoreModal = lazy(() => import('./components/store/StoreModal'));
+const TemplatesModal = lazy(() => import('./components/TemplatesModal'));
 const PublishDialog = lazy(() => import('./components/PublishDialog'));
+import { loadTemplateHtml } from './lib/templates';
 import { agentStatus, forgetAgentStatus } from './lib/agent';
 import { loadPublishedName, surgeSignOut } from './lib/surge';
 import { pollinationsSignOut } from './lib/pollinations';
@@ -374,6 +376,7 @@ export default function App({ coldStart = false }) {
   }, []);
   const [isImportSiteOpen, setIsImportSiteOpen] = useState(false);
   const [isStoreOpen, setIsStoreOpen] = useState(false);
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   // Website studio's visual editor state. `selectedElement` is the
   // bridge's element-selected payload, or `{ group: true, elements, truncated }`
@@ -2895,6 +2898,70 @@ export default function App({ coldStart = false }) {
     setIsImportSiteOpen(false);
   };
 
+  // Starter website template: loads the template HTML and opens it directly
+  // in Website Studio with the preview and build pane ready for AI edits.
+  const openTemplate = async (template) => {
+    const html = await loadTemplateHtml(template);
+    const targetStudio = template.studioMode || 'website';
+    let uniqueName = template.name || 'Starter Website';
+    for (let n = 2; isProjectNameTaken(myProjectsRef.current, uniqueName); n += 1) {
+      uniqueName = `${template.name} (${n})`;
+    }
+    const projectId = Date.now().toString();
+    const sessionId = newChatSessionId();
+    const templateFiles = { [LANDING_PAGE]: html };
+    const version = {
+      id: Date.now(),
+      prompt: `Started from the ${template.name} template`,
+      files: templateFiles,
+      timestamp: new Date().toLocaleTimeString(),
+      editMode: 'full-generation',
+      editSummary: `Started from ${template.name} template`,
+      reply: `Your **${template.name}** starter website is ready in Website Studio. Describe any changes you’d like below — or click any element in the preview to edit it directly.`,
+      chatMode: 'build',
+      sessionId,
+    };
+    flushSync(() => {
+      resetCurrentWorkspace(targetStudio);
+      studioModeRef.current = targetStudio;
+      setPreviewMode(STUDIO_MODES[targetStudio]?.defaultPreviewMode || 'fill');
+      if (buildPaneCollapsed) {
+        setBuildPaneCollapsed(false);
+        saveBuildPaneCollapsed(false);
+      }
+      setCurrentProjectId(projectId);
+      setCurrentChatSessionId(sessionId);
+      setProjectName(uniqueName);
+      setFiles(templateFiles);
+      setActivePage(LANDING_PAGE);
+      setGalleryImages([]);
+      setVersions([version]);
+      setCurrentVersionIndex(0);
+      setHasSentFirstPrompt(true);
+    });
+    await saveProjectRef.current({
+      versionsToSave: [version],
+      indexToSave: 0,
+      nameToSave: uniqueName,
+      idToSave: projectId,
+      chatContextStartToSave: 0,
+      sessionIdToSave: sessionId,
+      studioModeToSave: targetStudio,
+      imagesToSave: [],
+    });
+    setIsTemplatesOpen(false);
+    requestAnimationFrame(() => document.getElementById('prompt')?.focus());
+  };
+
+  const requestSelectTemplate = async (template) => {
+    if (isGenerating || hasUnsavedWork) {
+      setIsTemplatesOpen(false);
+      setPendingLeave({ template });
+      return;
+    }
+    await openTemplate(template);
+  };
+
 
   // Opens a copy of a published project triggered by a "Remix on AppBlips"
   // widget (`?remix=<url>` on web, or `aicodezero://remix?url=<url>` on desktop/Android).
@@ -3034,6 +3101,13 @@ export default function App({ coldStart = false }) {
       // Stop the build first, so it can't keep writing into the opened project.
       resetCurrentWorkspace(normalizeStudioMode(target.project.studioMode));
       loadProject(target.project);
+      return;
+    }
+    if (target?.template) {
+      openTemplate(target.template).catch((err) => {
+        logError('Could not open template', err);
+        setError(err?.message || 'Could not open this template.');
+      });
       return;
     }
     if (target === 'import') {
@@ -3547,7 +3621,7 @@ export default function App({ coldStart = false }) {
             <HomeTourInvitation onStart={startTour} onDecline={declineHomeTour} />
           </Suspense>
         )}
-      {!isResumingProject && !showHero && !agentSession && !androidSession && hasBuildToTour(versions) && (
+      {!isResumingProject && !showHero && !agentSession && !androidSession && !tourPart && hasBuildToTour(versions) && (
         <Suspense fallback={null}>
           <TourInvitation onStart={startTour} building={isGenerating} />
         </Suspense>
@@ -3577,6 +3651,14 @@ export default function App({ coldStart = false }) {
       {isStoreOpen && (
         <Suspense fallback={null}>
           <StoreModal onClose={() => setIsStoreOpen(false)} />
+        </Suspense>
+      )}
+      {isTemplatesOpen && (
+        <Suspense fallback={null}>
+          <TemplatesModal
+            onSelectTemplate={requestSelectTemplate}
+            onClose={() => setIsTemplatesOpen(false)}
+          />
         </Suspense>
       )}
       {isImportSiteOpen && (
@@ -3632,8 +3714,20 @@ export default function App({ coldStart = false }) {
       )}
       {pendingLeave && (
         <ConfirmModal
-          title={pendingLeave.project ? `Open “${pendingLeave.project.name}”?` : pendingLeave === 'import' ? 'Import a site?' : 'Start something new?'}
-          subtitle={pendingLeave.project ? 'This will close your current workspace.' : pendingLeave === 'import' ? 'The import replaces your current workspace.' : 'This will clear your current workspace.'}
+          title={pendingLeave.project
+            ? `Open “${pendingLeave.project.name}”?`
+            : pendingLeave.template
+              ? `Use “${pendingLeave.template.name}”?`
+              : pendingLeave === 'import'
+                ? 'Import a site?'
+                : 'Start something new?'}
+          subtitle={pendingLeave.project
+            ? 'This will close your current workspace.'
+            : pendingLeave.template
+              ? 'This will replace your current workspace with the selected template.'
+              : pendingLeave === 'import'
+                ? 'The import replaces your current workspace.'
+                : 'This will clear your current workspace.'}
           onClose={() => setPendingLeave(null)}
           onConfirm={() => leaveTo(pendingLeave)}
           confirmLabel="Continue"
@@ -3768,6 +3862,7 @@ export default function App({ coldStart = false }) {
         onRetryInterruptedJob={handleRetryInterruptedJob}
         onDismissInterruptedJob={handleDismissInterruptedJob}
         onNewProject={requestLeave}
+        onOpenTemplates={() => setIsTemplatesOpen(true)}
         onAgentCheck={promptAgentSignInIfNeeded}
         onAndroidCheck={promptAndroidSignInIfNeeded}
         onImportSite={() => requestLeave('import')}

@@ -396,13 +396,47 @@
   color: var(--color-red-400);
 }
 
-/* Enhanced websites: the sparkle key turns indigo while on. */
+/* Enhanced websites: the sparkle key turns indigo while on, and the style
+   picker beside it takes a matching soft pill so it reads as part of the
+   active Enhanced toggle rather than a separate muted label. */
 .chat-mode-option.prompt-enhanced[aria-pressed="true"] {
   color: var(--color-indigo-600);
 }
 
 :is(html.dark, .force-dark) .chat-mode-option.prompt-enhanced[aria-pressed="true"] {
-  color: var(--color-indigo-300);
+  color: var(--color-indigo-700);
+}
+
+:is(html.dark, .force-dark) .chat-mode-option.prompt-enhanced[aria-pressed="true"]:hover:not(:disabled) {
+  color: var(--color-indigo-800);
+}
+
+.chat-mode-option.prompt-enhanced-style {
+  height: 30px;
+  min-width: 0;
+  padding: 0 8px 0 10px;
+  border-radius: 999px;
+  border-color: rgb(99 102 241 / 0.28);
+  background: rgb(99 102 241 / 0.08);
+  color: var(--color-indigo-700);
+}
+
+.chat-mode-option.prompt-enhanced-style:hover:not(:disabled) {
+  border-color: rgb(99 102 241 / 0.45);
+  background: rgb(99 102 241 / 0.14);
+  color: var(--color-indigo-800);
+}
+
+:is(html.dark, .force-dark) .chat-mode-option.prompt-enhanced-style {
+  border-color: rgb(165 180 252 / 0.38);
+  background: rgb(165 180 252 / 0.14);
+  color: #e0e7ff;
+}
+
+:is(html.dark, .force-dark) .chat-mode-option.prompt-enhanced-style:hover:not(:disabled) {
+  border-color: rgb(165 180 252 / 0.55);
+  background: rgb(165 180 252 / 0.22);
+  color: #ffffff;
 }
 
 :is(.prompt-enhanced, .prompt-enhanced-style):focus-visible {
