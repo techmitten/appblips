@@ -7,6 +7,7 @@ import {
   isHostedWeb, isHostedWebHost,
 } from '../src/lib/updates.js';
 import { debInstall } from '../electron/debInstall.js';
+import { isMicrosoftStore, canAutoUpdate } from '../electron/updater.js';
 
 const memoryStorage = () => {
   const map = new Map();
@@ -26,6 +27,10 @@ test('compareVersions orders releases, with pre-releases before their release', 
   assert.equal(compareVersions('0.1.0', 'v0.1.0'), 0);
   assert.ok(compareVersions('0.2.0', '0.2.0-beta.1') > 0);
   assert.ok(compareVersions('0.2.0-beta.2', '0.2.0-beta.1') > 0);
+  // 4-part Windows Store/PE versions compare cleanly against 3-part GitHub tags.
+  assert.ok(compareVersions('0.1.59', '0.1.58.0') > 0);
+  assert.equal(compareVersions('0.1.59', '0.1.59.0'), 0);
+  assert.ok(compareVersions('0.1.59.1', '0.1.59') > 0);
   assert.equal(compareVersions('garbage', '0.1.0'), 0);
 });
 
@@ -100,6 +105,27 @@ test('debInstall: only packaged non-AppImage Linux', () => {
   assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { APPIMAGE: '/x.AppImage' } }), null);
   assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { SNAP: '/snap/aicodezero/1' } }), null);
   assert.deepEqual(debInstall({ isPackaged: true, platform: 'linux', env: {} }), { deb: true });
+});
+
+test('isMicrosoftStore and canAutoUpdate: packaged Windows uses Store flow, only AppImage auto-updates', () => {
+  const packaged = { isPackaged: true };
+  const unpackaged = { isPackaged: false };
+
+  // Microsoft Store: explicit flag, packaged win32 (even when process.windowsStore is unset), or WindowsApps path.
+  assert.equal(isMicrosoftStore(unpackaged, { platform: 'linux', windowsStore: true, execPath: '/usr/bin/electron' }), true);
+  assert.equal(isMicrosoftStore(packaged, { platform: 'win32', windowsStore: undefined, execPath: 'C:\\AppBlips\\AppBlips.exe' }), true);
+  assert.equal(isMicrosoftStore(unpackaged, { platform: 'win32', windowsStore: undefined, execPath: 'C:\\Program Files\\WindowsApps\\TechMitten.AppBlips_0.1.60.0_x64\\app\\AppBlips.exe' }), true);
+  // Running from source on Windows is not a Store install.
+  assert.equal(isMicrosoftStore(unpackaged, { platform: 'win32', windowsStore: undefined, execPath: 'C:\\repo\\node_modules\\electron\\dist\\electron.exe' }), false);
+  // Linux builds are never Microsoft Store.
+  assert.equal(isMicrosoftStore(packaged, { platform: 'linux', windowsStore: undefined, execPath: '/opt/AppBlips/appblips' }), false);
+
+  // Only packaged Linux AppImage auto-updates via electron-updater; packaged Windows never falls through to latest.yml.
+  assert.equal(canAutoUpdate(packaged, { platform: 'win32', windowsStore: undefined, env: {}, execPath: 'C:\\AppBlips\\AppBlips.exe' }), false);
+  assert.equal(canAutoUpdate(packaged, { platform: 'win32', windowsStore: true, env: {}, execPath: 'C:\\AppBlips\\AppBlips.exe' }), false);
+  assert.equal(canAutoUpdate(packaged, { platform: 'linux', windowsStore: undefined, env: { APPIMAGE: '/tmp/AppBlips.AppImage' }, execPath: '/tmp/AppBlips' }), true);
+  assert.equal(canAutoUpdate(packaged, { platform: 'linux', windowsStore: undefined, env: {}, execPath: '/opt/AppBlips/appblips' }), false);
+  assert.equal(canAutoUpdate(unpackaged, { platform: 'linux', windowsStore: undefined, env: { APPIMAGE: '/tmp/AppBlips.AppImage' }, execPath: '/tmp/AppBlips' }), false);
 });
 
 test('isHostedWebHost: only the hosted web version skips update checks', () => {

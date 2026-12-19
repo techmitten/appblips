@@ -43,22 +43,24 @@ export const HOSTED_WEB_HOST = 'web.appblips.com';
 export const isHostedWebHost = (hostname) => String(hostname || '').toLowerCase() === HOSTED_WEB_HOST;
 export const isHostedWeb = typeof window !== 'undefined' && isHostedWebHost(window.location?.hostname);
 
-const VERSION_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
+const VERSION_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/;
 
 // Semver-ish compare: > 0 when a is newer. A pre-release sorts before its
-// release (0.2.0-beta.1 < 0.2.0). Unparseable versions compare as equal.
+// release (0.2.0-beta.1 < 0.2.0). Accepts a 4th numeric segment (Windows
+// Store/PE versions like 0.1.58.0) so they compare cleanly against 3-part
+// GitHub release tags. Unparseable versions compare as equal.
 export function compareVersions(a, b) {
   const pa = VERSION_RE.exec(String(a || '').trim());
   const pb = VERSION_RE.exec(String(b || '').trim());
   if (!pa || !pb) return 0;
-  for (let i = 1; i <= 3; i++) {
-    const diff = Number(pa[i]) - Number(pb[i]);
+  for (let i = 1; i <= 4; i++) {
+    const diff = Number(pa[i] || 0) - Number(pb[i] || 0);
     if (diff) return diff;
   }
-  if (pa[4] === pb[4]) return 0;
-  if (!pa[4]) return 1;
-  if (!pb[4]) return -1;
-  return pa[4] < pb[4] ? -1 : 1;
+  if (pa[5] === pb[5]) return 0;
+  if (!pa[5]) return 1;
+  if (!pb[5]) return -1;
+  return pa[5] < pb[5] ? -1 : 1;
 }
 
 // Whether a link points under this repo's `path`. GitHub writes the owner

@@ -4,33 +4,50 @@
 // release the Desktop workflow publishes: when the renderer asks for a check
 // (it owns the "Check for updates" setting), the update downloads in the
 // background, the renderer offers "Restart to update", and an update that was
-// never applied installs when the app quits. The win32 branch below only
-// matters for a NSIS installer someone builds and publishes themselves — the
-// Desktop workflow no longer builds or ships one, since Windows is Microsoft
-// Store only now, so a stock win32 install just finds nothing to update.
+// never applied installs when the app quits.
+//
+// Microsoft Store (MSIX/AppX) installs are the only packaged Windows build we
+// ship and are updated by the Store, so they answer { auto: false, store: 'microsoft' }.
+// Electron's `process.windowsStore` can be undefined in some AppX/MSIX builds,
+// so any packaged Windows install (or one running from WindowsApps) is treated
+// as a Microsoft Store install instead of falling through to electron-updater
+// (which would look for a nonexistent latest.yml and suppress the notice).
+// The renderer checks GitHub releases and directs users to the Store,
+// explaining that Store approval may take longer.
+//
+// Snap installs are updated by snapd; check the Snap Store's stable release
+// and let the renderer direct users to App Center when an update is available.
 //
 // Other installs can't replace themselves without a password prompt (.deb) or
 // aren't installs at all (`npm run desktop`), so check() answers
 // { auto: false } (plus { deb } on a .deb, see debInstall.js, so the
-// notice can say how to update) and the renderer falls back to its notify-only check
-// against the GitHub API (src/lib/updates.js), linking to the release.
-//
-// Microsoft Store (MSIX) installs are updated by the Store, so they answer
-// { auto: false, store: 'microsoft' }. The renderer checks GitHub releases and
-// directs users to the Store, explaining that Store approval may take longer.
-// Snap installs are updated by snapd; check the Snap Store's stable release
-// and let the renderer direct users to App Center when an update is available.
+// notice can say how to update) and the renderer falls back to its notify-only
+// check against the GitHub API (src/lib/updates.js), linking to the release.
 import electronUpdater from 'electron-updater';
 import { debInstall } from './debInstall.js';
 import { createSnapUpdateCheck } from './snapUpdates.js';
 
 const RECHECK_MS = 60 * 60 * 1000;
 
-export const canAutoUpdate = (app) => app.isPackaged && !process.windowsStore
-  && (process.platform === 'win32' || Boolean(process.env.APPIMAGE));
+export const isMicrosoftStore = (app, {
+  platform = process.platform,
+  windowsStore = process.windowsStore,
+  execPath = process.execPath,
+} = {}) => Boolean(windowsStore)
+  || (platform === 'win32' && (Boolean(app?.isPackaged) || /[/\\]windowsapps[/\\]/i.test(String(execPath || ''))));
+
+export const canAutoUpdate = (app, {
+  platform = process.platform,
+  windowsStore = process.windowsStore,
+  env = process.env,
+  execPath = process.execPath,
+} = {}) => Boolean(app?.isPackaged)
+  && !isMicrosoftStore(app, { platform, windowsStore, execPath })
+  && Boolean(env.APPIMAGE);
 
 export function createUpdater({ app, send, beforeInstall }) {
   const checkSnap = createSnapUpdateCheck();
+  const microsoftStore = isMicrosoftStore(app);
   const auto = canAutoUpdate(app);
   // electron-updater builds its platform updater on first access, so it is
   // only touched on installs that update themselves.
@@ -65,7 +82,7 @@ export function createUpdater({ app, send, beforeInstall }) {
     async check(options) {
       const force = options?.force === true;
       const result = { auto, version: app.getVersion() };
-      if (process.windowsStore) return { ...result, store: 'microsoft' };
+      if (microsoftStore) return { ...result, store: 'microsoft' };
       if (process.platform === 'linux' && process.env.SNAP) {
         try {
           return { ...result, store: 'snap', update: await checkSnap({ current: result.version, force }) };
