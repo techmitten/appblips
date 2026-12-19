@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useCompactLayout, usePaneTooNarrow } from '../hooks/usePhoneTools';
+import { useDraggableDock } from '../hooks/useDraggableDock';
 import '../styles/app/device-mockup.css';
 import '../styles/app/element-bar.css';
 import '../styles/app/browser.css';
@@ -8,7 +9,7 @@ import '../styles/app/empty-state.css';
 import '../styles/app/build-blueprint.css';
 import {
   Play, TerminalSquare, Smartphone, Tablet, Monitor, RotateCcwSquare, Undo2, Redo2,
-  ZoomIn, ZoomOut, Expand, ExternalLink, Globe, RotateCw, MousePointerClick
+  ZoomIn, ZoomOut, Expand, ExternalLink, Globe, RotateCw, MousePointerClick, GripHorizontal
 } from 'lucide-react';
 import DeviceMockup from './DeviceMockup';
 import CodeView from './CodeView';
@@ -132,6 +133,10 @@ export default function PreviewPane({
   const [paneEl, setPaneEl] = useState(null);
   const paneTooNarrow = usePaneTooNarrow(paneEl);
   const floatingDock = !useCompactLayout() && !paneTooNarrow;
+  // The floating pill can be dragged by its grip, off whatever it covers.
+  const {
+    attach: attachDock, gripProps: dockGripProps, style: dockStyle, dragging: dockDragging, moved: dockMoved,
+  } = useDraggableDock(paneEl, floatingDock);
   const [transitionState, setTransitionState] = useState({ 
     mode: previewMode, 
     orientation: previewOrientation, 
@@ -432,7 +437,22 @@ export default function PreviewPane({
           persists while the selection changes (the bar inside remounts per
           element), so it animates in once. */}
       {studioMode === 'website' && activeTab === 'preview' && (textSession || selectedElement) && (
-        <div className={`element-bar-dock${floatingDock ? ' is-floating' : ''}`}>
+        <div
+          ref={attachDock}
+          className={`element-bar-dock${floatingDock ? ' is-floating' : ''}${dockMoved ? ' is-moved' : ''}${dockDragging ? ' is-dragging' : ''}`}
+          style={dockStyle}
+        >
+          {floatingDock && (
+            <button
+              type="button"
+              className="element-bar-dock-grip"
+              aria-label="Move toolbar. Arrow keys move it, Home puts it back."
+              data-tip="Drag to move the toolbar (double-click to put it back)"
+              {...dockGripProps}
+            >
+              <GripHorizontal size={14} aria-hidden="true" />
+            </button>
+          )}
           {textSession ? (
             <TextFormatToolbar
               key={textSession.key}

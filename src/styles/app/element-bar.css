@@ -49,7 +49,8 @@
   right: auto;
   bottom: 1rem;
   left: 50%;
-  translate: -50% 0;
+  /* --dock-x/--dock-y: where the user dragged it (useDraggableDock). */
+  translate: calc(-50% + var(--dock-x, 0px)) var(--dock-y, 0px);
   /* One width for every editor, so the pill doesn't resize as the
      selection changes. 61rem fits the widest one (text formatting). */
   width: min(61rem, calc(100% - 2rem));
@@ -95,6 +96,52 @@
     0 2px 4px rgb(0 0 0 / 0.6);
   --key-pressed-bg: #000000;
 }
+/* The grip: a small tab on the pill's top edge that drags the dock around
+   the canvas (useDraggableDock), so it can be moved off whatever it covers.
+   It sits outside the row of keys, so it never gets in their way. */
+.element-bar-dock .element-bar-dock-grip {
+  position: absolute;
+  top: -0.8rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 1.2rem;
+  padding: 0;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--color-slate-500);
+  box-shadow: 0 2px 6px -2px rgb(15 23 42 / 0.35);
+  cursor: grab;
+  touch-action: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.element-bar-dock .element-bar-dock-grip:hover { color: var(--color-slate-900); background: var(--color-slate-50); }
+.element-bar-dock .element-bar-dock-grip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-halo), 0 0 0 4px rgb(from var(--color-accent) r g b / 0.45);
+}
+/* Its tip opens upward, off the keys below it. */
+.element-bar-dock .element-bar-dock-grip::before { top: auto; bottom: calc(100% + 0.5rem); }
+:is(html.dark, .force-dark) .element-bar-dock .element-bar-dock-grip {
+  border-color: rgb(255 255 255 / 0.18);
+  background: #2a2b2f;
+  color: rgb(255 255 255 / 0.6);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.8);
+}
+:is(html.dark, .force-dark) .element-bar-dock .element-bar-dock-grip:hover { color: #ffffff; background: #34353a; }
+/* While dragging: the grabbing hand everywhere, no tip, and the preview
+   frame ignores the pointer so the drag never stalls over it. */
+.element-bar-dock.is-dragging,
+.element-bar-dock.is-dragging .element-bar-dock-grip { cursor: grabbing; }
+.element-bar-dock.is-dragging .element-bar-dock-grip::before { display: none; }
+.preview-pane:has(.element-bar-dock.is-dragging) iframe { pointer-events: none; }
+.preview-pane:has(.element-bar-dock.is-dragging) { user-select: none; }
+
 @keyframes elementDockIn {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
