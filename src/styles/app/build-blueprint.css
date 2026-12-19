@@ -26,8 +26,6 @@
   align-items: center;
   gap: 1.4em;
   width: min(24em, 100%);
-  /* Clears the mock status bar above. */
-  margin-top: clamp(16px, 4cqb, 44px);
   text-align: left;
   color: var(--bp-ink);
   animation: bp-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -273,8 +271,15 @@
    fit the preview pane, so the desktop sizes end up tiny. A larger base size
    (16px on a 399px phone, 24px on an 810px tablet) and a bigger logo, step
    name and pips keep them readable once zoomed. */
-.build-blueprint:not(.is-wide) { font-size: clamp(15px, calc(8px + 2cqmin), 24px); gap: 1.6em; }
-.device-bare .build-blueprint:not(.is-wide) { font-size: clamp(13px, calc(7px + 1.4cqmin), 17px); }
+.build-blueprint:not(.is-wide) {
+  font-size: clamp(15px, calc(8px + 2cqmin), 24px);
+  gap: 1.6em;
+  /* Clears the mock status bar above. Desktop windows and bare devices have
+     no status bar, so they get no top margin: the overlay centres the block,
+     and a top margin there would push it half that distance below centre. */
+  margin-top: clamp(16px, 4cqb, 44px);
+}
+.device-bare .build-blueprint:not(.is-wide) { font-size: clamp(13px, calc(7px + 1.4cqmin), 17px); margin-top: 0; }
 @media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
   .build-blueprint-toggle { min-height: 40px; }
 }
@@ -296,8 +301,8 @@
     row-gap: 1.1em;
     width: auto;
     max-width: 100%;
-    margin-top: clamp(20px, 7cqb, 36px);
   }
+  .build-blueprint:not(.is-wide) { margin-top: clamp(20px, 7cqb, 36px); }
   .build-blueprint.is-code {
     grid-template-columns: minmax(0, 1fr) 16em;
     width: min(56em, 100%);
@@ -325,7 +330,6 @@
     row-gap: 1.1em;
     width: min(56em, 100%);
     max-width: 100%;
-    margin-top: clamp(20px, 7cqb, 36px);
   }
   .is-wide.is-code .build-blueprint-code { grid-area: visual; }
   .is-wide .build-blueprint-code .live-code-peek.is-bare { height: min(calc(62cqb - 2.5em), 34em); }
