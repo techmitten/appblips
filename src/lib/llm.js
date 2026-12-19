@@ -2,8 +2,8 @@ import { applySurgicalEdits, listSections, viewCode, sanitizeHtmlResponse, extra
 import { messageHeaders } from './messageId';
 import { EFFORT_SCALE } from '../../electron/server/reasoning.js';
 import { isDesktop, webProviderStore } from './desktop';
-import { loadAskClarifyingQuestions, loadBuildStepLimit, loadEnhancedStyle, loadEnhancedWebsites, loadOutputTokenLimit, loadPromptSuggestions } from './config';
-import { ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT, buildEnhancedStyleDirective, describeEnhancedStyle, findEnhancedStyle, parseEnhancedStyle } from './enhancedWebsites';
+import { loadAskClarifyingQuestions, loadBuildStepLimit, loadEnhancedStyle, loadEnhancedWebsites, loadOutputTokenLimit, loadPromptSuggestions, loadRecentEnhancedLayouts, loadRecentEnhancedStyles, recordRecentEnhancedLayout, recordRecentEnhancedStyle } from './config';
+import { buildEnhancedStyleDirective, buildEnhancedStyleRouterPrompt, describeEnhancedStyle, findEnhancedStyle, parseEnhancedStyle, pickEnhancedLayout, pickFallbackEnhancedStyle } from './enhancedWebsites';
 import { MCP_GUIDANCE } from './mcp.js';
 import { describeProjectForSuggestions, describeBuildLimits, recentRequests, parseSuggestions, MAX_SUGGESTIONS } from './promptSuggestions';
 import { connectorStatus, getActiveConnectors, savePollinationsAccount } from './connectors';
@@ -217,12 +217,13 @@ export const routeWebsiteAddons = async ({ requestText, signal = null }) => {
 };
 
 // Enhanced websites, Auto style: asks the model which style direction
-// (lib/enhancedWebsites.js) fits a new website's request. Returns the style,
-// or null when the reply names none (the caller then uses the default).
-export const routeEnhancedStyle = async ({ requestText, signal = null }) => {
+// (lib/enhancedWebsites.js) fits a new website's request, shuffling the style
+// list and passing recent styles to encourage genuine variety. Returns the
+// style, or null when the reply names none (the caller then picks a varied fallback).
+export const routeEnhancedStyle = async ({ requestText, recentStyleIds = [], signal = null }) => {
   const message = await requestModelText({
     messages: [
-      { role: 'system', content: ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT },
+      { role: 'system', content: buildEnhancedStyleRouterPrompt({ recentStyleIds }) },
       { role: 'user', content: `Request: ${requestText}` }
     ],
     reasoningEffort: CHAT_REASONING_EFFORT,
@@ -230,7 +231,7 @@ export const routeEnhancedStyle = async ({ requestText, signal = null }) => {
   });
   const reply = String(message?.content ?? message ?? '');
   const style = parseEnhancedStyle(reply);
-  if (!style) logWarn(`Enhanced style router named no style, using the default. Reply: ${reply.slice(0, 300) || '(empty)'}`);
+  if (!style) logWarn(`Enhanced style router named no style, picking a varied fallback. Reply: ${reply.slice(0, 300) || '(empty)'}`);
   return style;
 };
 
@@ -1493,24 +1494,32 @@ const generateAppCodeCore = async (
       routerNote = describeWebsiteAddons([], { failed: true });
     }
   }
-  // An Enhanced website's style direction: the one the user picked, or the
-  // one the style router finds fits the request best ('auto').
+  // An Enhanced website's style direction and layout architecture: the style
+  // the user picked, or the one the style router finds fits best ('auto'),
+  // paired with a compatible page layout rotated away from recent builds.
   let styleNote = '';
   if (enhanced && !currentCode) {
     const picked = findEnhancedStyle(loadEnhancedStyle());
+    const recentStyleIds = loadRecentEnhancedStyles();
     let style = picked;
     if (!style) {
       try {
         style = await routeEnhancedStyle({
           requestText: [...chatHistory.filter((m) => m.role === 'user' && typeof m.content === 'string').map((m) => m.content), prompt].join('\n'),
+          recentStyleIds,
           signal
         });
       } catch (err) {
         if (err?.name === 'AbortError') throw err;
-        logWarn('Enhanced style routing failed, using the default style', err);
+        logWarn('Enhanced style routing failed, picking a varied fallback style', err);
       }
+      if (!style) style = pickFallbackEnhancedStyle({ recentStyleIds });
+      recordRecentEnhancedStyle(style.id);
     }
-    styleDirective = buildEnhancedStyleDirective(style);
+    const recentLayoutIds = loadRecentEnhancedLayouts();
+    const layout = pickEnhancedLayout(style, { recentLayoutIds });
+    recordRecentEnhancedLayout(layout.id);
+    styleDirective = buildEnhancedStyleDirective(style, { layout });
     styleNote = describeEnhancedStyle(style, { picked: Boolean(picked) });
   }
   const combinedRouterNote = [studioNote, routerNote, styleNote].filter(Boolean).join('\n');

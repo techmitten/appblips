@@ -85,6 +85,27 @@ export const PREVIEW_BRIDGE_SCRIPT = BRIDGE_SOURCE;
 const GTAG_JS_URL = 'https://www.googletagmanager.com/gtag/js?id=';
 const GTAG_JS_PREVIEW = 'data:text/javascript,//gtag.js%20is%20not%20loaded%20in%20the%20preview%20';
 
+// tile.openstreetmap.org blocks requests without a valid Referer header with
+// "Access blocked" error tiles. The sandboxed preview frame has an opaque
+// origin and referrerPolicy="no-referrer", so both direct tile.openstreetmap.org
+// URLs and openstreetmap.org/export/embed.html (whose default layer=mapnik
+// loads tile.openstreetmap.org) break in preview. Swap them to keyless OSM
+// France tiles in the preview copy only; stored and exported code is untouched.
+const OSM_BLOCKED_TILES_RE = /https?:\/\/((?:\{s\}|[abc])\.)?tile\.openstreetmap\.org\//gi;
+const OSM_EMBED_URL_RE = /https?:\/\/(?:www\.)?openstreetmap\.org\/export\/embed\.html\?[^"'<> \t\r\n]+/gi;
+
+const rewriteBlockedOsmMaps = (code) => code
+  .replace(OSM_BLOCKED_TILES_RE, (_, sub) => `https://${sub || 'a.'}tile.openstreetmap.fr/osmfr/`)
+  .replace(OSM_EMBED_URL_RE, (url) => {
+    if (/([?&]|&amp;)layer=mapnik\b/i.test(url)) {
+      return url.replace(/([?&]|&amp;)layer=mapnik\b/i, '$1layer=hot');
+    }
+    if (!/([?&]|&amp;)layer=/i.test(url)) {
+      return `${url}${url.includes('&amp;') ? '&amp;' : '&'}layer=hot`;
+    }
+    return url;
+  });
+
 // The data-orion-bridge marker lets captureDomSnapshot strip this tag out of
 // the cloned document before sending its HTML back to the parent.
 const SCRIPT_OPEN = '<script data-orion-bridge="true">';
@@ -175,6 +196,7 @@ export const injectPreviewBridge = (code, options = {}) => {
   // be opted out with window['ga-disable-…'], a GT- tag can't). gtag() calls
   // still work: they only queue in dataLayer. Exports load the real tag.
   code = code.split(GTAG_JS_URL).join(GTAG_JS_PREVIEW);
+  code = rewriteBlockedOsmMaps(code);
   // The Pollinations helper is AppBlips's own code, so it goes in after loop
   // protection, which only guards the app's loops. The bridge tag below lands
   // ahead of it, so the storage shim is ready when it reads sessionStorage.

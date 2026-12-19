@@ -187,10 +187,13 @@ export const loadWebsiteAddonRouter = () => {
 
 export const ENHANCED_WEBSITES_KEY = 'orion-enhanced-websites';
 export const ENHANCED_STYLE_KEY = 'orion-enhanced-website-style';
+export const RECENT_ENHANCED_STYLES_KEY = 'orion-recent-enhanced-styles';
+export const RECENT_ENHANCED_LAYOUTS_KEY = 'orion-recent-enhanced-layouts';
+const MAX_RECENT_ENHANCED = 4;
 
 // Boolean: whether the Website Studio builds Enhanced websites (lib/enhancedWebsites.js),
-// designed after popular Dribbble web designs. Off by default; only an explicit
-// 'true' turns it on.
+// designed after contemporary web design directions. Off by default; only an
+// explicit 'true' turns it on.
 export const loadEnhancedWebsites = () => {
   try {
     return safeStorage('local')?.getItem(ENHANCED_WEBSITES_KEY) === 'true';
@@ -225,6 +228,34 @@ export const saveEnhancedStyle = (style) => {
     // Storage unavailable: the choice lasts for this session only.
   }
 };
+
+const loadRecentIds = (key) => {
+  try {
+    const raw = safeStorage('local')?.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string' && id.trim()).slice(0, MAX_RECENT_ENHANCED) : [];
+  } catch {
+    return [];
+  }
+};
+
+const recordRecentId = (key, id) => {
+  const clean = String(id || '').trim();
+  if (!clean) return;
+  try {
+    const next = [clean, ...loadRecentIds(key).filter((item) => item !== clean)].slice(0, MAX_RECENT_ENHANCED);
+    safeStorage('local')?.setItem(key, JSON.stringify(next));
+  } catch {
+    // Storage unavailable: skip recording.
+  }
+};
+
+// Recently used Auto styles and layout architectures so consecutive Enhanced
+// builds explore varied styles and page structures instead of repeating one.
+export const loadRecentEnhancedStyles = () => loadRecentIds(RECENT_ENHANCED_STYLES_KEY);
+export const recordRecentEnhancedStyle = (id) => recordRecentId(RECENT_ENHANCED_STYLES_KEY, id);
+export const loadRecentEnhancedLayouts = () => loadRecentIds(RECENT_ENHANCED_LAYOUTS_KEY);
+export const recordRecentEnhancedLayout = (id) => recordRecentId(RECENT_ENHANCED_LAYOUTS_KEY, id);
 
 export const CHECK_UPDATES_KEY = 'orion-check-updates';
 export const DISMISSED_UPDATE_KEY = 'orion-update-dismissed';

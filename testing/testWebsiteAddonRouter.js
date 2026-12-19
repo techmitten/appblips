@@ -43,16 +43,19 @@ assert.equal(describeWebsiteAddons(['swiper', 'glightbox']), 'Add-ons: Swiper (c
 assert.match(describeWebsiteAddons([]), /^Add-ons: none\. This site doesn't need any/);
 assert.match(describeWebsiteAddons([], { failed: true }), /didn't answer/);
 
-// Maps default to OpenStreetMap (keyless) across Website and App prompts,
-// avoiding tile.openstreetmap.org (403 in sandboxed previews) and API-key providers.
+// Maps default to Leaflet + keyless OpenStreetMap France tiles across Website
+// and App prompts, avoiding openstreetmap.org/export/embed.html and
+// tile.openstreetmap.org (both return "Access blocked" in sandboxed previews)
+// and API-key providers.
 const websiteMapLine = systemLines.find((line) => line.startsWith('- Map embed'));
-assert.ok(websiteMapLine.includes('https://www.openstreetmap.org/export/embed.html'));
-assert.ok(websiteMapLine.includes('tile.openstreetmap.fr/osmfr'));
+assert.ok(websiteMapLine.includes('leaflet@1.9.4') && websiteMapLine.includes('tile.openstreetmap.fr/osmfr'));
+assert.doesNotMatch(websiteMapLine, /https:\/\/www\.openstreetmap\.org\/export\/embed\.html/);
 assert.doesNotMatch(websiteMapLine, /basemaps\.cartocdn\.com/);
 
 const appPrompt = buildHtmlSystemPrompt('app');
 assert.match(appPrompt, /"leaflet": "https:\/\/esm\.sh\/leaflet@1\.9\.4"/);
 assert.match(appPrompt, /tile\.openstreetmap\.fr\/osmfr/);
+assert.doesNotMatch(appPrompt, /OpenStreetMap embed iframe/);
 assert.doesNotMatch(appPrompt, /basemaps\.cartocdn\.com/);
 
 console.log('ok');
