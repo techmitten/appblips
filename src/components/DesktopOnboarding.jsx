@@ -740,8 +740,8 @@ function StagedStep({ initialPhase, holdMs = 3200, titleRef, stepNumber, stepCou
 // already has a setup, so they may leave without re-entering a key.
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
-// The theme comes last: onboarding stays dark throughout (App.jsx), and the
-// choice applies once it closes.
+// The theme comes last: earlier slides stay dark (App.jsx), and reaching this
+// slide applies the chosen theme immediately so the user sees it live.
 const STEP_RANK = { terms: 1, profile: 2, intro: 3, storage: 4, ai: 5, theme: 6 };
 
 // Each setup slide's heading and the line under it.
@@ -756,7 +756,7 @@ const SLIDE_COPY = {
   },
   theme: {
     title: 'Light or dark?',
-    text: 'One last thing: how should AppBlips look? It switches when you start building, and you can change it any time.',
+    text: 'One last thing: how should AppBlips look? You can change it any time.',
   },
   profile: {
     title: 'What should we call you?',
@@ -776,7 +776,7 @@ const SLIDE_COPY = {
   },
 };
 
-export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
+export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme, onThemeStepChange }) {
   const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_ONBOARDING_QUERY).matches);
   useEffect(() => {
     const media = window.matchMedia(COMPACT_ONBOARDING_QUERY);
@@ -788,6 +788,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
 
   // Setup starts at the terms.
   const [step, setCurrentStep] = useState('terms');
+  useLayoutEffect(() => {
+    if (termsOnly) return undefined;
+    onThemeStepChange?.(step === 'theme');
+    return () => onThemeStepChange?.(false);
+  }, [step, termsOnly, onThemeStepChange]);
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
   const [slide, setSlide] = useState({ step, rank: STEP_RANK[step], dir: 'forward', from: null });

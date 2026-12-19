@@ -239,9 +239,12 @@ export default function App({ coldStart = false }) {
   const [rewindTargetIndex, setRewindTargetIndex] = useState(null);
 
   // --- Theme ---
-  // Onboarding is shown dark throughout; its last slide picks the theme,
-  // which applies once it closes.
-  const { themePreference, setThemePreference, resolvedTheme } = useTheme({ forceDark: Boolean(desktopOnboarding && !desktopOnboarding.loading) });
+  // Onboarding stays dark until the final "Light or dark?" slide, where the
+  // user's choice applies right away so they can preview it live.
+  const [onboardingOnThemeStep, setOnboardingOnThemeStep] = useState(false);
+  const { themePreference, setThemePreference, resolvedTheme } = useTheme({
+    forceDark: Boolean(desktopOnboarding && !desktopOnboarding.loading) && !onboardingOnThemeStep,
+  });
   const handleToggleTheme = () => setThemePreference(resolvedTheme === 'dark' ? 'light' : 'dark');
   const { chatFont, setChatFont } = useChatFont();
 
@@ -3396,13 +3399,20 @@ export default function App({ coldStart = false }) {
       <Suspense fallback={null}>
         <DesktopOnboarding
           providerInfo={desktopOnboarding.info}
-          onComplete={() => setDesktopOnboarding(null)}
-          onExit={desktopOnboarding.replay ? () => setDesktopOnboarding(null) : undefined}
+          onComplete={() => {
+            setOnboardingOnThemeStep(false);
+            setDesktopOnboarding(null);
+          }}
+          onExit={desktopOnboarding.replay ? () => {
+            setOnboardingOnThemeStep(false);
+            setDesktopOnboarding(null);
+          } : undefined}
           onAgree={agreeToLegal}
           resolvedTheme={resolvedTheme}
           themePreference={themePreference}
           onToggleTheme={handleToggleTheme}
           onSetTheme={setThemePreference}
+          onThemeStepChange={setOnboardingOnThemeStep}
         />
       </Suspense>
       <UpdateNotice aboveOverlay />
