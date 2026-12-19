@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Sparkles, ChevronDown, Check } from 'lucide-react';
+import { Sparkles, Check } from 'lucide-react';
 import Modal, { ModalCloseButton } from './Modal';
 import { Button } from './ui/Button';
 import useEnhancedWebsites, { setEnhancedWebsites, setEnhancedStyle } from '../hooks/useEnhancedWebsites';
@@ -86,21 +86,27 @@ function StylePickerModal({ style, onPick, onClose }) {
 }
 
 // The Website Studio composer's Enhanced key: the sparkle switches Enhanced
-// websites on and off; while on, the style key next to it opens the style
-// picker. Applies to the next new website (and keeps its polish in edits).
+// websites on and off; turning it on opens the style picker automatically.
+// Applies to the next new website (and keeps its polish in edits).
 export default function EnhancedWebsiteControl({ disabled = false }) {
   const { on, style } = useEnhancedWebsites();
   const [pickerOpen, setPickerOpen] = useState(false);
   const styleLabel = style === 'auto' ? 'Auto' : findEnhancedStyle(style)?.label || 'Auto';
   const title = on
-    ? 'Enhanced websites are on: new websites are designed after today\'s most popular web designs. Click to turn off.'
+    ? `Enhanced websites are on (${styleLabel}): new websites are designed after today's most popular web designs. Click to turn off.`
     : 'Turn on Enhanced websites: new websites are designed after today\'s most popular web designs.';
+
+  const handleToggle = () => {
+    const next = !on;
+    setEnhancedWebsites(next);
+    setPickerOpen(next);
+  };
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setEnhancedWebsites(!on)}
+        onClick={handleToggle}
         disabled={disabled}
         aria-pressed={on}
         aria-label={title}
@@ -110,20 +116,6 @@ export default function EnhancedWebsiteControl({ disabled = false }) {
         <Sparkles size={16} aria-hidden="true" />
         <span className="hidden sm:inline">Enhanced</span>
       </button>
-      {on && (
-        <button
-          type="button"
-          onClick={() => setPickerOpen(true)}
-          disabled={disabled}
-          aria-haspopup="dialog"
-          aria-label={`Enhanced website style: ${styleLabel}. Click to choose another style.`}
-          title="Choose the Enhanced website style"
-          className="chat-mode-option prompt-enhanced-style"
-        >
-          <span className="max-w-28 truncate">{styleLabel}</span>
-          <ChevronDown size={14} aria-hidden="true" />
-        </button>
-      )}
       {pickerOpen && createPortal(
         <StylePickerModal
           style={style}

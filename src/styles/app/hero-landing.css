@@ -722,28 +722,6 @@
       padding: 0;
     }
 
-    .prompt-enhanced-style {
-      flex: 0 1 auto;
-      min-width: 0;
-      padding: 0 7px 0 9px;
-      font-size: 12px;
-    }
-
-    .prompt-enhanced-style > svg {
-      flex-shrink: 0;
-    }
-
-    &:has(.prompt-enhanced-style) {
-      --composer-key-size: 38px;
-      grid-template-columns: minmax(0, 1fr) auto auto auto;
-      gap: 8px 2px;
-
-      .prompt-input-mode,
-      .prompt-input-selectors {
-        gap: 2px;
-      }
-    }
-
     .prompt-input-selectors {
       grid-area: var(--hero-controls-row) / 2;
       display: flex;
@@ -1511,11 +1489,11 @@
 
 /* In both themes, idle footer icons use the same gray. Send keeps its fill,
    and web search and the mic have their own active colors. */
-.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], .prompt-enhanced[aria-pressed="true"], .prompt-enhanced-style, .hero-studio-cycle) {
+.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], .prompt-enhanced[aria-pressed="true"], .hero-studio-cycle) {
   color: var(--hero-switch-fg);
 }
 
-.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], .prompt-enhanced[aria-pressed="true"], .prompt-enhanced-style, [aria-pressed="true"].hero-studio-switch-btn, .hero-studio-cycle):hover:not(:disabled) {
+.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], .prompt-enhanced[aria-pressed="true"], [aria-pressed="true"].hero-studio-switch-btn, .hero-studio-cycle):hover:not(:disabled) {
   color: var(--hero-switch-fg-strong);
 }
 
