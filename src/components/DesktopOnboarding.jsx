@@ -3,7 +3,7 @@ import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sun, UserRound, X,
+  FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sun, TriangleAlert, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -329,23 +329,42 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
 // files on the computer, so clearing site data deletes them. Published sites
 // are hosted online and aren't affected.
 function StoragePanel({ formRef, onSubmit }) {
-  const points = [
-    { icon: HardDrive, title: 'Projects stay in this browser', text: 'Clearing its data, using a private window, or switching browsers or devices removes them. Sites you publish stay online.' },
-    { icon: Download, title: 'Keep a backup', text: 'Use Settings → Data → Export all projects to save a backup file you can import later.' },
-  ];
   return (
     <form ref={formRef} className="desktop-onboarding-setup onboarding-storage-panel" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <ul className="onboarding-free-list">
-        {points.map(({ icon: Icon, title, text }) => (
-          <li key={title}>
-            <span className="onboarding-free-icon"><Icon size={18} /></span>
-            <span><strong>{title}</strong><span>{text}</span></span>
-          </li>
-        ))}
+        <li>
+          <span className="onboarding-free-icon"><HardDrive size={18} /></span>
+          <span>
+            <strong>Stored only in this browser</strong>
+            <span>Projects are saved locally on this device—they do not sync to the cloud or between browsers or devices. Sites you publish stay online.</span>
+          </span>
+        </li>
+        <li className="onboarding-storage-risk-item">
+          <span className="onboarding-free-icon is-warning"><TriangleAlert size={18} /></span>
+          <span>
+            <strong>What can permanently erase your projects</strong>
+            <ul className="onboarding-storage-risks">
+              <li>Clearing browser cookies, cache, or site data</li>
+              <li>Working in a private or incognito window</li>
+              <li>Browser storage limits or automatic cleanup</li>
+              <li>Uninstalling the browser or switching devices</li>
+            </ul>
+          </span>
+        </li>
+        <li>
+          <span className="onboarding-free-icon"><Download size={18} /></span>
+          <span>
+            <strong>Export backups regularly</strong>
+            <span>Use <b>Settings → Data → Export all projects</b> to save a backup file you can import later.</span>
+          </span>
+        </li>
       </ul>
-      <p className="onboarding-key-help">
-        AppBlips is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
-      </p>
+      <div className="onboarding-storage-warning" role="alert">
+        <TriangleAlert size={16} aria-hidden="true" />
+        <p>
+          <strong>Lost projects cannot be recovered.</strong> AppBlips is not responsible for any data removed from your browser’s storage.
+        </p>
+      </div>
     </form>
   );
 }

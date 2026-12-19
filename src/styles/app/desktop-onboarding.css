@@ -272,6 +272,12 @@
   transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.4, 0, 1, 1);
 }
 
+/* Keep each greeting sentence together so desktop wraps between them
+   ("Hello Ray." / "Welcome to AppBlips!") instead of mid-sentence. */
+.onboarding-intro-line {
+  display: inline-block;
+}
+
 /* The planet rises behind the copy with a white rim light. */
 .desktop-onboarding-card.is-setup::before {
   content: '';
@@ -280,15 +286,24 @@
   border-radius: 50%;
   pointer-events: none;
 }
-/* The prerendered texture moves with the planet. The gradient underneath
-   gives the ground its theme colour. */
+/* The prerendered Mars globe texture moves with the planet; a directional
+   spherical lighting overlay shades it to match each step's light source. */
 .desktop-onboarding-card {
-  --moon-surface: url("../../assets/onboarding-moon.webp");
+  --planet-surface: url("../../assets/onboarding-mars.webp");
+  --planet-shade: radial-gradient(
+    circle at 76% 24%,
+    rgb(255 218 190 / 0.14) 0%,
+    rgb(20 8 5 / 0.22) 44%,
+    rgb(10 4 4 / 0.68) 74%,
+    rgb(5 2 3 / 0.9) 100%
+  );
 }
 .desktop-onboarding-card.is-setup::before {
-  background: var(--moon-surface), radial-gradient(circle at 50% 40%, #6a6a6f, #4e4e53 45%, #2e2e33 75%, #18181b);
-  background-size: 100% 100%;
-  box-shadow: inset -3px 3px 2px -1px rgb(255 255 255 / 0.3), inset -40px 40px 90px -40px rgb(255 255 255 / 0.07), 0 0 90px -20px rgb(255 255 255 / 0.06);
+  background: var(--planet-shade), var(--planet-surface) center / 100% 100% no-repeat, #2a1410;
+  box-shadow:
+    inset -3px 3px 2px -1px rgb(255 216 190 / 0.48),
+    inset -44px 44px 100px -40px rgb(236 100 82 / 0.22),
+    0 0 110px -18px rgb(236 100 82 / 0.22);
 }
 /* Size the title relative to its own column (not the viewport) so it keeps the
    same proportions and line breaks at every window size and breakpoint. */
@@ -773,10 +788,53 @@
 .onboarding-free-list li { display: flex; align-items: flex-start; gap: 14px; }
 .onboarding-free-list li > span:last-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .onboarding-free-list strong { color: #f5f5f5; font-size: 1.02rem; font-weight: 550; overflow-wrap: anywhere; }
-.onboarding-free-list li > span:last-child > span { color: #c7c7c7; font-size: 0.9rem; line-height: 1.45; }
+.onboarding-free-list li > span:last-child > span { color: #c7c7c7; font-size: 0.9rem; line-height: 1.45; text-wrap: pretty; }
 .onboarding-free-list li > span:last-child > span a { color: #60a5fa; text-decoration: underline; text-underline-offset: 2px; }
 .onboarding-free-list li > span:last-child > span a:hover { color: #93c5fd; }
-.onboarding-free-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 10px; color: var(--ob-red); background: rgb(0 0 0 / 0.35); }
+.onboarding-free-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; color: var(--ob-red); background: transparent; }
+.onboarding-free-icon.is-warning { color: #fbbf24; }
+.onboarding-free-list li > span:last-child > span b { color: #f5f5f5; font-weight: 600; }
+
+/* Storage step: scannable risk list + urgent recovery warning. */
+.onboarding-storage-risks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #c7c7c7;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.onboarding-storage-risks li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.onboarding-storage-risks li::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f59e0b;
+  transform: translateY(-2px);
+}
+.onboarding-storage-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fecaca;
+}
+.onboarding-storage-warning > svg { flex: none; margin-top: 2px; color: #f87171; }
+.onboarding-storage-warning p { margin: 0; font-size: 0.86rem; line-height: 1.45; text-wrap: pretty; }
+.onboarding-storage-warning strong { color: #ffffff; font-weight: 600; }
 
 /* ===== Light theme =====
    The onboarding follows the app theme (html.dark). Light reuses the home
@@ -829,16 +887,24 @@
   background: linear-gradient(90deg, transparent, rgb(217 71 47 / 0.55) 50%, transparent);
 }
 
-/* The planet in light: pale lunar grey with crisp white rims so it adds
-   real depth behind the floating white cards. */
+/* The planet in light: warm Mars globe with a softer atmospheric haze and
+   bright sunlit rim so it adds depth behind the floating white cards. */
+:root:not(.dark) .desktop-onboarding-card {
+  --planet-shade: radial-gradient(
+    circle at 76% 24%,
+    rgb(255 232 214 / 0.26) 0%,
+    rgb(32 14 10 / 0.08) 48%,
+    rgb(18 9 10 / 0.42) 80%,
+    rgb(12 6 8 / 0.64) 100%
+  );
+}
 :root:not(.dark) .desktop-onboarding-card.is-setup::before {
-  background: var(--moon-surface), radial-gradient(circle at 50% 40%, #e2e3e6, #c8cace 45%, #a9acb2 75%, #8e9198);
-  background-size: 100% 100%;
+  background: var(--planet-shade), var(--planet-surface) center / 100% 100% no-repeat, #8f4d3a;
   box-shadow:
-    inset -3px 3px 2px -1px rgb(255 255 255 / 0.88),
-    inset -50px 50px 100px -50px rgb(255 255 255 / 0.45),
-    inset 70px -70px 140px -60px rgb(15 23 42 / 0.28),
-    0 0 100px -20px rgb(217 71 47 / 0.18);
+    inset -3px 3px 2px -1px rgb(255 245 236 / 0.88),
+    inset -50px 50px 100px -50px rgb(255 214 186 / 0.45),
+    inset 70px -70px 140px -60px rgb(15 23 42 / 0.3),
+    0 0 100px -20px rgb(217 71 47 / 0.24);
 }
 /* Two wordmarks; one shows per theme. */
 .onboarding-wordmark-light { display: none; }
@@ -978,7 +1044,14 @@
 :root:not(.dark) .onboarding-free-list li > span:last-child > span { color: #3a4356; }
 :root:not(.dark) .onboarding-free-list li > span:last-child > span a { color: #1d4ed8; }
 :root:not(.dark) .onboarding-free-list li > span:last-child > span a:hover { color: #1e40af; }
-:root:not(.dark) .onboarding-free-icon { border-color: rgb(15 23 42 / 0.16); background: #ffffff; box-shadow: 0 1px 2px rgb(15 23 42 / 0.08); }
+:root:not(.dark) .onboarding-free-icon { border: 0; background: transparent; box-shadow: none; }
+:root:not(.dark) .onboarding-free-icon.is-warning { color: #b45309; }
+:root:not(.dark) .onboarding-free-list li > span:last-child > span b { color: #0b1220; }
+:root:not(.dark) .onboarding-storage-risks { color: #3a4356; }
+:root:not(.dark) .onboarding-storage-risks li::before { background: #d97706; }
+:root:not(.dark) .onboarding-storage-warning { border: 0; background: transparent; color: #7f1d1d; }
+:root:not(.dark) .onboarding-storage-warning > svg { color: #b91c1c; }
+:root:not(.dark) .onboarding-storage-warning strong { color: #7f1d1d; }
 
 @media (max-width: 560px) {
   :root:not(.dark) .onboarding-error { background: #fef2f2; box-shadow: 0 0 0 1px rgb(185 28 28 / 0.2); }
@@ -1062,6 +1135,13 @@
   --planet-x: calc(100cqw - 540px);
   --planet-y: -460px;
   --planet-scale: calc(1500 / 1180);
+  --planet-shade: radial-gradient(
+    circle at 22% 24%,
+    rgb(255 214 182 / 0.2) 0%,
+    rgb(22 9 6 / 0.2) 44%,
+    rgb(10 4 4 / 0.68) 76%,
+    rgb(5 2 3 / 0.9) 100%
+  );
 }
 .desktop-onboarding-card.is-setup[data-step="theme"]::before {
   box-shadow:
@@ -1074,6 +1154,13 @@
   --planet-x: calc(50cqw - 1600px);
   --planet-y: calc(100cqh - 290px);
   --planet-scale: calc(3200 / 1180);
+  --planet-shade: radial-gradient(
+    circle at 50% 4%,
+    rgb(255 212 184 / 0.16) 0%,
+    rgb(20 8 5 / 0.24) 30%,
+    rgb(10 4 4 / 0.72) 60%,
+    rgb(5 2 3 / 0.92) 100%
+  );
 }
 .desktop-onboarding-card.is-setup[data-step="profile"]::before {
   box-shadow:
@@ -1086,6 +1173,13 @@
   --planet-x: calc(50cqw - 850px);
   --planet-y: calc(100cqh - 140px);
   --planet-scale: calc(1700 / 1180);
+  --planet-shade: radial-gradient(
+    circle at 50% 4%,
+    rgb(255 212 184 / 0.15) 0%,
+    rgb(20 8 5 / 0.24) 30%,
+    rgb(10 4 4 / 0.72) 60%,
+    rgb(5 2 3 / 0.92) 100%
+  );
 }
 .desktop-onboarding-card.is-setup[data-step="intro"]::before {
   box-shadow:
@@ -1111,12 +1205,31 @@
     inset -60px 50px 120px -50px rgb(236 100 82 / 0.16),
     0 0 160px -10px rgb(236 100 82 / 0.3);
 }
+:root:not(.dark) .desktop-onboarding-card[data-step="theme"] {
+  --planet-shade: radial-gradient(
+    circle at 22% 24%,
+    rgb(255 232 214 / 0.3) 0%,
+    rgb(32 14 10 / 0.08) 48%,
+    rgb(18 9 10 / 0.42) 80%,
+    rgb(12 6 8 / 0.64) 100%
+  );
+}
 :root:not(.dark) .desktop-onboarding-card.is-setup[data-step="theme"]::before {
   box-shadow:
     inset 4px 4px 3px -1px rgb(255 247 240 / 0.95),
     inset 70px 60px 130px -50px rgb(255 170 130 / 0.5),
     inset -70px -70px 140px -60px rgb(15 23 42 / 0.28),
     0 0 120px -10px rgb(217 71 47 / 0.28);
+}
+:root:not(.dark) .desktop-onboarding-card[data-step="profile"],
+:root:not(.dark) .desktop-onboarding-card[data-step="intro"] {
+  --planet-shade: radial-gradient(
+    circle at 50% 4%,
+    rgb(255 232 214 / 0.26) 0%,
+    rgb(32 14 10 / 0.1) 34%,
+    rgb(18 9 10 / 0.46) 66%,
+    rgb(12 6 8 / 0.66) 100%
+  );
 }
 :root:not(.dark) .desktop-onboarding-card.is-setup[data-step="profile"]::before {
   box-shadow:
