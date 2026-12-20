@@ -17,6 +17,15 @@ export const WEBSITE_TEMPLATES = [
     tags: ['pets', 'grooming', 'booking', 'services', 'local business'],
     studioMode: 'website',
   },
+  {
+    id: 'chum-lofi-beats',
+    name: 'Chum Lofi Beats',
+    category: 'Music & Events',
+    description: 'Moody, dark-theme DJ and music producer site with beat showcase, upcoming shows, photo gallery, booking packages, and FAQ.',
+    file: '/templates/chum-lofi-beats.html',
+    tags: ['music', 'dj', 'lofi', 'events', 'booking'],
+    studioMode: 'website',
+  },
 ];
 
 // Derives category filter tabs from the catalog so categories stay in sync as
