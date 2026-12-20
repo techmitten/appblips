@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
   WEBSITE_TEMPLATES,
+  buildTemplateThumbnailHtml,
   filterTemplates,
   getTemplateCategories,
   loadTemplateHtml,
@@ -89,4 +90,36 @@ test('loadTemplateHtml strips appblips-export marker and validates HTML response
     () => loadTemplateHtml(pawfect, { fetchImpl: async () => new Response('not html at all', { status: 200 }) }),
     /valid HTML/i,
   );
+});
+
+test('buildTemplateThumbnailHtml strips heavy CDN assets, downsizes images, and preserves hero', () => {
+  const sample = `<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.2.10/swiper-bundle.min.css">
+</head>
+<body>
+  <img src="https://images.unsplash.com/photo-1?auto=format&fit=crop&w=2000&q=80" alt="hero">
+  <img src="https://images.unsplash.com/photo-2?auto=format&fit=crop&w=600&q=80" alt="small">
+  <img src="https://example.com/pic.jpg" alt="other" loading="lazy">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11.2.10/swiper-bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js"></script>
+</body>
+</html>`;
+
+  const out = buildTemplateThumbnailHtml(sample);
+  assert.match(out, /cdn\.tailwindcss\.com/);
+  assert.match(out, /fonts\.googleapis\.com/);
+  assert.doesNotMatch(out, /cdn\.jsdelivr\.net\/npm\/(?:aos|swiper|glightbox|gsap)/);
+  assert.match(out, /\[data-aos\]\{opacity:1!important/);
+  assert.match(out, /w=800&q=60/);
+  assert.match(out, /w=600&q=60/);
+  assert.match(out, /<img decoding="async" src="https:\/\/images\.unsplash\.com\/photo-1/);
+  assert.match(out, /<img loading="lazy" decoding="async" src="https:\/\/images\.unsplash\.com\/photo-2/);
+  assert.equal((out.match(/loading="lazy"/g) || []).length, 2);
 });

@@ -3,7 +3,13 @@ import {
   AlertTriangle, ArrowLeft, Eye, LayoutTemplate, Loader2, Monitor, Search, Smartphone, Sparkles, X,
 } from 'lucide-react';
 import Modal from './Modal';
-import { WEBSITE_TEMPLATES, filterTemplates, getTemplateCategories, loadTemplateHtml } from '../lib/templates';
+import {
+  WEBSITE_TEMPLATES,
+  buildTemplateThumbnailHtml,
+  filterTemplates,
+  getTemplateCategories,
+  loadTemplateHtml,
+} from '../lib/templates';
 
 const THUMB_VIEWPORT_WIDTH = 1280;
 const THUMB_VIEWPORT_HEIGHT = 800;
@@ -47,7 +53,15 @@ function TemplateThumbnail({ template }) {
   const [scale, setScale] = useState(0.24);
   const [loadedFile, setLoadedFile] = useState(null);
   const { html, error } = useTemplateHtml(template);
-  const loaded = Boolean(html) && loadedFile === template.file;
+  const thumbnailHtml = useMemo(() => (html ? buildTemplateThumbnailHtml(html) : ''), [html]);
+  const loaded = Boolean(thumbnailHtml) && loadedFile === template.file;
+
+  // Reveal the thumbnail even if a slow external font or image delays iframe `load`.
+  useEffect(() => {
+    if (!thumbnailHtml || loadedFile === template.file) return undefined;
+    const timer = window.setTimeout(() => setLoadedFile(template.file), 1200);
+    return () => window.clearTimeout(timer);
+  }, [thumbnailHtml, loadedFile, template.file]);
 
   useEffect(() => {
     const el = frameRef.current;
@@ -78,9 +92,9 @@ function TemplateThumbnail({ template }) {
           <span>{error}</span>
         </div>
       )}
-      {html && (
+      {thumbnailHtml && (
         <iframe
-          srcDoc={html}
+          srcDoc={thumbnailHtml}
           title={`${template.name} preview`}
           tabIndex={-1}
           aria-hidden="true"
@@ -224,10 +238,10 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
               type="button"
               onClick={() => setPreviewId(null)}
               disabled={Boolean(loadingId)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 disabled:opacity-50 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+              aria-label="Back to templates"
+              className={`${ICON_BTN} shrink-0 disabled:opacity-50`}
             >
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span className="hidden sm:inline">All templates</span>
+              <ArrowLeft size={18} strokeWidth={2.5} aria-hidden="true" />
             </button>
             <div className="min-w-0">
               <h2 id="templates-modal-title" className="truncate text-base font-semibold text-slate-900 dark:text-white">
@@ -288,7 +302,7 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
               aria-label="Close"
               className={ICON_BTN}
             >
-              <X size={18} aria-hidden="true" />
+              <X size={18} strokeWidth={2.5} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -354,7 +368,7 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
             aria-label="Close"
             className={`${ICON_BTN} -mr-1.5 -mt-1 shrink-0`}
           >
-            <X size={18} aria-hidden="true" />
+            <X size={18} strokeWidth={2.5} aria-hidden="true" />
           </button>
         </div>
 
@@ -448,8 +462,14 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
   return (
     <Modal
       zIndex={60}
-      scrimClass="fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 animate-fade-in"
-      cardClass="store-modal-card w-full max-w-5xl bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col h-[calc(100dvh-1rem)] sm:h-[min(820px,88dvh)] lg:h-[min(700px,86vh)] animate-scale-in"
+      scrimClass={`fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center animate-fade-in ${
+        activePreview ? 'p-2 sm:p-4' : 'p-2 sm:p-6'
+      }`}
+      cardClass={`store-modal-card w-full bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col animate-scale-in ${
+        activePreview
+          ? 'max-w-6xl h-[calc(100dvh-1rem)] sm:h-[calc(100dvh-2rem)] lg:h-[min(960px,92dvh)]'
+          : 'max-w-5xl h-[calc(100dvh-1rem)] sm:h-[min(820px,88dvh)] lg:h-[min(700px,86vh)]'
+      }`}
       cardProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'templates-modal-title' }}
     >
       {body}

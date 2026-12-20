@@ -26,6 +26,15 @@ export const WEBSITE_TEMPLATES = [
     tags: ['music', 'dj', 'lofi', 'events', 'booking'],
     studioMode: 'website',
   },
+  {
+    id: 'miami-forever-doe',
+    name: 'Miami Forever Doe',
+    category: 'Weddings & Events',
+    description: 'Warm, editorial destination wedding site with a save-the-date hero, couple story, ceremony details, schedule, travel tips, and RSVP.',
+    file: '/templates/miami-forever-doe.html',
+    tags: ['wedding', 'event', 'rsvp', 'schedule', 'travel'],
+    studioMode: 'website',
+  },
 ];
 
 // Derives category filter tabs from the catalog so categories stay in sync as
@@ -76,7 +85,10 @@ export async function loadTemplateHtml(template, { fetchImpl = globalThis.fetch,
   if (useCache && htmlCache.has(template.file)) {
     return htmlCache.get(template.file);
   }
-  const response = await fetchImpl(template.file, { cache: 'no-cache', signal });
+  const response = await fetchImpl(template.file, {
+    cache: bypassCache ? 'no-cache' : 'default',
+    signal,
+  });
   if (!response.ok) {
     throw new Error(`Could not load the "${template.name || template.id}" template (${response.status}).`);
   }
@@ -87,4 +99,49 @@ export async function loadTemplateHtml(template, { fetchImpl = globalThis.fetch,
   const cleaned = stripHtmlExportMarker(rawHtml).trim();
   if (useCache) htmlCache.set(template.file, cleaned);
   return cleaned;
+}
+
+const THUMB_SKIP_CDN_RE = /<(?:script|link)\b[^>]*(?:cdn\.jsdelivr\.net\/npm\/(?:aos|swiper|glightbox|gsap)|unpkg\.com\/(?:aos|swiper|glightbox|gsap))[^>]*>(?:\s*<\/script>)?/gi;
+
+const THUMB_STYLE_OVERRIDE = '<style>[data-aos]{opacity:1!important;transform:none!important;transition:none!important}html{scroll-behavior:auto!important}</style>';
+
+// Rewrites an Unsplash image URL to a smaller width/quality for card thumbnails.
+function downsizeUnsplashUrl(url, maxWidth = 800, maxQuality = 60) {
+  if (!url.includes('images.unsplash.com/')) return url;
+  return url
+    .replace(/([?&]w=)(\d+)/gi, (match, prefix, value) => (Number(value) > maxWidth ? `${prefix}${maxWidth}` : match))
+    .replace(/([?&]q=)(\d+)/gi, (match, prefix, value) => (Number(value) > maxQuality ? `${prefix}${maxQuality}` : match));
+}
+
+// Produces a lightweight HTML variant for scaled non-interactive card
+// thumbnails so they don't wait on scroll/carousel/lightbox libraries or
+// full-resolution below-the-fold images. Full previews and Website Studio
+// continue to use the original HTML from `loadTemplateHtml`.
+export function buildTemplateThumbnailHtml(html) {
+  if (!html) return '';
+  let out = String(html).replace(THUMB_SKIP_CDN_RE, '');
+
+  // Ensure AOS-gated content is visible immediately without waiting for aos.js.
+  if (/<\/head>/i.test(out)) {
+    out = out.replace(/<\/head>/i, `${THUMB_STYLE_OVERRIDE}</head>`);
+  } else {
+    out = `${THUMB_STYLE_OVERRIDE}${out}`;
+  }
+
+  // Downsize Unsplash images and lazy-load all images after the first (hero).
+  let imgIndex = 0;
+  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
+    const isFirst = imgIndex === 0;
+    imgIndex += 1;
+    let next = tag.replace(/\bsrc=(["'])(.*?)\1/i, (m, quote, url) => `src=${quote}${downsizeUnsplashUrl(url)}${quote}`);
+    if (!/\bdecoding=/i.test(next)) {
+      next = next.replace(/<img\b/i, '<img decoding="async"');
+    }
+    if (!isFirst && !/\bloading=/i.test(next)) {
+      next = next.replace(/<img\b/i, '<img loading="lazy"');
+    }
+    return next;
+  });
+
+  return out;
 }
