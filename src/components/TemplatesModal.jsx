@@ -438,21 +438,26 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
               )}
             </div>
           ) : (
-            <ul className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
-              {visible.map((template) => (
-                <TemplateCard
-                  key={template.id}
-                  template={template}
-                  isBusy={loadingId === template.id}
-                  onPreview={() => {
-                    setError('');
-                    setPreviewDevice('desktop');
-                    setPreviewId(template.id);
-                  }}
-                  onSelect={() => handleUse(template)}
-                />
-              ))}
-            </ul>
+            <>
+              <ul className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
+                {visible.map((template) => (
+                  <TemplateCard
+                    key={template.id}
+                    template={template}
+                    isBusy={loadingId === template.id}
+                    onPreview={() => {
+                      setError('');
+                      setPreviewDevice('desktop');
+                      setPreviewId(template.id);
+                    }}
+                    onSelect={() => handleUse(template)}
+                  />
+                ))}
+              </ul>
+              <p className="px-5 pb-5 text-center text-xs font-medium text-slate-400 sm:px-6 sm:pb-6 dark:text-white/40">
+                More coming soon
+              </p>
+            </>
           )}
         </div>
       </>
@@ -468,7 +473,7 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
       cardClass={`store-modal-card w-full bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col animate-scale-in ${
         activePreview
           ? 'max-w-6xl h-[calc(100dvh-1rem)] sm:h-[calc(100dvh-2rem)] lg:h-[min(960px,92dvh)]'
-          : 'max-w-5xl h-[calc(100dvh-1rem)] sm:h-[min(820px,88dvh)] lg:h-[min(700px,86vh)]'
+          : 'max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[min(860px,90dvh)]'
       }`}
       cardProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'templates-modal-title' }}
     >
