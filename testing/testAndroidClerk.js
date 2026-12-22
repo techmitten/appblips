@@ -106,9 +106,11 @@ test('summarizeAndroidClerkUser extracts profile, providers, dates, and deleteSe
     primaryEmailAddress: { emailAddress: 'ada@example.com' },
     imageUrl: 'https://img.example.com/ada.png',
     verifiedExternalAccounts: [
+      { provider: 'oauth_vercel', emailAddress: 'ada@vercel.example' },
       { provider: 'oauth_google', emailAddress: 'ada@example.com' },
       { provider: 'oauth_github', username: 'adalovelace' },
       { providerTitle: 'Google', emailAddress: 'dup@example.com' },
+      { providerTitle: 'Vercel Account', emailAddress: 'dup@vercel.example' },
       // Clerk's real ExternalAccount has providerTitle() as a method.
       { provider: 'github', providerTitle() { return 'Github Account'; } },
     ],
