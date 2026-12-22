@@ -98,6 +98,8 @@
     "ws": "^8.23.1"
   },
   "allowScripts": {
+    "browser-tabs-lock": false,
+    "core-js": false,
     "electron-winstaller": false,
     "protobufjs": false
   }

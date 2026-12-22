@@ -48,7 +48,7 @@ const AURORA_PROPS = {
   dpr: 1,
 };
 
-// The studio choices below the hero subtitle, drawn as one pill bar.
+// The studio choices docked across the top of the composer bezel.
 const STUDIO_SWITCH = [
   { key: 'auto', label: 'Auto studio (auto-pick)', shortLabel: 'Auto', Icon: Sparkles },
   { key: 'app', label: 'App studio', shortLabel: 'App', Icon: Box },
@@ -311,27 +311,6 @@ export default function HeroLanding({
                   </span>
                 </h1>
                 <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
-                {sidebarProps.onNewProject && (
-                  <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
-                    {STUDIO_SWITCH.map(({ key, label, shortLabel, Icon }) => (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={studioMode === key}
-                        aria-label={label}
-                        title={label}
-                        onClick={() => {
-                          if (studioMode !== key) sidebarProps.onNewProject(key);
-                          else if (key === 'agent') onAgentCheck?.();
-                        }}
-                        className="hero-studio-link"
-                      >
-                        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                        <span>{shortLabel}</span>
-                      </button>
-                    ))}
-                  </nav>
-                )}
               </div>
 
               {isAndroidStudio && onOpenAndroidStudio && (() => {
@@ -363,6 +342,27 @@ export default function HeroLanding({
               })()}
 
               <div className="hero-composer w-full animate-stagger-2">
+                {sidebarProps.onNewProject && (
+                  <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
+                    {STUDIO_SWITCH.map(({ key, label, shortLabel, Icon }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={studioMode === key}
+                        aria-label={label}
+                        title={label}
+                        onClick={() => {
+                          if (studioMode !== key) sidebarProps.onNewProject(key);
+                          else if (key === 'agent') onAgentCheck?.();
+                        }}
+                        className="hero-studio-link"
+                      >
+                        <Icon size={15} strokeWidth={1.85} aria-hidden="true" />
+                        <span>{shortLabel}</span>
+                      </button>
+                    ))}
+                  </nav>
+                )}
                 <PromptInput
                   prompt={prompt}
                   onPromptChange={onPromptChange}
