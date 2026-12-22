@@ -3,7 +3,7 @@ import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TriangleAlert, RotateCcw, X, Github, Sparkles, Box, Monitor, Gamepad2, Layers } from 'lucide-react';
-import { GITHUB_URL, DISCORD_URL, isImportedProject, normalizeStudioMode } from '../lib/constants';
+import { GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { isWeb } from '../lib/desktop';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -17,6 +17,7 @@ import { OPEN_CONTACT_EVENT } from '../lib/contact';
 import { setEnhancedWebsites } from '../hooks/useEnhancedWebsites';
 import Aurora from './reactbits/Aurora';
 import { BetaBadge } from './PublishControls';
+import AndroidPublisherLanding from './AndroidPublisherLanding';
 
 // Each studio has its own light, so the page says which one you are in:
 // App warm coral (the app icon's), Website clear sky blue, Game violet to
@@ -291,7 +292,7 @@ export default function HeroLanding({
             {workspace}
           </div>
         ) : (
-        <main className="hero-stage hero-stage-first flex-1 min-w-0 overflow-y-auto chat-scrollbar animate-fade-in">
+        <main className={`hero-stage hero-stage-first${isAndroidStudio ? ' hero-stage-android' : ''} flex-1 min-w-0 overflow-y-auto chat-scrollbar animate-fade-in`}>
           {/* Aurora light behind the composer (light theme, wide desktop layout only; hero-landing.css). */}
           {theme === 'light' && isWideLayout && (
             <div className="hero-aurora" aria-hidden="true">
@@ -315,106 +316,65 @@ export default function HeroLanding({
                 <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
               </div>
 
-              {isAndroidStudio && onOpenAndroidStudio && (() => {
-                const pickableProjects = androidProjects
-                  .filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p))
-                  .slice(0, 5);
-                if (!pickableProjects.length) return null;
-                return (
-                  <div className="w-full space-y-2 animate-stagger-2">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {pickableProjects.map((proj) => (
+              {isAndroidStudio ? (
+                <AndroidPublisherLanding
+                  projects={androidProjects}
+                  onOpenAndroidStudio={onOpenAndroidStudio}
+                  onNewProject={sidebarProps.onNewProject}
+                />
+              ) : (
+                <div className="hero-composer w-full animate-stagger-2">
+                  {sidebarProps.onNewProject && (
+                    <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
+                      {STUDIO_SWITCH.map(({ key, label, shortLabel, Icon }) => (
                         <button
-                          key={proj.id}
+                          key={key}
                           type="button"
-                          onClick={() => onOpenAndroidStudio({ project: proj, step: 'build' })}
-                          className="android-glass-btn flex flex-col items-start rounded-xl px-3 py-2.5 text-left"
+                          aria-pressed={studioMode === key}
+                          aria-label={label}
+                          title={label}
+                          onClick={() => {
+                            if (studioMode !== key) {
+                              if (key === 'website') setEnhancedWebsites(false);
+                              sidebarProps.onNewProject(key);
+                            } else if (key === 'agent') {
+                              onAgentCheck?.();
+                            }
+                          }}
+                          className="hero-studio-link"
                         >
-                          <span className="w-full truncate text-xs font-medium">
-                            {proj.name || 'Untitled'}
-                          </span>
-                          <span className="android-glass-sub mt-0.5 text-[11px] capitalize">
-                            {normalizeStudioMode(proj.studioMode)}
-                          </span>
+                          <Icon size={15} strokeWidth={1.85} aria-hidden="true" />
+                          <span>{shortLabel}</span>
                         </button>
                       ))}
-                    </div>
-                  </div>
-                );
-              })()}
-
-              <div className="hero-composer w-full animate-stagger-2">
-                {sidebarProps.onNewProject && (
-                  <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
-                    {STUDIO_SWITCH.map(({ key, label, shortLabel, Icon }) => (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-pressed={studioMode === key}
-                        aria-label={label}
-                        title={label}
-                        onClick={() => {
-                          if (studioMode !== key) {
-                            if (key === 'website') setEnhancedWebsites(false);
-                            sidebarProps.onNewProject(key);
-                          } else if (key === 'agent') {
-                            onAgentCheck?.();
-                          }
-                        }}
-                        className="hero-studio-link"
-                      >
-                        <Icon size={15} strokeWidth={1.85} aria-hidden="true" />
-                        <span>{shortLabel}</span>
-                      </button>
-                    ))}
-                  </nav>
-                )}
-                <PromptInput
-                  prompt={prompt}
-                  onPromptChange={onPromptChange}
-                  onSubmit={onSubmit}
-                  onCancelGeneration={onCancelGeneration}
-                  isGenerating={isGenerating}
-                  isChatActive={false}
-                  hasCode={false}
-                  chatMode={isAsk ? 'ask' : 'build'}
-                  onChatModeChange={isAgent ? undefined : onChatModeChange}
-                  compactModeOnPhone
-                  isClarifying={false}
-                  studioMode={studioMode}
-                  attachment={attachment}
-                  attachmentError={attachmentError}
-                  isCapturingScreenshot={isCapturingScreenshot}
-                  onAttachScreenshot={onAttachScreenshot}
-                  onAttachFile={onAttachFile}
-                  onRemoveAttachment={onRemoveAttachment}
-                  fileAttachments={isAgent ? agentAttachments : null}
-                  webSearchAvailable={webSearchAvailable}
-                  webSearchProvider={webSearchProvider}
-                  webSearch={webSearch}
-                  onWebSearchChange={onWebSearchChange}
-                  voiceInput
-                />
-              </div>
-
-              {isAndroidStudio && onOpenAndroidStudio && (
-                <div className="flex flex-wrap items-center justify-center gap-2 animate-stagger-3" role="group" aria-label="App Publisher (Beta) steps">
-                  {[
-                    { id: 'build', label: 'Build APK / AAB', soon: false },
-                    { id: 'preview', label: 'Preview', soon: true },
-                    { id: 'listing', label: 'Listing', soon: true },
-                    { id: 'publish', label: 'Publish', soon: false },
-                  ].map((step) => (
-                    <button
-                      key={step.id}
-                      type="button"
-                      onClick={() => onOpenAndroidStudio({ project: null, step: step.id === 'publish' ? 'build' : step.id })}
-                      className="android-glass-btn inline-flex min-h-11 lg:min-h-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium tracking-[-0.01em]"
-                    >
-                      {step.label}
-                      {step.soon && <span className="android-glass-sub rounded bg-white/10 px-1 py-0.5 text-[10px] font-medium">Soon</span>}
-                    </button>
-                  ))}
+                    </nav>
+                  )}
+                  <PromptInput
+                    prompt={prompt}
+                    onPromptChange={onPromptChange}
+                    onSubmit={onSubmit}
+                    onCancelGeneration={onCancelGeneration}
+                    isGenerating={isGenerating}
+                    isChatActive={false}
+                    hasCode={false}
+                    chatMode={isAsk ? 'ask' : 'build'}
+                    onChatModeChange={isAgent ? undefined : onChatModeChange}
+                    compactModeOnPhone
+                    isClarifying={false}
+                    studioMode={studioMode}
+                    attachment={attachment}
+                    attachmentError={attachmentError}
+                    isCapturingScreenshot={isCapturingScreenshot}
+                    onAttachScreenshot={onAttachScreenshot}
+                    onAttachFile={onAttachFile}
+                    onRemoveAttachment={onRemoveAttachment}
+                    fileAttachments={isAgent ? agentAttachments : null}
+                    webSearchAvailable={webSearchAvailable}
+                    webSearchProvider={webSearchProvider}
+                    webSearch={webSearch}
+                    onWebSearchChange={onWebSearchChange}
+                    voiceInput
+                  />
                 </div>
               )}
 
@@ -462,11 +422,13 @@ export default function HeroLanding({
                 </div>
               )}
 
+              {!isAndroidStudio && (
               <p className="hero-kbd-hint animate-stagger-3" aria-hidden="true">
                 <span>Press <kbd>Enter</kbd> to {isAsk ? 'send' : 'build'}</span>
                 <span className="hero-kbd-sep" />
                 <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
               </p>
+              )}
             </div>
           )}
           {/* Community and legal links along the foot of the home page. */}
