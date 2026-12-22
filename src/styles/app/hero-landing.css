@@ -389,11 +389,12 @@
 }
 
 /* Studio choices docked inside the top of the composer bezel (HeroLanding.jsx):
-   one full-width segmented strip seated in the bezel channel directly above
-   the prompt card, with outer top corners matching the bezel's concentric
-   curve. The selected studio rises into a crisp key matching the composer's
-   surface, with its icon lit in the hero's coral accent. */
+   one full-width tab strip seated directly on top of the prompt card, with
+   outer top corners matching the bezel's concentric curve. The selected tab
+   connects seamlessly to the container below instead of floating as a pill. */
 .hero-studio-links {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: stretch;
   gap: 3px;
@@ -412,8 +413,9 @@
   gap: 0.4375rem;
   background: transparent;
   border: 1px solid transparent;
+  border-bottom-color: transparent;
   padding: 0.5rem 0.625rem;
-  border-radius: 0.75rem;
+  border-radius: 0.75rem 0.75rem 0 0;
   color: var(--hero-switch-fg);
   font-size: 0.84375rem;
   font-weight: 500;
@@ -455,11 +457,17 @@
 .hero-studio-link[aria-pressed="true"] {
   color: var(--hero-title);
   font-weight: 600;
-  background: linear-gradient(180deg, #24262f 0%, #1b1d24 100%);
+  background: linear-gradient(180deg, #24262f 0%, #1d1e24 100%);
   border-color: rgb(255 255 255 / 0.14);
+  border-bottom-color: transparent;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 1px 3px rgb(0 0 0 / 0.45);
+    0 1px 0 #1d1e24;
+}
+
+.hero-landing.dark .hero-composer:has(.prompt-input-dock:focus-within) .hero-studio-link[aria-pressed="true"] {
+  border-color: rgb(235 97 80 / 0.36);
+  border-bottom-color: transparent;
 }
 
 .hero-studio-link[aria-pressed="true"] svg {
@@ -473,11 +481,14 @@
 
 .hero-landing:not(.dark) .hero-studio-link[aria-pressed="true"] {
   background: #ffffff;
-  border-color: rgb(15 23 42 / 0.14);
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 1px 2px rgb(15 23 42 / 0.08),
-    0 3px 8px -3px rgb(15 23 42 / 0.12);
+  border-color: rgb(15 23 42 / 0.3);
+  border-bottom-color: transparent;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+.hero-landing:not(.dark) .hero-composer:has(.prompt-input-dock:focus-within) .hero-studio-link[aria-pressed="true"] {
+  border-color: rgb(217 71 47 / 0.32);
+  border-bottom-color: transparent;
 }
 
 .hero-landing:not(.dark) .hero-studio-link[aria-pressed="true"] svg {
@@ -595,11 +606,28 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* When the studio strip sits in the bezel's top channel, soften the prompt
-   dock's upper corners so the two surfaces meet cleanly across the seam
-   while the bottom corners stay concentric with the outer bezel. */
+/* When the studio strip sits in the bezel's top channel, attach the active
+   tab directly to the prompt dock with no vertical gap. Flatten the dock's
+   corresponding outer corner when the first or last tab is selected. */
 .hero-composer:has(.hero-studio-links) {
   --hero-dock-top-radius: 0.875rem;
+  --hero-dock-top-left-radius: var(--hero-dock-top-radius);
+  --hero-dock-top-right-radius: var(--hero-dock-top-radius);
+  gap: 0;
+}
+
+.hero-composer:has(.hero-studio-link:first-of-type[aria-pressed="true"]) {
+  --hero-dock-top-left-radius: 0;
+}
+
+.hero-composer:has(.hero-studio-link:last-of-type[aria-pressed="true"]) {
+  --hero-dock-top-right-radius: 0;
+}
+
+.hero-composer:has(.hero-studio-links) .prompt-input-dock {
+  position: relative;
+  z-index: 1;
+  margin-top: -1px;
 }
 
 /* Lazy-loaded after responsive.css, so repeat the mobile/tablet touch key size
@@ -684,7 +712,7 @@
    which otherwise wins on specificity. Light has its own block below. */
 .hero-landing.dark .hero-composer .prompt-input-dock {
   border-color: rgb(255 255 255 / 0.14);
-  border-radius: var(--hero-dock-top-radius) var(--hero-dock-top-radius) 1.25rem 1.25rem;
+  border-radius: var(--hero-dock-top-left-radius, var(--hero-dock-top-radius)) var(--hero-dock-top-right-radius, var(--hero-dock-top-radius)) 1.25rem 1.25rem;
   background: linear-gradient(180deg, #1d1e24 0%, #17181c 100%);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -1416,7 +1444,7 @@
    contact shadow plus a long soft one), and a soft coral halo while typing. */
 .hero-landing:not(.dark) .hero-composer .prompt-input-dock {
   border: 1px solid rgb(15 23 42 / 0.3);
-  border-radius: var(--hero-dock-top-radius) var(--hero-dock-top-radius) 1.25rem 1.25rem;
+  border-radius: var(--hero-dock-top-left-radius, var(--hero-dock-top-radius)) var(--hero-dock-top-right-radius, var(--hero-dock-top-radius)) 1.25rem 1.25rem;
   background: #ffffff;
   box-shadow:
     0 1px 2px rgb(15 23 42 / 0.1),

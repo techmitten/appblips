@@ -14,6 +14,7 @@ import WhatsNew from './WhatsNew';
 import ContactPage from './ContactPage';
 import ErrorText from './ErrorText';
 import { OPEN_CONTACT_EVENT } from '../lib/contact';
+import { setEnhancedWebsites } from '../hooks/useEnhancedWebsites';
 import Aurora from './reactbits/Aurora';
 
 // Each studio has its own light, so the page says which one you are in:
@@ -352,8 +353,12 @@ export default function HeroLanding({
                         aria-label={label}
                         title={label}
                         onClick={() => {
-                          if (studioMode !== key) sidebarProps.onNewProject(key);
-                          else if (key === 'agent') onAgentCheck?.();
+                          if (studioMode !== key) {
+                            if (key === 'website') setEnhancedWebsites(false);
+                            sidebarProps.onNewProject(key);
+                          } else if (key === 'agent') {
+                            onAgentCheck?.();
+                          }
                         }}
                         className="hero-studio-link"
                       >
