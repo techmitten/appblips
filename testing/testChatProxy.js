@@ -272,7 +272,8 @@ test('self-hosted accepts its own origin, listed origins, the desktop scheme and
 
   assert.equal((await send('http://localhost:5175')).status, 200);
   assert.equal((await send(null)).status, 200);
-  assert.equal((await send('https://proxy.example', { AICODEZERO_CHAT_ALLOWED_ORIGINS: 'https://other.example, https://proxy.example' })).status, 200);
+  assert.equal((await send('https://proxy.example', { APPBLIPS_CHAT_ALLOWED_ORIGINS: 'https://other.example, https://proxy.example' })).status, 200);
+  assert.equal((await send('https://proxy.example', { AICODEZERO_CHAT_ALLOWED_ORIGINS: 'https://proxy.example' })).status, 200);
   assert.equal((await send('appblips://app', {}, 'appblips://app/api/chat')).status, 200);
 });
 
@@ -363,7 +364,7 @@ test('the whole-document and one-tool-call flags are never sent to a provider', 
 });
 
 test('localServerUrl rewrites loopback URLs for Docker and preserves LAN/custom hosts', () => {
-  const dockerEnv = { AICODEZERO_LOCAL_AI_HOST: 'host.docker.internal' };
+  const dockerEnv = { APPBLIPS_LOCAL_AI_HOST: 'host.docker.internal' };
   assert.equal(
     localServerUrl(dockerEnv, { local: true, baseUrl: 'http://localhost:11434/v1' }),
     'http://host.docker.internal:11434/v1',
@@ -405,7 +406,7 @@ test('local providers are blocked unless allowLocal is true, skip default max_to
       user_provider: { id: 'ollama', model: 'qwen3', baseUrl: 'http://localhost:11434/v1' },
       stream: true,
     }),
-  }), { AICODEZERO_LOCAL_AI_HOST: 'host.docker.internal' }, { allowLocal: true });
+  }), { APPBLIPS_LOCAL_AI_HOST: 'host.docker.internal' }, { allowLocal: true });
   assert.equal(ok.status, 200);
   assert.equal(seen.url, 'http://host.docker.internal:11434/v1/chat/completions');
   assert.equal(seen.headers.Authorization, undefined);

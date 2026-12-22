@@ -1,5 +1,5 @@
 # Run AppBlips in your browser with: docker compose up -d
-# Then open http://localhost:3000 (or the port you set as AICODEZERO_PORT).
+# Then open http://localhost:3000 (or the port you set as APPBLIPS_PORT).
 services:
   aicodezero:
     build:
@@ -8,17 +8,17 @@ services:
     ports:
       # 127.0.0.1 keeps AppBlips on this computer. It has no sign-in, so
       # anyone who can reach it can spend your API key: keep this prefix.
-      - "127.0.0.1:${AICODEZERO_PORT:-${APPBLIPS_PORT:-3000}}:3000"
+      - "127.0.0.1:${APPBLIPS_PORT:-${AICODEZERO_PORT:-3000}}:3000"
     environment:
       # Fixed inside the container; a PORT in .env is for `npm start`.
       PORT: 3000
       HOST: 0.0.0.0
-      AICODEZERO_PUBLIC_PORT: ${AICODEZERO_PORT:-${APPBLIPS_PORT:-3000}}
+      APPBLIPS_PUBLIC_PORT: ${APPBLIPS_PORT:-${AICODEZERO_PORT:-3000}}
       # Lets LM Studio and Ollama on your computer be reached from inside the
       # container (see the Docker guide for the one setting they need).
-      AICODEZERO_LOCAL_AI_HOST: host.docker.internal
+      APPBLIPS_LOCAL_AI_HOST: host.docker.internal
       # The volume below. Set here so an empty one in .env can't override it.
-      AICODEZERO_DATA_DIR: /data
+      APPBLIPS_DATA_DIR: /data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

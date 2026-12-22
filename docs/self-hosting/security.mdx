@@ -41,7 +41,7 @@ The server you start from source or with Docker has no sign-in, so it's set up t
 
 ### If you open AppBlips to other devices
 
-You open it up if you change `HOST`, remove `127.0.0.1:` from `docker-compose.yml`, or add names to `AICODEZERO_ALLOWED_HOSTS`. From then on, anyone who can reach it can use it. The server has no AI key of its own, but they can use your Unsplash key and content-check key if you set them.
+You open it up if you change `HOST`, remove `127.0.0.1:` from `docker-compose.yml`, or add names to `APPBLIPS_ALLOWED_HOSTS`. From then on, anyone who can reach it can use it. The server has no AI key of its own, but they can use your Unsplash key and content-check key if you set them.
 
 <Warning>
   Put your own sign-in in front first, for example a reverse proxy with a password.

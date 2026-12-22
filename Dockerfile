@@ -28,7 +28,7 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
-    AICODEZERO_DATA_DIR=/data
+    APPBLIPS_DATA_DIR=/data
 
 # Saved keys now live in each visitor's browser, not here. Older versions kept
 # them in this folder, and server.mjs deletes those files at startup, so it

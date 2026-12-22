@@ -12,7 +12,7 @@ import {
 } from '../src/lib/agent.js';
 
 const ORIGIN = 'https://web.appblips.com';
-const ENV = { AICODEZERO_ALLOWED_ORIGINS: ORIGIN };
+const ENV = { APPBLIPS_ALLOWED_ORIGINS: ORIGIN };
 const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;

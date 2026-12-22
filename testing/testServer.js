@@ -27,7 +27,7 @@ const get = (path, { method = 'GET', headers = {}, body } = {}) => new Promise((
 
 before(async () => {
   // A temp cwd, so a developer's own .env isn't loaded into the test.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('OPENAI_') && !k.startsWith('AICODEZERO_')));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('OPENAI_') && !k.startsWith('APPBLIPS_') && !k.startsWith('AICODEZERO_')));
   server = spawn(process.execPath, [`${ROOT}server.js`], { cwd: tmpdir(), env: { ...env, PORT: String(PORT), HOST: '127.0.0.1' } });
   let output = '';
   await new Promise((resolve, reject) => {

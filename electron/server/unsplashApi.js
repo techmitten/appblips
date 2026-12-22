@@ -194,12 +194,12 @@ export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = D
 // key stays in one place and can be changed without a release. Called from
 // the app's own process, so the request carries no Origin and passes that
 // server's other-site check; that server's cache and per-visitor limits
-// apply. AICODEZERO_PHOTO_LIBRARY_URL points elsewhere ('off' turns it off).
+// apply. APPBLIPS_PHOTO_LIBRARY_URL points elsewhere ('off' turns it off).
 export const DEFAULT_PHOTO_LIBRARY_URL = 'https://web.appblips.com';
 const FORWARD_TIMEOUT_MS = 20_000;
 
 export const photoLibraryUrl = (env) => {
-  const value = String(env?.AICODEZERO_PHOTO_LIBRARY_URL ?? '').trim();
+  const value = String(env?.APPBLIPS_PHOTO_LIBRARY_URL ?? env?.AICODEZERO_PHOTO_LIBRARY_URL ?? '').trim();
   if (/^off$/i.test(value)) return '';
   try {
     const url = new URL(value || DEFAULT_PHOTO_LIBRARY_URL);

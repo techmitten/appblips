@@ -134,14 +134,15 @@ test('the system prompt gets the photo library rules except in games', () => {
 
 test('the desktop and Android apps forward to the hosted server unless they have a key', async () => {
   assert.equal(photoLibraryUrl({}), 'https://web.appblips.com');
-  assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'https://my.example/path' }), 'https://my.example');
-  assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'off' }), '');
-  assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'http://plain.example' }), '');
+  assert.equal(photoLibraryUrl({ APPBLIPS_PHOTO_LIBRARY_URL: 'https://my.example/path' }), 'https://my.example');
+  assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'https://legacy.example/path' }), 'https://legacy.example');
+  assert.equal(photoLibraryUrl({ APPBLIPS_PHOTO_LIBRARY_URL: 'off' }), '');
+  assert.equal(photoLibraryUrl({ APPBLIPS_PHOTO_LIBRARY_URL: 'http://plain.example' }), '');
 
   const sent = [];
   const hosted = async (url, init) => { sent.push({ url, init }); return ok({ query: 'bakery', results: [toPhoto(PHOTO)] }); };
   const app = createAppUnsplashApi({ fetch: hosted });
-  const res = await app(request('/api/unsplash/search', { query: 'bakery' }, { origin: 'appblips://app' }), { AICODEZERO_CHAT_ALLOWED_ORIGINS: 'appblips://app' });
+  const res = await app(request('/api/unsplash/search', { query: 'bakery' }, { origin: 'appblips://app' }), { APPBLIPS_CHAT_ALLOWED_ORIGINS: 'appblips://app' });
   assert.equal(res.status, 200);
   assert.equal((await res.json()).results.length, 1);
   assert.equal(sent[0].url, 'https://web.appblips.com/api/unsplash/search');
@@ -154,7 +155,7 @@ test('the desktop and Android apps forward to the hosted server unless they have
   const down = createAppUnsplashApi({ fetch: async () => { throw new TypeError('offline'); } });
   assert.deepEqual(await (await down(request('/api/unsplash/status'), {})).json(), { available: false });
   assert.equal((await down(request('/api/unsplash/search', { query: 'x' }), {})).status, 503);
-  assert.deepEqual(await (await app(request('/api/unsplash/status'), { AICODEZERO_PHOTO_LIBRARY_URL: 'off' })).json(), { available: false });
+  assert.deepEqual(await (await app(request('/api/unsplash/status'), { APPBLIPS_PHOTO_LIBRARY_URL: 'off' })).json(), { available: false });
 
   // With a key of its own, the app searches Unsplash itself.
   const unsplash = stub(() => ok({ results: [PHOTO] }));

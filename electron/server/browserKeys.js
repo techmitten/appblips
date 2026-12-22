@@ -82,11 +82,10 @@ export function createBrowserKeys({ maxSessions = 5000 } = {}) {
 }
 
 // Files where older versions of the browser version kept these keys on the
-// server (in AICODEZERO_DATA_DIR, else ~/.appblips, the folder's
-// name from under the AI Code Zero name), and the sign-in token of
+// server (in APPBLIPS_DATA_DIR, else ~/.appblips), and the sign-in token of
 // the removed AI Credits. Deleted at startup: on a shared server they were
 // whoever saved last's, and nothing reads them any more.
 const LEGACY_KEY_FILES = ['provider-key.json', 'surge-token.json', 'pollinations-key.json', 'pixabay-key.json', 'tavily-key.json', 'credits-key.json'];
 export const removeLegacyKeyFiles = (env = process.env) => Promise.all(LEGACY_KEY_FILES.map(
-  (name) => rm(join(env.AICODEZERO_DATA_DIR || join(homedir(), '.appblips'), name), { force: true }).catch(() => {}),
+  (name) => rm(join(env.APPBLIPS_DATA_DIR || env.AICODEZERO_DATA_DIR || join(homedir(), '.appblips'), name), { force: true }).catch(() => {}),
 ));

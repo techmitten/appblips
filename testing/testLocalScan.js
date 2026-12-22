@@ -17,6 +17,7 @@ test('scans localhost and the private /24 around this machine, skipping its own 
   assert.ok(!hosts.includes('192.168.1.20'), 'own address left to localhost');
   assert.ok(!hosts.some((host) => host.startsWith('203.0.113.')), 'public networks are never scanned');
   assert.equal(hosts.length, 1 + 253);
+  assert.deepEqual(scanHosts({ APPBLIPS_LOCAL_AI_HOST: 'host.docker.internal' }, {}), ['localhost', 'host.docker.internal']);
   assert.deepEqual(scanHosts({ AICODEZERO_LOCAL_AI_HOST: 'host.docker.internal' }, {}), ['localhost', 'host.docker.internal']);
 });
 

@@ -1,8 +1,8 @@
-// Settings were named APPBLIPS_* under the AI Code Zero name. An old name
-// still works when its AICODEZERO_* counterpart isn't set, so existing .env
+// Settings were named AICODEZERO_* under the AI Code Zero name. An old name
+// still works when its APPBLIPS_* counterpart isn't set, so existing .env
 // files and Docker setups keep running. Mutates and returns `env`.
-const LEGACY_PREFIX = 'APPBLIPS_';
-const PREFIX = 'AICODEZERO_';
+const LEGACY_PREFIX = 'AICODEZERO_';
+const PREFIX = 'APPBLIPS_';
 
 export function withLegacyEnv(env) {
   for (const name of Object.keys(env)) {

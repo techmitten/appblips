@@ -234,7 +234,7 @@ test('apps: fail closed when the hosted server can’t answer', async () => {
 test('apps: always AppBlips’s hosted check, whatever the environment says', async () => {
   const sent = [];
   const api = createAppModerationApi({ fetch: async (url) => { sent.push(url); return Response.json({ allowed: true }); } });
-  for (const env of [ENV, { AICODEZERO_MODERATION: 'off' }, { AICODEZERO_MODERATION_URL: 'https://elsewhere.example' }, { AICODEZERO_MODERATION_URL: 'off' }]) {
+  for (const env of [ENV, { APPBLIPS_MODERATION: 'off' }, { APPBLIPS_MODERATION_URL: 'https://elsewhere.example' }, { APPBLIPS_MODERATION_URL: 'off' }]) {
     assert.deepEqual((await read(await api(request({ text: 'x' }), env))).body, { allowed: true });
   }
   assert.deepEqual(sent, Array(4).fill('https://web.appblips.com/api/moderation'));

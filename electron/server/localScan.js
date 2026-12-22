@@ -11,7 +11,7 @@ export const LOCAL_SERVER_PORTS = { lmstudio: 1234, ollama: 11434 };
 const PROBE_TIMEOUT_MS = 1500;
 const CONCURRENCY = 64;
 
-// This machine, the Docker host when one is named (AICODEZERO_LOCAL_AI_HOST),
+// This machine, the Docker host when one is named (APPBLIPS_LOCAL_AI_HOST),
 // then every address of each private IPv4 network this machine is on. Only
 // the /24 around the machine's own address is scanned, however large the
 // network, and only for private ranges.
@@ -21,7 +21,7 @@ const isPrivateIpv4 = (address) => (
 
 export function scanHosts(env = {}, interfaces = networkInterfaces()) {
   const hosts = ['localhost'];
-  const dockerHost = String(env.AICODEZERO_LOCAL_AI_HOST || env.APPBLIPS_LOCAL_AI_HOST || '').trim();
+  const dockerHost = String(env.APPBLIPS_LOCAL_AI_HOST || env.AICODEZERO_LOCAL_AI_HOST || '').trim();
   if (dockerHost) hosts.push(dockerHost);
   const own = new Set();
   const prefixes = new Set();

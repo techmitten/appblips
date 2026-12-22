@@ -8,7 +8,7 @@ You can change how the browser version of AppBlips behaves with a `.env` file: a
 
 **Every setting is optional.** The AI provider, key and model are always chosen in **Settings → AI**, never in `.env`. Each person's key stays in their own browser. The desktop app doesn't read `.env` at all.
 
-Settings start with `AICODEZERO_`, from when the app was called AI Code Zero. The older `APPBLIPS_` names still work, so an existing `.env` needs no changes.
+Settings start with `APPBLIPS_`. The older `AICODEZERO_` names (from when the app was called AI Code Zero) still work, so an existing `.env` needs no changes.
 
 ## Create the file
 
@@ -22,7 +22,7 @@ Settings start with `AICODEZERO_`, from when the app was called AI Code Zero. Th
   The Access Key of an Unsplash app you register at [unsplash.com/developers](https://unsplash.com/developers). With it, the AI uses real, credited Unsplash photos in websites and apps, and you can add or replace pictures with Unsplash photos from the [right-click menu](/features/editing-apps#photos-from-unsplash). Nobody needs an Unsplash account, and games don't use it. Everyone on your server shares the key's hourly limit: 50 requests for a new app, 1,000 once Unsplash approves it for production. To make that go further, each search is cached for an hour and each visitor can make 50 searches an hour. You don't need the Secret Key.
 </ParamField>
 
-<ParamField body="AICODEZERO_PHOTO_LIBRARY_URL" type="string" default="https://web.appblips.com">
+<ParamField body="APPBLIPS_PHOTO_LIBRARY_URL" type="string" default="https://web.appblips.com">
   For the desktop app, which holds no Unsplash key: the AppBlips server their photo searches go to. Set it to `off` to turn the photo library off.
 </ParamField>
 
@@ -35,10 +35,10 @@ Settings start with `AICODEZERO_`, from when the app was called AI Code Zero. Th
 ## Server
 
 <ParamField body="PORT" type="number" default="3000">
-  The port `npm start` listens on. Docker ignores it. Use `AICODEZERO_PORT` instead.
+  The port `npm start` listens on. Docker ignores it. Use `APPBLIPS_PORT` instead.
 </ParamField>
 
-<ParamField body="AICODEZERO_PORT" type="number" default="3000">
+<ParamField body="APPBLIPS_PORT" type="number" default="3000">
   Docker only. The port on your computer where you open AppBlips.
 </ParamField>
 
@@ -46,19 +46,19 @@ Settings start with `AICODEZERO_`, from when the app was called AI Code Zero. Th
   `npm start` only. The network address the server listens on. The default lets only your own computer connect. Change it only if you put your own sign-in in front. See [Security](/self-hosting/security#if-you-open-appblips-to-other-devices).
 </ParamField>
 
-<ParamField body="AICODEZERO_ALLOWED_HOSTS" type="string">
+<ParamField body="APPBLIPS_ALLOWED_HOSTS" type="string">
   AppBlips only answers when opened as `localhost`, `127.0.0.1` or `[::1]`. To use another name, such as a reverse proxy's domain, list it here. Separate names with commas, without `http://` or a port. Example: `appblips.home.example`.
 </ParamField>
 
-<ParamField body="AICODEZERO_CHAT_ALLOWED_ORIGINS" type="string">
+<ParamField body="APPBLIPS_CHAT_ALLOWED_ORIGINS" type="string">
   AppBlips refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open AppBlips at, separated by commas. Example: `https://appblips.home.example`.
 </ParamField>
 
-<ParamField body="AICODEZERO_LOCAL_AI_HOST" type="string">
+<ParamField body="APPBLIPS_LOCAL_AI_HOST" type="string">
   Self-hosted only. When AppBlips runs inside Docker, `localhost` points to the container itself. Setting this rewrites `localhost`, `127.0.0.1`, and `[::1]` URLs for LM Studio and Ollama to this host (`docker-compose.yml` sets `host.docker.internal`). LAN IP addresses and custom hostnames (such as another Docker Compose service) are used as entered.
 </ParamField>
 
-<ParamField body="AICODEZERO_DATA_DIR" type="string" default="~/.appblips">
+<ParamField body="APPBLIPS_DATA_DIR" type="string" default="~/.appblips">
   Older AppBlips versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
 </ParamField>
 

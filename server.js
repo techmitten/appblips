@@ -135,7 +135,7 @@ async function serveStatic(req, res) {
 
 const server = createServer((req, res) => {
   if (!hostAllowed(req.headers.host || '')) {
-    sendText(res, 403, `This address isn't allowed. To open AppBlips at ${req.headers.host || 'this address'}, add it to AICODEZERO_ALLOWED_HOSTS and restart.`);
+    sendText(res, 403, `This address isn't allowed. To open AppBlips at ${req.headers.host || 'this address'}, add it to APPBLIPS_ALLOWED_HOSTS and restart.`);
     return;
   }
 
@@ -287,5 +287,5 @@ server.listen(PORT, HOST, () => {
   // Inside Docker, HOST is 0.0.0.0 but the address to open is the published
   // one; localhost is right for the default compose file.
   const shown = HOST === '0.0.0.0' || HOST === '::' || HOST === '127.0.0.1' ? 'localhost' : HOST;
-  console.log(`AppBlips is running. Open http://${shown}:${process.env.AICODEZERO_PUBLIC_PORT || PORT} in your browser.`);
+  console.log(`AppBlips is running. Open http://${shown}:${process.env.APPBLIPS_PUBLIC_PORT || process.env.AICODEZERO_PUBLIC_PORT || PORT} in your browser.`);
 });

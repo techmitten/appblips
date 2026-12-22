@@ -8,7 +8,7 @@ const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 export const hostAllowed = (hostHeader, env = process.env) => {
   let hostname = '';
   try { hostname = new URL(`http://${hostHeader}`).hostname.toLowerCase(); } catch { return false; }
-  const extraHosts = String(env.AICODEZERO_ALLOWED_HOSTS || '')
+  const extraHosts = String(env.APPBLIPS_ALLOWED_HOSTS ?? env.AICODEZERO_ALLOWED_HOSTS ?? '')
     .split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
   return LOCAL_HOSTNAMES.has(hostname) || hostname.endsWith('.localhost') || extraHosts.includes(hostname);
 };

@@ -60,17 +60,17 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
     Another program is using port 3000. Start AppBlips on another port.
 
     - **From source** (macOS or Linux): `PORT=3001 npm start`. On Windows PowerShell: `$env:PORT=3001; npm start`. Then open `http://localhost:3001`.
-    - **Docker:** add `AICODEZERO_PORT=3001` to a `.env` file and run `docker compose up -d` again. See [Use another port](/self-hosting/docker#use-another-port).
+    - **Docker:** add `APPBLIPS_PORT=3001` to a `.env` file and run `docker compose up -d` again. See [Use another port](/self-hosting/docker#use-another-port).
 
     A new port is a new address, so it starts with no projects. Open the old address first and follow [Back up or move your projects](/quickstart-desktop#back-up-or-move-your-projects).
   </Accordion>
 
   <Accordion title="&quot;This address isn't allowed&quot;">
-    AppBlips only answers on `localhost` and `127.0.0.1`. Open [http://localhost:3000](http://localhost:3000). To use another name, such as behind a reverse proxy, add it to `AICODEZERO_ALLOWED_HOSTS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
+    AppBlips only answers on `localhost` and `127.0.0.1`. Open [http://localhost:3000](http://localhost:3000). To use another name, such as behind a reverse proxy, add it to `APPBLIPS_ALLOWED_HOSTS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
   </Accordion>
 
   <Accordion title="&quot;Requests from other sites are not allowed.&quot;">
-    AppBlips thinks the request came from another website. This usually happens behind a reverse proxy. Add the exact address you open AppBlips at to `AICODEZERO_CHAT_ALLOWED_ORIGINS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
+    AppBlips thinks the request came from another website. This usually happens behind a reverse proxy. Add the exact address you open AppBlips at to `APPBLIPS_CHAT_ALLOWED_ORIGINS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
   </Accordion>
 
   <Accordion title="&quot;Choose an AI provider and add your API key in Settings → AI.&quot;">

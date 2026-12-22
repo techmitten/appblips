@@ -13,7 +13,7 @@ import { AGENT_REOPENED_NOTE, MODERATION_PASS_TTL_MS, signModerationPass } from 
 import { truncateAgentHistory } from '../src/lib/agent.js';
 
 const ORIGIN = 'https://web.appblips.com';
-const ENV = { AICODEZERO_ALLOWED_ORIGINS: ORIGIN };
+const ENV = { APPBLIPS_ALLOWED_ORIGINS: ORIGIN };
 
 const memoryTokens = (id = 'octo', key = 'sk_user') => {
   const state = { id, key };

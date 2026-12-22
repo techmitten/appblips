@@ -718,7 +718,7 @@ export function createAndroidBuildForwardApi({
           return json(200, { apps: [] });
         }
         return json(503, {
-          error: 'Signed in with local dev Clerk. Live Android builds require web.appblips.com or a local Worker (AICODEZERO_ANDROID_BUILD_URL).',
+          error: 'Signed in with local dev Clerk. Live Android builds require web.appblips.com or a local Worker (APPBLIPS_ANDROID_BUILD_URL).',
         });
       }
     }

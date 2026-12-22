@@ -24,12 +24,12 @@ const toChatCompletionsUrl = (baseUrl) => {
 };
 
 // Inside a Docker container, localhost is the container itself.
-// AICODEZERO_LOCAL_AI_HOST names the machine that runs LM Studio or Ollama
+// APPBLIPS_LOCAL_AI_HOST names the machine that runs LM Studio or Ollama
 // instead (docker-compose.yml sets host.docker.internal). Only loopback URLs
 // are rewritten; LAN IPs and custom hostnames (e.g. a Compose service name)
 // are left untouched.
 export const localServerUrl = (env, provider) => {
-  const host = String(env?.AICODEZERO_LOCAL_AI_HOST || env?.APPBLIPS_LOCAL_AI_HOST || '').trim();
+  const host = String(env?.APPBLIPS_LOCAL_AI_HOST || env?.AICODEZERO_LOCAL_AI_HOST || '').trim();
   if (!provider?.local || !host) return provider?.baseUrl || '';
   try {
     const url = new URL(provider.baseUrl);
@@ -72,7 +72,7 @@ export const isForeignOrigin = (request, env) => {
     own = `${url.protocol}//${url.host}`;
   } catch { /* invalid request URL: nothing matches */ }
   if (own && origin === own) return false;
-  const allowed = String(env.AICODEZERO_CHAT_ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
+  const allowed = String(env.APPBLIPS_CHAT_ALLOWED_ORIGINS ?? env.AICODEZERO_CHAT_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
   return !allowed.includes(origin);
 };
 
