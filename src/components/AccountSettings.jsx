@@ -80,10 +80,13 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
   };
 
   const handleDeleteConfirm = async () => {
+    if (!confirmReady || isDeleting) return;
     setIsDeleting(true);
     setDeleteError('');
     try {
-      await deleteAndroidAccount();
+      await deleteAndroidAccount({
+        onReverifyStart: () => setConfirmDelete(false),
+      });
       setConfirmDelete(false);
       setConfirmText('');
       onAccountDeleted?.();
@@ -181,6 +184,11 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
             ? 'Permanently delete your account and sign out. You will lose access to any App Publisher (Beta) apps and signing keys tied to this account. Your local projects in AppBlips are not affected.'
             : 'Self-service account deletion is disabled for this account.'
         }
+        details={
+          !confirmDelete && deleteError
+            ? <p role="alert" className="text-xs text-red-600 leading-relaxed">{deleteError}</p>
+            : null
+        }
       >
         <button
           type="button"
@@ -216,7 +224,12 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
               Your account will be permanently deleted and you will be signed out. You will lose access to any App Publisher (Beta) apps and signing keys tied to this account. Your local projects in AppBlips will not be removed.
             </span>
           </div>
-          <div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleDeleteConfirm();
+            }}
+          >
             <label htmlFor="delete-account-confirm" className="block text-xs font-medium text-slate-700 mb-1.5">
               Type <span className="font-mono font-semibold">DELETE</span> to confirm
             </label>
@@ -226,12 +239,13 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               disabled={isDeleting}
+              autoFocus
               autoComplete="off"
               spellCheck={false}
               placeholder="DELETE"
               className={FIELD_CLASS}
             />
-          </div>
+          </form>
           {deleteError && (
             <p role="alert" className="text-xs text-red-600 leading-relaxed">
               {deleteError}

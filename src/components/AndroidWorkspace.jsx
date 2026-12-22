@@ -325,9 +325,17 @@ export default function AndroidWorkspace({
     }
   };
 
-  // Clear the pending OAuth return state once sign-in has completed.
+  // Clear the pending OAuth return state once sign-in has completed, and clear
+  // account-scoped build data when signed out or after account deletion.
   useEffect(() => {
-    if (user) clearPendingAndroidAuth();
+    if (user) {
+      clearPendingAndroidAuth();
+      return;
+    }
+    clearTimeout(pollTimerRef.current);
+    setApps([]);
+    setSelectedAppId('');
+    setJob(null);
   }, [user]);
 
   // Restore the project that was selected before OAuth redirected away, once

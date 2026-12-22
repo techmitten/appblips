@@ -17,7 +17,7 @@ import { EnhancedWebsitesSetting } from './EnhancedWebsitesSetting';
 import {
   SelectMenu, SettingRow, Switch, TabList, PRIMARY_BUTTON, SECONDARY_BUTTON, TAB_PANEL_CLASS,
 } from './SettingControls';
-import { isDesktop } from '../lib/desktop';
+import { isDesktop, isAndroidPublisherEnabled } from '../lib/desktop';
 import {
   CHAT_FONT_OPTIONS,
   loadCheckUpdates, saveCheckUpdates,
@@ -80,7 +80,8 @@ function ReasoningSetting({ value, onChange, reasoning }) {
 
 const GENERIC_REASONING = { ...staticReasoningLevels(null), providerId: null, model: null };
 
-const TABS_BEFORE_ACCOUNT = [
+const ACCOUNT_TAB = { id: 'account', label: 'Account', Icon: User };
+const BASE_TABS = [
   { id: 'appearance', label: 'Appearance', Icon: Palette },
   { id: 'workspace', label: 'Workspace', Icon: LayoutGrid },
   { id: 'ai', label: 'AI', Icon: Sparkles },
@@ -89,14 +90,10 @@ const TABS_BEFORE_ACCOUNT = [
   { id: 'tools', label: 'Tools', Icon: Wrench },
   { id: 'skills', label: 'Skills', Icon: Lightbulb },
   { id: 'data', label: 'Data', Icon: HardDrive },
-];
-const ACCOUNT_TAB = { id: 'account', label: 'Account', Icon: User };
-const TABS_AFTER_ACCOUNT = [
   { id: 'about', label: 'About', Icon: Info },
   { id: 'danger', label: 'Danger Zone', Icon: ShieldAlert },
 ];
-const BASE_TABS = [...TABS_BEFORE_ACCOUNT, ...TABS_AFTER_ACCOUNT];
-const ALL_TABS = [...TABS_BEFORE_ACCOUNT, ACCOUNT_TAB, ...TABS_AFTER_ACCOUNT];
+const ALL_TABS = [ACCOUNT_TAB, ...BASE_TABS];
 const TAB_STORAGE_KEY = 'orion-settings-tab';
 
 const loadTab = (tabs) => {
@@ -170,7 +167,7 @@ export default function SettingsModal({
   seoProject = null,
   galleryProject = null,
 }) {
-  const [clerkUser, setClerkUser] = useState(() => getAndroidClerkUser());
+  const [clerkUser, setClerkUser] = useState(() => (isAndroidPublisherEnabled ? getAndroidClerkUser() : null));
   const tabs = useMemo(() => (clerkUser ? ALL_TABS : BASE_TABS), [clerkUser]);
   const [tab, setTab] = useState(() => (tabs.some((t) => t.id === initialTab) ? initialTab : loadTab(tabs)));
   const activeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
@@ -188,6 +185,7 @@ export default function SettingsModal({
   };
 
   useEffect(() => {
+    if (!isAndroidPublisherEnabled) return undefined;
     let active = true;
     const onClerkChange = (nextUser) => {
       if (!active) return;
@@ -201,13 +199,10 @@ export default function SettingsModal({
         } catch { /* storage unavailable */ }
       }
     };
-    let unsubscribe = subscribeAndroidClerk(onClerkChange);
+    const unsubscribe = subscribeAndroidClerk(onClerkChange);
     if (!getAndroidClerkUser()) {
       restoreAndroidClerkUserIfSignedIn().then((restored) => {
-        if (!active) return;
-        if (restored) setClerkUser(restored);
-        unsubscribe();
-        unsubscribe = subscribeAndroidClerk(onClerkChange);
+        if (active && restored) setClerkUser(restored);
       }).catch(() => {});
     }
     return () => {

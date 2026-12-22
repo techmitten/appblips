@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  FolderOpen, Settings, PanelLeftClose, PanelLeftOpen, Plus,
+  FolderOpen, Settings, PanelLeftClose, PanelLeftOpen, Plus, User,
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
   Sparkles, LayoutTemplate, FolderUp, Store, Rocket, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
@@ -9,9 +9,14 @@ import {
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
-import { isDesktop, isWeb, desktopBridge } from '../lib/desktop';
+import { isDesktop, isAndroidPublisherEnabled, desktopBridge } from '../lib/desktop';
 import { loadHeroRailCollapsed, saveHeroRailCollapsed } from '../lib/config';
 import { displayBuildPrompt } from '../lib/buildMessages';
+import {
+  getAndroidClerkUser,
+  subscribeAndroidClerk,
+  restoreAndroidClerkUserIfSignedIn,
+} from '../lib/androidClerk';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
@@ -129,6 +134,7 @@ export default function HeroSidebar({
   currentProjectId = null,
   onLoadProject,
   onOpenSettings,
+  onOpenAccount,
   onOpenExtensions,
   workspaceActive = false,
   buildPaneCollapsed = false,
@@ -147,6 +153,24 @@ export default function HeroSidebar({
   canNewChat = false,
 }) {
   const recentProjects = recents.slice(0, MAX_RECENTS);
+
+  const [clerkUser, setClerkUser] = useState(() => (isAndroidPublisherEnabled ? getAndroidClerkUser() : null));
+  useEffect(() => {
+    if (!isAndroidPublisherEnabled) return undefined;
+    let active = true;
+    const unsubscribe = subscribeAndroidClerk((nextUser) => {
+      if (active) setClerkUser(nextUser);
+    });
+    if (!getAndroidClerkUser()) {
+      restoreAndroidClerkUserIfSignedIn().then((restored) => {
+        if (active && restored) setClerkUser(restored);
+      }).catch(() => {});
+    }
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   // Desktop rail starts expanded and persists the user's collapse choice.
   const [collapsed, setCollapsed] = useState(() => loadHeroRailCollapsed());
@@ -170,7 +194,7 @@ export default function HeroSidebar({
 
   // On the home page the studio you are in is the current one.
   const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
-  const showPublish = isWeb && Boolean(onNewProject);
+  const showPublish = isAndroidPublisherEnabled && Boolean(onNewProject);
   const handlePublish = () => {
     if (currentStudio !== 'android') onNewProject?.('android');
     else onAndroidCheck?.();
@@ -491,6 +515,9 @@ export default function HeroSidebar({
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
         {/* Settings */}
+        {clerkUser && onOpenAccount && (
+          <RailItem icon={User} caption="Account" expandedLabel="Account" tip="Manage your account" collapsed={collapsed} onClick={onOpenAccount} />
+        )}
         <RailItem icon={Plug} caption="Extensions" expandedLabel="Extensions" tip="Connect services like forms, payments and analytics" collapsed={collapsed} tour="extensions" onClick={onOpenExtensions} />
         <RailItem icon={Settings} caption="Settings" expandedLabel="Settings" collapsed={collapsed} tour="settings" onClick={onOpenSettings} />
         <RailItem
@@ -712,6 +739,11 @@ export default function HeroSidebar({
           </button>
           <div className="studio-menu-sep" role="separator" />
           <p className="studio-menu-heading">Settings</p>
+          {clerkUser && onOpenAccount && (
+            <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenAccount)}>
+              <User size={18} aria-hidden="true" /> Account
+            </button>
+          )}
           <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenExtensions)}>
             <Plug size={18} aria-hidden="true" /> Extensions
           </button>

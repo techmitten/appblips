@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense } fro
 import { startUserMessage } from './lib/messageId';
 import { flushSync } from 'react-dom';
 import './App.css';
-import { isDesktop, isWeb, providerApi, clearBrowserProjectStore } from './lib/desktop';
+import { isDesktop, isWeb, isAndroidPublisherEnabled, providerApi, clearBrowserProjectStore } from './lib/desktop';
 
 const BuildPanel = lazy(() => import('./components/BuildPanel'));
 const BUILD_PANE_WIDTH = 'lg:w-(--build-pane-w)';
@@ -22,6 +22,8 @@ import {
   loadAndroidClerk,
   getAndroidClerkUser,
   openAndroidSignIn,
+  restoreAndroidClerkUserIfSignedIn,
+  signOutAndroid,
 } from './lib/androidClerk';
 import { fetchAndroidConfig } from './lib/androidBuildClient';
 import { isProjectNameTaken } from './lib/projectsStorage';
@@ -288,8 +290,8 @@ export default function App({ coldStart = false }) {
     const isHttpWeb = isWeb && /^https?:$/i.test(window.location.protocol);
     const cleanPath = isHttpWeb ? window.location.pathname.replace(/\/+$/, '').toLowerCase() : '';
     initialAgentRouteRef.current = ['/live-agent', '/agent', '/live-agent/signin', '/agent/signin'].includes(cleanPath) ? 'agent' : '';
-    const pendingAndroidAuth = isHttpWeb ? readPendingAndroidAuth() : null;
-    if (isHttpWeb && (isAndroidStudioPath(cleanPath) || pendingAndroidAuth)) {
+    const pendingAndroidAuth = isAndroidPublisherEnabled && isHttpWeb ? readPendingAndroidAuth() : null;
+    if (isAndroidPublisherEnabled && isHttpWeb && (isAndroidStudioPath(cleanPath) || pendingAndroidAuth)) {
       initialAndroidRouteRef.current = {
         key: Date.now(),
         project: null,
@@ -313,6 +315,7 @@ export default function App({ coldStart = false }) {
   }, []);
 
   const promptAndroidSignInIfNeeded = useCallback(async () => {
+    if (!isAndroidPublisherEnabled) return;
     try {
       const cfg = await fetchAndroidConfig();
       if (studioModeRef.current !== 'android') return;
@@ -2133,7 +2136,7 @@ export default function App({ coldStart = false }) {
       return;
     }
     if (studioMode === 'android') {
-      if (isWeb) setAndroidSession({ key: Date.now(), project: null, step: 'build' });
+      if (isAndroidPublisherEnabled) setAndroidSession({ key: Date.now(), project: null, step: 'build' });
       setPrompt('');
       return;
     }
@@ -3116,7 +3119,7 @@ export default function App({ coldStart = false }) {
     }
     const nextStudio = target?.cycleStudio ?? target;
     if (nextStudio !== 'auto' && !Object.hasOwn(STUDIO_MODES, nextStudio)) return;
-    if (nextStudio === 'android' && !isWeb) return;
+    if (nextStudio === 'android' && !isAndroidPublisherEnabled) return;
     // Switching studios on the home page keeps the draft and message mode.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(nextStudio);
@@ -3404,6 +3407,15 @@ export default function App({ coldStart = false }) {
     // And the Tavily connector's key.
     const tavily = await forgetTavilyKey();
     if (tavily.error) logError('Could not remove the Tavily key during reset', tavily.error);
+    // And the App Publisher (Beta) Clerk session cookie, which survives localStorage.clear().
+    if (isAndroidPublisherEnabled) {
+      try {
+        await restoreAndroidClerkUserIfSignedIn();
+        await signOutAndroid();
+      } catch (err) {
+        logError('Could not sign out of App Publisher during reset', err);
+      }
+    }
     try {
       const mcp = await runMcp('clear');
       if (mcp.error) logError('Could not clear the MCP servers during reset', mcp.error);
@@ -3879,6 +3891,7 @@ export default function App({ coldStart = false }) {
         onRenameProject={renameProject}
         onDeleteProject={handleDeleteProject}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenAccount={() => { setSettingsInitialTab('account'); setIsSettingsOpen(true); }}
         onOpenExtensions={() => { setSettingsInitialTab('connectors'); setIsSettingsOpen(true); }}
         isResuming={isResumingProject}
         versionsCount={versions.length}
@@ -3896,12 +3909,12 @@ export default function App({ coldStart = false }) {
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
         androidProjects={myProjects}
-        onOpenAndroidStudio={isWeb ? ({ project = null, step = 'build' } = {}) => {
+        onOpenAndroidStudio={isAndroidPublisherEnabled ? ({ project = null, step = 'build' } = {}) => {
           setStudioMode('android');
           studioModeRef.current = 'android';
           setAndroidSession({ key: Date.now(), project, step });
         } : null}
-        workspace={isWeb && androidSession ? (
+        workspace={isAndroidPublisherEnabled && androidSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading App Publisher (Beta)…</div>}>
               <AndroidWorkspace
@@ -4042,7 +4055,7 @@ export default function App({ coldStart = false }) {
                 onExportHtml={handleExportHtml}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}
                 // Imported projects can't be built in Android Studio yet (web-only).
-                onBuildAndroid={isWeb && studioMode !== 'agent' && !isImportedProject({ versions }) ? () => {
+                onBuildAndroid={isAndroidPublisherEnabled && studioMode !== 'agent' && !isImportedProject({ versions }) ? () => {
                   const currentProj = myProjects.find((p) => p.id === currentProjectId) || {
                     id: currentProjectId || null,
                     name: projectName || 'My App',

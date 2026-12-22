@@ -768,3 +768,209 @@ export function createAndroidBuildForwardApi({
     }
   };
 }
+
+const SVIX_TOLERANCE_SEC = 5 * 60;
+
+const readHeader = (headers, name) => {
+  if (!headers) return '';
+  if (typeof headers.get === 'function') return headers.get(name) || '';
+  const target = name.toLowerCase();
+  for (const [key, val] of Object.entries(headers)) {
+    if (key.toLowerCase() === target) return String(val || '');
+  }
+  return '';
+};
+
+const timingSafeEqualBytes = (a, b) => {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a[i] ^ b[i];
+  return diff === 0;
+};
+
+// Verifies a Clerk/Svix webhook HMAC-SHA256 signature using Web Crypto only.
+export async function verifyClerkWebhookSignature({
+  rawBody,
+  headers,
+  secret,
+  now = Date.now,
+} = {}) {
+  const rawSecret = String(secret || '').trim();
+  if (!rawSecret) return false;
+  const svixId = readHeader(headers, 'svix-id').trim();
+  const svixTimestamp = readHeader(headers, 'svix-timestamp').trim();
+  const svixSignature = readHeader(headers, 'svix-signature').trim();
+  if (!svixId || !svixTimestamp || !svixSignature) return false;
+  if (!/^\d+$/.test(svixTimestamp)) return false;
+
+  const tsSec = Number(svixTimestamp);
+  const nowSec = Math.floor(now() / 1000);
+  if (!Number.isFinite(tsSec) || Math.abs(nowSec - tsSec) > SVIX_TOLERANCE_SEC) return false;
+
+  let keyBytes;
+  try {
+    const encoded = rawSecret.startsWith('whsec_') ? rawSecret.slice('whsec_'.length) : rawSecret;
+    keyBytes = base64ToBytes(encoded);
+  } catch {
+    return false;
+  }
+  if (!keyBytes.length) return false;
+
+  let expected;
+  try {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      keyBytes,
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign'],
+    );
+    const payload = new TextEncoder().encode(`${svixId}.${svixTimestamp}.${String(rawBody ?? '')}`);
+    expected = new Uint8Array(await crypto.subtle.sign('HMAC', key, payload));
+  } catch {
+    return false;
+  }
+
+  for (const entry of svixSignature.split(/\s+/)) {
+    const comma = entry.indexOf(',');
+    if (comma === -1) continue;
+    const version = entry.slice(0, comma);
+    const sigB64 = entry.slice(comma + 1);
+    if (version !== 'v1' || !sigB64) continue;
+    try {
+      const provided = base64ToBytes(sigB64);
+      if (timingSafeEqualBytes(provided, expected)) return true;
+    } catch { /* ignore malformed signature entry */ }
+  }
+  return false;
+}
+
+// Deletes all App Publisher (Beta) data tied to a Clerk user across D1, R2,
+// and (best-effort) unfinished build jobs on the home build server.
+export async function deleteUserAndroidData({
+  userId,
+  db,
+  buildsR2 = null,
+  keystoresR2 = null,
+  env = {},
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const uid = String(userId || '').trim();
+  if (!uid || !db) {
+    return { appsDeleted: 0, buildsDeleted: 0, keystoresDeleted: 0, artifactsDeleted: 0, jobsCancelled: 0 };
+  }
+
+  const { results: buildRows = [] } = await db.prepare(
+    'SELECT job_id, status, artifacts_json FROM android_builds WHERE user_id = ?',
+  ).bind(uid).all();
+  const { results: appRows = [] } = await db.prepare(
+    'SELECT id, keystore_backup_key FROM android_apps WHERE user_id = ?',
+  ).bind(uid).all();
+
+  let jobsCancelled = 0;
+  const base = buildServerUrl(env);
+  if (base) {
+    const activeRows = buildRows.filter((row) => row?.job_id && !TERMINAL_STATUSES.has(row.status));
+    await Promise.all(activeRows.map(async (row) => {
+      try {
+        const res = await fetchImpl(`${base}/v1/jobs/${encodeURIComponent(row.job_id)}`, {
+          method: 'DELETE',
+          headers: buildServerHeaders(env, { accept: 'application/json' }),
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+        });
+        if (res.ok) jobsCancelled += 1;
+      } catch (err) {
+        console.warn('[clerk-webhook] could not cancel build job:', row.job_id, err?.message || err);
+      }
+    }));
+  }
+
+  // Delete child rows first to satisfy android_builds.app_id -> android_apps.id.
+  await db.prepare('DELETE FROM android_builds WHERE user_id = ?').bind(uid).run();
+  await db.prepare('DELETE FROM android_apps WHERE user_id = ?').bind(uid).run();
+
+  const keystoreKeys = new Set();
+  for (const app of appRows) {
+    if (app?.keystore_backup_key) keystoreKeys.add(app.keystore_backup_key);
+  }
+  const artifactKeys = new Set();
+  for (const build of buildRows) {
+    const artifacts = safeJsonParse(build?.artifacts_json, []);
+    if (!Array.isArray(artifacts)) continue;
+    for (const art of artifacts) {
+      if (art?.r2Key) artifactKeys.add(art.r2Key);
+    }
+  }
+
+  let keystoresDeleted = 0;
+  if (keystoresR2) {
+    await Promise.all([...keystoreKeys].map(async (key) => {
+      try {
+        await keystoresR2.delete(key);
+        keystoresDeleted += 1;
+      } catch (err) {
+        console.warn('[clerk-webhook] could not delete keystore backup:', key, err?.message || err);
+      }
+    }));
+  }
+
+  let artifactsDeleted = 0;
+  if (buildsR2) {
+    await Promise.all([...artifactKeys].map(async (key) => {
+      try {
+        await buildsR2.delete(key);
+        artifactsDeleted += 1;
+      } catch (err) {
+        console.warn('[clerk-webhook] could not delete build artifact:', key, err?.message || err);
+      }
+    }));
+  }
+
+  return {
+    appsDeleted: appRows.length,
+    buildsDeleted: buildRows.length,
+    keystoresDeleted,
+    artifactsDeleted,
+    jobsCancelled,
+  };
+}
+
+// POST /api/webhooks/clerk — Svix-verified Clerk webhook handler that purges
+// a deleted user's Android build records, encrypted keystore backups, and
+// build artifacts when Clerk emits `user.deleted`.
+export function createClerkWebhookApi({
+  fetch: fetchImpl = globalThis.fetch,
+  now = Date.now,
+} = {}) {
+  return async function handleClerkWebhookApi(request, env, {
+    db = env?.DB,
+    buildsR2 = env?.ANDROID_BUILDS_R2,
+    keystoresR2 = env?.ANDROID_KEYSTORES_R2,
+  } = {}) {
+    if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
+    const secret = String(env?.CLERK_WEBHOOK_SECRET || '').trim();
+    if (!secret) return json(503, { error: 'Clerk webhook is not configured.' });
+
+    const rawBody = await request.text();
+    const ok = await verifyClerkWebhookSignature({ rawBody, headers: request.headers, secret, now });
+    if (!ok) return json(401, { error: 'Invalid webhook signature.' });
+
+    const event = safeJsonParse(rawBody, null);
+    if (!event || typeof event !== 'object') return json(400, { error: 'Invalid webhook payload.' });
+    if (event.type !== 'user.deleted') return json(200, { ok: true, ignored: true });
+
+    const userId = typeof event?.data?.id === 'string' ? event.data.id.trim() : '';
+    if (!userId) return json(400, { error: 'Missing user ID in user.deleted event.' });
+    if (!db) return json(503, { error: 'Database is not available.' });
+
+    const summary = await deleteUserAndroidData({
+      userId,
+      db,
+      buildsR2,
+      keystoresR2,
+      env,
+      fetchImpl,
+    });
+    return json(200, { ok: true, ...summary });
+  };
+}

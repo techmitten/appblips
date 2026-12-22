@@ -12,7 +12,10 @@ import {
   summarizeAndroidClerkUser,
   syncAndroidClerkSignedInHint,
   hasAndroidClerkSessionHint,
+  isClerkReverificationError,
   clerkErrorMessage,
+  signOutAndroid,
+  deleteAndroidAccount,
 } from '../src/lib/androidClerk.js';
 
 function createMemoryStorage() {
@@ -170,4 +173,154 @@ test('clerkErrorMessage prefers Clerk longMessage, then message, then fallback',
   );
   assert.equal(clerkErrorMessage(new Error('Network error')), 'Network error');
   assert.equal(clerkErrorMessage({}, 'Fallback error'), 'Fallback error');
+});
+
+test('isClerkReverificationError detects session_reverification_required', () => {
+  assert.equal(
+    isClerkReverificationError({ errors: [{ code: 'session_reverification_required' }] }),
+    true,
+  );
+  assert.equal(
+    isClerkReverificationError({ errors: [{ code: 'some_other_error' }] }),
+    false,
+  );
+  assert.equal(isClerkReverificationError(new Error('oops')), false);
+});
+
+test('deleteAndroidAccount handles missing user, success without navigation, and signOut errors', async () => {
+  const storage = createMemoryStorage();
+  const sessionStorage = createMemoryStorage();
+
+  await assert.rejects(
+    () => deleteAndroidAccount({ clerk: null, storage, sessionStorage }),
+    /not signed in/i,
+  );
+
+  // Successful delete clears storage hints and passes a callback to signOut()
+  // so Clerk does not force a full-page redirect.
+  savePendingAndroidAuth({ step: 'publish', projectId: 'proj_1' }, sessionStorage);
+  syncAndroidClerkSignedInHint(true, storage);
+  let deletedCalls = 0;
+  let signOutCallback = null;
+  const fakeClerk = {
+    user: {
+      id: 'user_del_1',
+      delete: async () => { deletedCalls += 1; },
+    },
+    session: { id: 'sess_1' },
+    signOut: async (cb) => { signOutCallback = cb; },
+  };
+  await deleteAndroidAccount({ clerk: fakeClerk, storage, sessionStorage });
+  assert.equal(deletedCalls, 1);
+  assert.equal(typeof signOutCallback, 'function');
+  assert.equal(storage.getItem(ANDROID_CLERK_SIGNED_IN_HINT_KEY), null);
+  assert.equal(sessionStorage.getItem(ANDROID_AUTH_RETURN_KEY), null);
+
+  // When signOut() throws after user.delete() succeeded, deletion still succeeds.
+  syncAndroidClerkSignedInHint(true, storage);
+  await deleteAndroidAccount({
+    clerk: {
+      user: { id: 'user_del_2', delete: async () => {} },
+      session: { id: 'sess_2' },
+      signOut: async () => { throw new Error('already invalidated'); },
+    },
+    storage,
+    sessionStorage,
+  });
+  assert.equal(storage.getItem(ANDROID_CLERK_SIGNED_IN_HINT_KEY), null);
+});
+
+test('deleteAndroidAccount runs reverification and retries once, or fails cleanly if cancelled/unavailable', async () => {
+  const storage = createMemoryStorage();
+  const sessionStorage = createMemoryStorage();
+  const reverErr = { errors: [{ code: 'session_reverification_required', longMessage: 'Step-up required.' }] };
+
+  // Reverification succeeds -> retries delete() once and succeeds.
+  let attempts = 0;
+  let reverifyStarted = 0;
+  await deleteAndroidAccount({
+    clerk: {
+      user: {
+        id: 'user_rev_1',
+        delete: async () => {
+          attempts += 1;
+          if (attempts === 1) throw reverErr;
+        },
+      },
+      session: null,
+      __internal_openReverification: ({ afterVerification }) => {
+        afterVerification();
+      },
+    },
+    storage,
+    sessionStorage,
+    onReverifyStart: () => { reverifyStarted += 1; },
+  });
+  assert.equal(reverifyStarted, 1);
+  assert.equal(attempts, 2);
+
+  // Reverification cancelled -> surfaces cancellation error without retrying.
+  let cancelAttempts = 0;
+  await assert.rejects(
+    () => deleteAndroidAccount({
+      clerk: {
+        user: {
+          id: 'user_rev_2',
+          delete: async () => {
+            cancelAttempts += 1;
+            throw reverErr;
+          },
+        },
+        session: null,
+        __internal_openReverification: ({ afterVerificationCancelled }) => {
+          afterVerificationCancelled();
+        },
+      },
+      storage,
+      sessionStorage,
+    }),
+    (err) => err.code === 'reverification_cancelled' && /cancelled/i.test(err.message),
+  );
+  assert.equal(cancelAttempts, 1);
+
+  // No reverification UI available -> clear actionable sign-out/sign-in error.
+  await assert.rejects(
+    () => deleteAndroidAccount({
+      clerk: {
+        user: { id: 'user_rev_3', delete: async () => { throw reverErr; } },
+        session: null,
+      },
+      storage,
+      sessionStorage,
+    }),
+    (err) => err.code === 'session_reverification_required' && /sign out and sign back in/i.test(err.message),
+  );
+});
+
+test('signOutAndroid keeps hints on failure and clears them on success without redirecting', async () => {
+  const storage = createMemoryStorage();
+  const sessionStorage = createMemoryStorage();
+  savePendingAndroidAuth({ step: 'preview', projectId: 'proj_2' }, sessionStorage);
+  syncAndroidClerkSignedInHint(true, storage);
+
+  await assert.rejects(
+    () => signOutAndroid({
+      clerk: { signOut: async () => { throw new Error('offline'); } },
+      storage,
+      sessionStorage,
+    }),
+    /offline/,
+  );
+  assert.equal(storage.getItem(ANDROID_CLERK_SIGNED_IN_HINT_KEY), '1');
+  assert.notEqual(sessionStorage.getItem(ANDROID_AUTH_RETURN_KEY), null);
+
+  let signOutCallback = null;
+  await signOutAndroid({
+    clerk: { signOut: async (cb) => { signOutCallback = cb; } },
+    storage,
+    sessionStorage,
+  });
+  assert.equal(typeof signOutCallback, 'function');
+  assert.equal(storage.getItem(ANDROID_CLERK_SIGNED_IN_HINT_KEY), null);
+  assert.equal(sessionStorage.getItem(ANDROID_AUTH_RETURN_KEY), null);
 });

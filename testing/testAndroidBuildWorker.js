@@ -5,7 +5,12 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { issuerFromPublishableKey, verifyClerkToken, clearClerkJwksCache } from '../electron/server/clerkAuth.js';
 import { encryptKeystore, decryptKeystore, signDownloadToken, verifyDownloadToken } from '../electron/server/keystoreCrypto.js';
-import { createAndroidBuildApi, createAndroidBuildForwardApi } from '../electron/server/androidBuildApi.js';
+import {
+  createAndroidBuildApi,
+  createAndroidBuildForwardApi,
+  createClerkWebhookApi,
+  verifyClerkWebhookSignature,
+} from '../electron/server/androidBuildApi.js';
 import { createAndroidBuildLimitsStore } from '../worker/androidBuildLimitsStore.js';
 
 const MASTER_KEY = Buffer.alloc(32, 7).toString('base64');
@@ -462,4 +467,136 @@ test('the apps list settles builds the build server finished or no longer has', 
     { db },
   );
   assert.equal((await poll.json()).status, 'failed');
+});
+
+async function signSvixWebhook({ id, timestamp, body, secret }) {
+  const encoded = secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret;
+  const keyBytes = Buffer.from(encoded, 'base64');
+  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${id}.${timestamp}.${body}`));
+  return `v1,${Buffer.from(sig).toString('base64')}`;
+}
+
+test('createClerkWebhookApi verifies Svix signatures and purges deleted user data', async () => {
+  const db = createTestD1();
+  const clock = 1_700_000_000_000;
+  const nowSec = Math.floor(clock / 1000);
+  const secret = `whsec_${Buffer.alloc(24, 9).toString('base64')}`;
+  const deletedKeystores = [];
+  const deletedArtifacts = [];
+  const cancelledJobs = [];
+
+  const keystoresR2 = { delete: async (key) => { deletedKeystores.push(key); } };
+  const buildsR2 = { delete: async (key) => { deletedArtifacts.push(key); } };
+  const env = {
+    CLERK_WEBHOOK_SECRET: secret,
+    ANDROID_BUILD_URL: 'https://build.appblips.com',
+    ANDROID_BUILD_SECRET: 'build-secret',
+  };
+  const webhook = createClerkWebhookApi({
+    now: () => clock,
+    fetch: async (url, init) => {
+      cancelledJobs.push(`${init.method} ${url}`);
+      return Response.json({ ok: true });
+    },
+  });
+
+  // Seed Alice (to be deleted) and Bob (must remain untouched).
+  await db.prepare(
+    `INSERT INTO android_apps (id, user_id, local_project_id, name, package_id, locked, next_version_code, keystore_backup_key, created_at, updated_at)
+     VALUES ('app-a', 'user_alice', NULL, 'AliceApp', 'com.alice.app', 1, 2, 'keystores/user_alice/app-a.enc.json', ?, ?)`,
+  ).bind(clock, clock).run();
+  await db.prepare(
+    `INSERT INTO android_apps (id, user_id, local_project_id, name, package_id, locked, next_version_code, keystore_backup_key, created_at, updated_at)
+     VALUES ('app-b', 'user_bob', NULL, 'BobApp', 'com.bob.app', 1, 2, 'keystores/user_bob/app-b.enc.json', ?, ?)`,
+  ).bind(clock, clock).run();
+  await db.prepare(
+    `INSERT INTO android_builds (job_id, app_id, user_id, version_code, version_name, outputs, status, artifacts_json, created_at, updated_at)
+     VALUES ('job-a-done', 'app-a', 'user_alice', 1, '1.0', '["apk"]', 'done', ?, ?, ?)`,
+  ).bind(JSON.stringify([{ type: 'apk', r2Key: 'builds/job-a-done/app.apk' }]), clock, clock).run();
+  await db.prepare(
+    `INSERT INTO android_builds (job_id, app_id, user_id, version_code, version_name, outputs, status, artifacts_json, created_at, updated_at)
+     VALUES ('job-a-active', 'app-a', 'user_alice', 2, '1.1', '["apk"]', 'queued', NULL, ?, ?)`,
+  ).bind(clock, clock).run();
+  await db.prepare(
+    `INSERT INTO android_builds (job_id, app_id, user_id, version_code, version_name, outputs, status, artifacts_json, created_at, updated_at)
+     VALUES ('job-b-done', 'app-b', 'user_bob', 1, '1.0', '["apk"]', 'done', ?, ?, ?)`,
+  ).bind(JSON.stringify([{ type: 'apk', r2Key: 'builds/job-b-done/app.apk' }]), clock, clock).run();
+
+  const body = JSON.stringify({ type: 'user.deleted', data: { id: 'user_alice', deleted: true } });
+  const validSig = await signSvixWebhook({ id: 'msg_1', timestamp: String(nowSec), body, secret });
+
+  // Invalid signature is rejected.
+  assert.equal(
+    await verifyClerkWebhookSignature({
+      rawBody: body,
+      headers: { 'svix-id': 'msg_1', 'svix-timestamp': String(nowSec), 'svix-signature': 'v1,bad==' },
+      secret,
+      now: () => clock,
+    }),
+    false,
+  );
+  // Stale timestamp outside replay tolerance is rejected.
+  const staleSig = await signSvixWebhook({ id: 'msg_1', timestamp: String(nowSec - 600), body, secret });
+  assert.equal(
+    await verifyClerkWebhookSignature({
+      rawBody: body,
+      headers: { 'svix-id': 'msg_1', 'svix-timestamp': String(nowSec - 600), 'svix-signature': staleSig },
+      secret,
+      now: () => clock,
+    }),
+    false,
+  );
+
+  // Unconfigured secret -> 503.
+  const unconf = await webhook(
+    new Request('https://web.appblips.com/api/webhooks/clerk', { method: 'POST', body }),
+    {},
+    { db, buildsR2, keystoresR2 },
+  );
+  assert.equal(unconf.status, 503);
+
+  // Unrelated event type is accepted and ignored.
+  const otherBody = JSON.stringify({ type: 'user.created', data: { id: 'user_charlie' } });
+  const otherSig = await signSvixWebhook({ id: 'msg_2', timestamp: String(nowSec), body: otherBody, secret });
+  const ignored = await webhook(
+    new Request('https://web.appblips.com/api/webhooks/clerk', {
+      method: 'POST',
+      headers: { 'svix-id': 'msg_2', 'svix-timestamp': String(nowSec), 'svix-signature': otherSig },
+      body: otherBody,
+    }),
+    env,
+    { db, buildsR2, keystoresR2 },
+  );
+  assert.equal(ignored.status, 200);
+  assert.equal((await ignored.json()).ignored, true);
+
+  // Valid user.deleted purges Alice's D1 rows, R2 objects, and cancels active job.
+  const res = await webhook(
+    new Request('https://web.appblips.com/api/webhooks/clerk', {
+      method: 'POST',
+      headers: { 'svix-id': 'msg_1', 'svix-timestamp': String(nowSec), 'svix-signature': `v1,ignored ${validSig}` },
+      body,
+    }),
+    env,
+    { db, buildsR2, keystoresR2 },
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), {
+    ok: true,
+    appsDeleted: 1,
+    buildsDeleted: 2,
+    keystoresDeleted: 1,
+    artifactsDeleted: 1,
+    jobsCancelled: 1,
+  });
+  assert.deepEqual(deletedKeystores, ['keystores/user_alice/app-a.enc.json']);
+  assert.deepEqual(deletedArtifacts, ['builds/job-a-done/app.apk']);
+  assert.deepEqual(cancelledJobs, ['DELETE https://build.appblips.com/v1/jobs/job-a-active']);
+
+  // Bob's data is untouched; Alice's is gone.
+  const remainingApps = (await db.prepare('SELECT id, user_id FROM android_apps').all()).results;
+  const remainingBuilds = (await db.prepare('SELECT job_id, user_id FROM android_builds').all()).results;
+  assert.deepEqual(remainingApps.map((r) => r.user_id), ['user_bob']);
+  assert.deepEqual(remainingBuilds.map((r) => r.user_id), ['user_bob']);
 });

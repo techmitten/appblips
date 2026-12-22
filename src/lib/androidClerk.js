@@ -9,6 +9,12 @@ const VALID_ANDROID_STEPS = new Set(['build', 'preview', 'listing', 'publish']);
 let clerkInstance = null;
 let loadedKey = '';
 let loadPromise = null;
+let deletedUserId = '';
+const clerkListeners = new Set();
+
+function notifyAndroidClerkListeners(user = getAndroidClerkUser()) {
+  for (const listener of clerkListeners) listener(user);
+}
 
 function defaultSessionStorage() {
   try {
@@ -177,6 +183,11 @@ export function hasAndroidClerkSessionHint(
   return /(?:^|;\s*)__client_uat=[1-9]\d*/.test(String(cookie || ''));
 }
 
+export function isClerkReverificationError(err) {
+  return Array.isArray(err?.errors)
+    && err.errors.some((e) => e?.code === 'session_reverification_required');
+}
+
 export function clerkErrorMessage(err, fallback = 'Something went wrong. Please try again.') {
   const first = Array.isArray(err?.errors) ? err.errors[0] : null;
   const msg = first?.longMessage || first?.message || err?.message || '';
@@ -199,9 +210,15 @@ export async function loadAndroidClerk(publishableKey) {
     await clerk.load({ ui });
     if (loadPromise === pending) {
       clerkInstance = clerk;
-      syncAndroidClerkSignedInHint(Boolean(clerk.user));
+      if (clerk.user?.id && clerk.user.id !== deletedUserId) deletedUserId = '';
+      syncAndroidClerkSignedInHint(Boolean(getAndroidClerkUser()));
+      notifyAndroidClerkListeners();
       clerk.addListener(() => {
-        if (clerkInstance === clerk) syncAndroidClerkSignedInHint(Boolean(clerk.user));
+        if (clerkInstance === clerk) {
+          if (clerk.user?.id && clerk.user.id !== deletedUserId) deletedUserId = '';
+          syncAndroidClerkSignedInHint(Boolean(getAndroidClerkUser()));
+          notifyAndroidClerkListeners();
+        }
       });
     }
     return clerk;
@@ -218,19 +235,20 @@ export async function loadAndroidClerk(publishableKey) {
 }
 
 export function getAndroidClerkUser() {
-  return summarizeAndroidClerkUser(clerkInstance?.user || null);
+  const rawUser = clerkInstance?.user || null;
+  if (!rawUser || (deletedUserId && rawUser.id === deletedUserId)) return null;
+  return summarizeAndroidClerkUser(rawUser);
 }
 
 export function subscribeAndroidClerk(listener) {
-  const clerk = clerkInstance;
-  if (!clerk) return () => {};
-  return clerk.addListener(() => {
-    if (clerkInstance === clerk) listener(summarizeAndroidClerkUser(clerk.user || null));
-  });
+  clerkListeners.add(listener);
+  return () => {
+    clerkListeners.delete(listener);
+  };
 }
 
 export async function restoreAndroidClerkUserIfSignedIn() {
-  if (clerkInstance) return summarizeAndroidClerkUser(clerkInstance.user || null);
+  if (clerkInstance) return getAndroidClerkUser();
   if (!hasAndroidClerkSessionHint()) return null;
   try {
     const res = await fetch('/api/android-build/config', { headers: { accept: 'application/json' } });
@@ -272,27 +290,74 @@ export async function openAndroidSignIn(publishableKey, options = {}) {
   });
 }
 
-export async function signOutAndroid() {
-  clearPendingAndroidAuth();
-  syncAndroidClerkSignedInHint(false);
-  if (!clerkInstance) return;
-  await clerkInstance.signOut();
+export async function signOutAndroid({
+  clerk = clerkInstance,
+  storage = defaultLocalStorage(),
+  sessionStorage = defaultSessionStorage(),
+} = {}) {
+  if (!clerk) {
+    clearPendingAndroidAuth(sessionStorage);
+    syncAndroidClerkSignedInHint(false, storage);
+    if (clerk === clerkInstance) notifyAndroidClerkListeners(null);
+    return;
+  }
+  await clerk.signOut(() => {});
+  clearPendingAndroidAuth(sessionStorage);
+  syncAndroidClerkSignedInHint(false, storage);
+  if (clerk === clerkInstance) notifyAndroidClerkListeners(null);
 }
 
-export async function deleteAndroidAccount() {
-  if (!clerkInstance?.user) {
+function promptClerkReverification(clerk) {
+  return new Promise((resolve, reject) => {
+    clerk.__internal_openReverification({
+      afterVerification: resolve,
+      afterVerificationCancelled: () => {
+        const cancelErr = new Error('Verification cancelled. Your account was not deleted.');
+        cancelErr.code = 'reverification_cancelled';
+        reject(cancelErr);
+      },
+    });
+  });
+}
+
+export async function deleteAndroidAccount({
+  clerk = clerkInstance,
+  storage = defaultLocalStorage(),
+  sessionStorage = defaultSessionStorage(),
+  onReverifyStart = null,
+} = {}) {
+  const user = clerk?.user;
+  if (!user || (clerk === clerkInstance && deletedUserId && user.id === deletedUserId)) {
     throw new Error('You are not signed in.');
   }
+  const targetUserId = String(user.id || '');
   try {
-    await clerkInstance.user.delete();
+    await user.delete();
   } catch (err) {
-    throw new Error(clerkErrorMessage(err, 'Could not delete your account. Please try again.'));
+    if (isClerkReverificationError(err)) {
+      if (typeof clerk.__internal_openReverification !== 'function') {
+        const reauthErr = new Error('For your security, please sign out and sign back in, then try deleting your account again.');
+        reauthErr.code = 'session_reverification_required';
+        throw reauthErr;
+      }
+      onReverifyStart?.();
+      await promptClerkReverification(clerk);
+      try {
+        await user.delete();
+      } catch (retryErr) {
+        throw new Error(clerkErrorMessage(retryErr, 'Could not delete your account. Please try again.'));
+      }
+    } else {
+      throw new Error(clerkErrorMessage(err, 'Could not delete your account. Please try again.'));
+    }
   }
-  clearPendingAndroidAuth();
-  syncAndroidClerkSignedInHint(false);
-  if (clerkInstance?.session) {
+  if (clerk === clerkInstance && targetUserId) deletedUserId = targetUserId;
+  clearPendingAndroidAuth(sessionStorage);
+  syncAndroidClerkSignedInHint(false, storage);
+  if (clerk?.session) {
     try {
-      await clerkInstance.signOut();
+      await clerk.signOut(() => {});
     } catch { /* session is already invalidated by user.delete() */ }
   }
+  if (clerk === clerkInstance) notifyAndroidClerkListeners(null);
 }

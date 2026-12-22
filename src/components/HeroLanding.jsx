@@ -4,7 +4,7 @@ import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TriangleAlert, RotateCcw, X, Github, Sparkles, Box, Monitor, Gamepad2, Layers } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL } from '../lib/constants';
-import { isWeb } from '../lib/desktop';
+import { isAndroidPublisherEnabled } from '../lib/desktop';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import DiscordIcon from './DiscordIcon';
@@ -196,10 +196,10 @@ export default function HeroLanding({
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
 
-  const studioKey = COPY[studioMode] && (isWeb || studioMode !== 'android') ? studioMode : 'auto';
+  const studioKey = COPY[studioMode] && (isAndroidPublisherEnabled || studioMode !== 'android') ? studioMode : 'auto';
   const copy = COPY[studioKey];
   const isAgent = studioKey === 'agent';
-  const isAndroidStudio = isWeb && studioKey === 'android';
+  const isAndroidStudio = isAndroidPublisherEnabled && studioKey === 'android';
   const isAsk = !isAgent && !isAndroidStudio && chatMode === 'ask';
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
