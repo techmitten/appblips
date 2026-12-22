@@ -16,6 +16,7 @@ import ErrorText from './ErrorText';
 import { OPEN_CONTACT_EVENT } from '../lib/contact';
 import { setEnhancedWebsites } from '../hooks/useEnhancedWebsites';
 import Aurora from './reactbits/Aurora';
+import { BetaBadge } from './PublishControls';
 
 // Each studio has its own light, so the page says which one you are in:
 // App warm coral (the app icon's), Website clear sky blue, Game violet to
@@ -140,7 +141,7 @@ const COPY = {
     subtitle: 'Runs code, installs packages, edits files.',
   },
   android: {
-    eyebrow: 'App Publisher',
+    eyebrow: <>App Publisher<BetaBadge /></>,
     titleLead: 'Ship to ',
     titleNoun: 'Android',
     subtitle: 'Turn a project into a signed APK or Play Store AAB.',
@@ -397,7 +398,7 @@ export default function HeroLanding({
               </div>
 
               {isAndroidStudio && onOpenAndroidStudio && (
-                <div className="flex flex-wrap items-center justify-center gap-2 animate-stagger-3" role="group" aria-label="App Publisher steps">
+                <div className="flex flex-wrap items-center justify-center gap-2 animate-stagger-3" role="group" aria-label="App Publisher (Beta) steps">
                   {[
                     { id: 'build', label: 'Build APK / AAB', soon: false },
                     { id: 'preview', label: 'Preview', soon: true },

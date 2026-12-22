@@ -3903,7 +3903,7 @@ export default function App({ coldStart = false }) {
         } : null}
         workspace={isWeb && androidSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
-            <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading App Publisher…</div>}>
+            <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading App Publisher (Beta)…</div>}>
               <AndroidWorkspace
                 key={androidSession.key}
                 initialProject={androidSession.project || null}

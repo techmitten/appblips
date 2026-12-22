@@ -137,7 +137,7 @@ export default function ExportButton({ onExportHtml, onExportReactProject = null
               <Smartphone size={16} />
               <span>
                 <span className="export-menu-title">Android app (.apk / .aab)</span>
-                <span className="export-menu-detail">Build a signed Android app in App Publisher.</span>
+                <span className="export-menu-detail">Build a signed Android app in App Publisher (Beta).</span>
               </span>
             </button>
           )}

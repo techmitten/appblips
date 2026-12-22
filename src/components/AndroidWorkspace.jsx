@@ -17,6 +17,7 @@ import {
   pollAndroidJob, cancelAndroidJob, fetchAndroidKeystore,
 } from '../lib/androidBuildClient.js';
 import { packageProjectForAndroid } from '../lib/androidProjectZip.js';
+import { BetaBadge } from './PublishControls';
 
 const STEPS = [
   { id: 'build', label: 'Build', icon: Wrench, phase: 2 },
@@ -538,7 +539,7 @@ export default function AndroidWorkspace({
             <Store size={20} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold leading-tight text-slate-900 dark:text-white truncate">App Publisher</h1>
+            <h1 className="text-sm font-bold leading-tight text-slate-900 dark:text-white truncate">App Publisher<BetaBadge /></h1>
             <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400">Signed APK &amp; Play Store AAB</p>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
@@ -548,7 +549,7 @@ export default function AndroidWorkspace({
         </div>
 
         {/* Center: Step segmented navigation */}
-        <nav className="order-3 lg:order-none flex w-full lg:w-auto max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-white/5 p-1" aria-label="App Publisher steps">
+        <nav className="order-3 lg:order-none flex w-full lg:w-auto max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-white/5 p-1" aria-label="App Publisher (Beta) steps">
           {STEPS.map(({ id, label, icon: Icon, phase }) => {
             const active = activeStep === id;
             const locked = phase > 2;
@@ -647,7 +648,7 @@ export default function AndroidWorkspace({
               type="button"
               onClick={onClose}
               className="inline-flex h-11 w-11 lg:h-8 lg:w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
-              aria-label="Close App Publisher"
+              aria-label="Close App Publisher (Beta)"
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -679,11 +680,11 @@ export default function AndroidWorkspace({
             ) : authLoading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
                 <Loader2 size={16} className="animate-spin" />
-                Loading App Publisher…
+                Loading App Publisher (Beta)…
               </div>
             ) : configError ? (
               <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-5 text-sm text-rose-900">
-                <p className="font-semibold">App Publisher is unavailable right now</p>
+                <p className="font-semibold">App Publisher<BetaBadge /> is unavailable right now</p>
                 <p className="mt-1 text-xs opacity-90">{configError}</p>
                 <button
                   type="button"
@@ -700,7 +701,7 @@ export default function AndroidWorkspace({
                 </div>
                 <h2 className="mt-4 text-lg font-bold">Sign in to build Android apps</h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
-                  Only App Publisher needs an account. We store your app&apos;s encrypted signing key so every future update is signed with the same key for Google Play.
+                  Only App Publisher (Beta) needs an account. We store your app&apos;s encrypted signing key so every future update is signed with the same key for Google Play.
                 </p>
                 <button
                   type="button"

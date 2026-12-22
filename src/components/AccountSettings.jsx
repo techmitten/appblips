@@ -178,7 +178,7 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
         title="Delete account"
         description={
           canDelete
-            ? 'Permanently delete your account and sign out. You will lose access to any App Publisher apps and signing keys tied to this account. Your local projects in AppBlips are not affected.'
+            ? 'Permanently delete your account and sign out. You will lose access to any App Publisher (Beta) apps and signing keys tied to this account. Your local projects in AppBlips are not affected.'
             : 'Self-service account deletion is disabled for this account.'
         }
       >
@@ -213,7 +213,7 @@ export default function AccountSettings({ user, onAccountDeleted, onSignedOut })
           <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-slate-600 leading-relaxed flex items-start gap-3">
             <TriangleAlert size={18} className="text-red-500 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Your account will be permanently deleted and you will be signed out. You will lose access to any App Publisher apps and signing keys tied to this account. Your local projects in AppBlips will not be removed.
+              Your account will be permanently deleted and you will be signed out. You will lose access to any App Publisher (Beta) apps and signing keys tied to this account. Your local projects in AppBlips will not be removed.
             </span>
           </div>
           <div>

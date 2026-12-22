@@ -20,7 +20,7 @@ async function parseResponse(res) {
 async function authedFetch(url, options = {}) {
   const token = await getAndroidAuthToken();
   if (!token) {
-    const err = new Error('Sign in with Google or GitHub to use App Publisher.');
+    const err = new Error('Sign in with Google or GitHub to use App Publisher (Beta).');
     err.status = 401;
     throw err;
   }

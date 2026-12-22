@@ -15,6 +15,7 @@ import { displayBuildPrompt } from '../lib/buildMessages';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
+import { BetaBadge } from './PublishControls';
 
 const STUDIO_SUBTITLES = {
   auto: 'Auto Studio',
@@ -22,7 +23,7 @@ const STUDIO_SUBTITLES = {
   website: 'Website Studio',
   game: 'Game Studio',
   agent: 'Live Agent',
-  android: 'App Publisher',
+  android: 'App Publisher (Beta)',
 };
 
 // Saved projects shown in the mobile menu; All projects opens the Saved
@@ -162,7 +163,7 @@ export default function HeroSidebar({
   const groups = showHistory ? historyGroups(versions, chatSessions) : [];
   const showGroupLabels = groups.length > 1;
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
-  const brandTitle = isAndroidWorkspace ? 'AppBlips / App Publisher' : 'AppBlips';
+  const brandTitle = isAndroidWorkspace ? <>AppBlips / App Publisher<BetaBadge /></> : 'AppBlips';
   const brandSubtitle = isAndroidWorkspace
     ? 'Personal Workspace'
     : (STUDIO_SUBTITLES[studioMode] || 'Auto Studio');
@@ -414,10 +415,10 @@ export default function HeroSidebar({
         {showPublish && (
           <RailItem
             icon={Rocket}
-            caption="App Publisher"
-            expandedLabel="App Publisher"
-            label="App Publisher (APK & Play Store AAB)"
-            tip="App Publisher (APK & Play Store AAB)"
+            caption={<>App Publisher <span className="block text-[9px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">Beta</span></>}
+            expandedLabel={<>App Publisher<BetaBadge /></>}
+            label="App Publisher (Beta) (APK & Play Store AAB)"
+            tip="App Publisher (Beta) (APK & Play Store AAB)"
             collapsed={collapsed}
             tour="publisher"
             onClick={handlePublish}
@@ -634,7 +635,7 @@ export default function HeroSidebar({
               aria-current={currentStudio === 'android' ? 'page' : undefined}
               onClick={fromMenu(handlePublish)}
             >
-              <Rocket size={18} aria-hidden="true" /> App Publisher
+              <Rocket size={18} aria-hidden="true" /> <span>App Publisher<BetaBadge /></span>
             </button>
           )}
           {hasTransfer && (
