@@ -110,8 +110,19 @@ try {
       assert.ok(inviteBox.y + inviteBox.height <= composerBox.y + 1, `Tour invitation clears composer at ${viewport.width}x${viewport.height}: invite=${JSON.stringify(inviteBox)} composer=${JSON.stringify(composerBox)}`);
     }
 
-    assert.match(await invite.textContent(), /tour of your workspace/);
-    await page.getByRole('button', { name: 'Start tour', exact: true }).click();
+    if (viewport.width < 1024) {
+      assert.match(await invite.textContent(), /view it live/i);
+      await invite.getByRole('button', { name: 'Preview', exact: true }).click();
+      await invite.waitFor({ state: 'detached' });
+      await page.locator('[data-tour="preview"]').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => localStorage.getItem('appblips-tour-v2')), null, 'Opening preview leaves the build tour unseen');
+      await page.getByRole('button', { name: 'Chat', exact: true }).click();
+      await page.getByRole('button', { name: 'Open menu', exact: true }).click();
+      await page.locator('#hero-mobile-menu').getByRole('button', { name: 'Take the tour', exact: true }).click();
+    } else {
+      assert.match(await invite.textContent(), /tour of your workspace/);
+      await page.getByRole('button', { name: 'Start tour', exact: true }).click();
+    }
     const dialog = page.getByRole('dialog', { name: 'Keep refining', exact: true });
     await dialog.waitFor();
     await page.waitForFunction(() => document.activeElement?.classList.contains('tour-card'));

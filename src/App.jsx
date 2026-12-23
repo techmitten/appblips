@@ -235,6 +235,7 @@ export default function App({ coldStart = false }) {
   // Which part of the guided tour is open: 'home' (the home page) or 'build'
   // (the workspace), or null (lib/tourSteps.js).
   const [tourPart, setTourPart] = useState(null);
+  const [lastCompletedBuildId, setLastCompletedBuildId] = useState(null);
   const [homeTourSeen, setHomeTourSeen] = useState(() => getTourState('home') != null);
   // The guided tour opens the side rail while it points at the rail's keys.
   const tourLayoutRef = useRef(null);
@@ -2599,6 +2600,7 @@ export default function App({ coldStart = false }) {
       clearPendingJob();
 
       if (isBuildVersion) {
+        if (!isAutoFix) setLastCompletedBuildId(newVersion.id);
         // Watch the fresh frame for runtime errors after the static checks.
         cancelPendingReload();
         reloadStateRef.current = { pending: true, token: null, isAutoFix, timerId: null };
@@ -3635,7 +3637,16 @@ export default function App({ coldStart = false }) {
         )}
       {!isResumingProject && !showHero && !agentSession && !androidSession && !tourPart && hasBuildToTour(versions) && (
         <Suspense fallback={null}>
-          <TourInvitation onStart={startTour} building={isGenerating} />
+          <TourInvitation
+            onStart={startTour}
+            onPreview={() => {
+              setActiveTab('preview');
+              setMobileView('preview');
+            }}
+            mobileView={mobileView}
+            building={isGenerating}
+            buildReadyKey={lastCompletedBuildId != null && versions[currentVersionIndex]?.id === lastCompletedBuildId ? lastCompletedBuildId : null}
+          />
         </Suspense>
       )}
       {tourPart && (

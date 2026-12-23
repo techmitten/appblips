@@ -65,16 +65,39 @@ const INVITE_TIMEOUT_MS = 20000;
 // Must match the .tour-invite.is-leaving animation duration in tour.css.
 const INVITE_FADE_MS = 400;
 
-export function TourInvitation({ onStart, building = false }) {
-  // On a phone the toast would cover the build in progress, so it waits.
+export function TourInvitation({ onStart, onPreview, mobileView = 'chat', building = false, buildReadyKey = null }) {
+  // On a phone/tablet, the toast waits while building or while Preview is
+  // already open, and directs the user straight to the Preview screen instead
+  // of launching the guided tour (Help/menu → Take the tour stays available).
   const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
-  const held = building && !wideScreen;
-  const [visible, setVisible] = useState(() => shouldOfferBuildTour());
+  const held = !wideScreen && (building || mobileView === 'preview');
+  const [desktopVisible, setDesktopVisible] = useState(() => shouldOfferBuildTour());
+  const [mobileVisible, setMobileVisible] = useState(() => shouldOfferBuildTour());
+  const [prevBuildKey, setPrevBuildKey] = useState(null);
+  const [dismissedBuildKey, setDismissedBuildKey] = useState(null);
   const asideRef = useRef(null);
   const [leaving, setLeaving] = useState(false);
   // Hovering or focusing the toast pauses the countdown, so it cannot vanish
   // from under someone who is reading or about to click it.
   const [paused, setPaused] = useState(false);
+
+  // On mobile/Android, show the "Preview" suggestion after every completed
+  // build while on Chat (including the first build and after the tour was
+  // completed or dismissed). If Preview is already open when it finishes,
+  // mark it seen so it doesn't pop up later when returning to Chat.
+  if (buildReadyKey !== prevBuildKey) {
+    setPrevBuildKey(buildReadyKey);
+    if (buildReadyKey != null && !wideScreen) {
+      setLeaving(false);
+      if (mobileView === 'preview') setDismissedBuildKey(buildReadyKey);
+    }
+  }
+
+  const visible = wideScreen
+    ? desktopVisible
+    : buildReadyKey != null
+      ? buildReadyKey !== dismissedBuildKey
+      : mobileVisible;
 
   useEffect(() => {
     if (!visible || held || paused || leaving) return;
@@ -126,34 +149,59 @@ export function TourInvitation({ onStart, building = false }) {
   useEffect(() => {
     if (!leaving) return;
     const timer = setTimeout(() => {
-      setVisible(false);
-      setTourState('dismissed', 'build');
+      if (wideScreen) {
+        setDesktopVisible(false);
+        setTourState('dismissed', 'build');
+      } else if (buildReadyKey != null) {
+        setDismissedBuildKey(buildReadyKey);
+      } else {
+        setMobileVisible(false);
+      }
+      setLeaving(false);
     }, INVITE_FADE_MS);
     return () => clearTimeout(timer);
-  }, [leaving]);
+  }, [leaving, wideScreen, buildReadyKey]);
 
   if (!visible || held) return null;
-  const dismiss = () => { setVisible(false); setTourState('dismissed', 'build'); };
+  const dismiss = () => {
+    if (wideScreen) {
+      setDesktopVisible(false);
+      setTourState('dismissed', 'build');
+    } else if (buildReadyKey != null) {
+      setDismissedBuildKey(buildReadyKey);
+    } else {
+      setMobileVisible(false);
+    }
+  };
+  const accept = () => {
+    dismiss();
+    if (wideScreen) onStart();
+    else onPreview?.();
+  };
   return (
     <aside
       ref={asideRef}
       className={`tour-invite bg-surface text-slate-900${leaving ? ' is-leaving' : ''}`}
-      aria-label="Welcome to AppBlips"
+      aria-label={wideScreen ? 'Welcome to AppBlips' : 'Your build is ready'}
       inert={leaving || undefined}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}
     >
-      <span className="tour-invite-icon" aria-hidden="true"><Compass size={18} /></span>
+      <span className="tour-invite-icon" aria-hidden="true">
+        {wideScreen ? <Compass size={18} /> : <Play size={18} />}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold leading-tight">Your build is ready</p>
-        <p className="text-xs text-slate-600 mt-0.5">Take a one-minute tour of your workspace.</p>
+        <p className="text-xs text-slate-600 mt-0.5">
+          {wideScreen ? 'Take a one-minute tour of your workspace.' : 'Tap to view it live.'}
+        </p>
       </div>
-      <button type="button" onClick={() => { dismiss(); onStart(); }} className="tour-button tour-button-primary bg-brand brand-fill-text text-white hover:bg-brand-hover">
-        Start tour
+      <button type="button" onClick={accept} className="tour-button tour-button-primary bg-brand brand-fill-text text-white hover:bg-brand-hover">
+        {wideScreen ? 'Start tour' : 'Preview'}
       </button>
-      <button type="button" onClick={dismiss} className="tour-close text-slate-500 hover:bg-slate-100" aria-label="Dismiss tour invitation"><X size={16} /></button>
+      <button type="button" onClick={dismiss} className="tour-close text-slate-500 hover:bg-slate-100" aria-label={wideScreen ? 'Dismiss tour invitation' : 'Dismiss preview prompt'}><X size={16} /></button>
     </aside>
   );
 }
