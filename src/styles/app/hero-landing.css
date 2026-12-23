@@ -465,11 +465,6 @@
     0 1px 0 #1d1e24;
 }
 
-.hero-landing.dark .hero-composer:has(.prompt-input-dock:focus-within) .hero-studio-link[aria-pressed="true"] {
-  border-color: rgb(235 97 80 / 0.36);
-  border-bottom-color: transparent;
-}
-
 .hero-studio-link[aria-pressed="true"] svg {
   color: #f87171;
   opacity: 1;
@@ -484,11 +479,6 @@
   border-color: rgb(15 23 42 / 0.3);
   border-bottom-color: transparent;
   box-shadow: inset 0 1px 0 #ffffff;
-}
-
-.hero-landing:not(.dark) .hero-composer:has(.prompt-input-dock:focus-within) .hero-studio-link[aria-pressed="true"] {
-  border-color: rgb(217 71 47 / 0.32);
-  border-bottom-color: transparent;
 }
 
 .hero-landing:not(.dark) .hero-studio-link[aria-pressed="true"] svg {
@@ -679,10 +669,6 @@
     0 28px 60px -24px rgb(0 0 0 / 0.92);
 }
 
-.hero-landing.dark .hero-composer:has(.prompt-input-dock:focus-within) {
-  border-color: rgb(235 97 80 / 0.16);
-}
-
 /* Light: the near-white stage left a white frame round a white dock with
    nothing to separate them from it. The frame takes a cool gray fill and a
    firmer edge, so the white dock reads as set into it, and a layered shadow
@@ -722,17 +708,14 @@
     inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
-/* Typing lights the rim in the icon's coral -- the same colour as the
-   stage's bloom, so focus reads as the composer catching that light. It is
-   the hero's one accent moment; nothing else on the stage uses the coral. */
+/* Override prompt-input.css's focus border so the hero composer keeps its
+   resting edge and stays seamless with the docked studio tab. */
 .hero-landing.dark .hero-composer .prompt-input-dock:focus-within {
-  border-color: rgb(235 97 80 / 0.36);
+  border-color: rgb(255 255 255 / 0.14);
   box-shadow:
-    0 0 0 3px rgb(235 97 80 / 0.07),
-    0 18px 60px -28px rgb(235 97 80 / 0.24),
     0 1px 2px rgb(0 0 0 / 0.5),
     0 6px 16px -8px rgb(0 0 0 / 0.6),
-    inset 0 1px 0 rgb(255 255 255 / 0.1);
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
 .hero-composer .prompt-input-footer {
@@ -1452,9 +1435,8 @@
 }
 
 .hero-landing:not(.dark) .hero-composer .prompt-input-dock:focus-within {
-  border-color: rgb(217 71 47 / 0.32);
+  border-color: rgb(15 23 42 / 0.3);
   box-shadow:
-    0 0 0 3px rgb(217 71 47 / 0.06),
     0 1px 2px rgb(15 23 42 / 0.1),
     0 4px 10px -4px rgb(15 23 42 / 0.16);
 }
