@@ -12,16 +12,19 @@ import { serverAddress, userProviderOptions } from '../../electron/server/provid
 import Modal from './Modal';
 import ProfileAvatar from './ProfileAvatar';
 import ModelCombobox from './ModelCombobox';
+import MobilePickerModal from './MobilePickerModal';
 import useProviderModels from '../hooks/useProviderModels';
 import useAnchoredList from '../hooks/useAnchoredList';
+import useCompactLayout from '../hooks/useCompactLayout';
 import useTestCooldown from '../hooks/useTestCooldown';
+import { COMPACT_LAYOUT_QUERY } from '../lib/config';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 
 // Exact complement of WIDE_LAYOUT_QUERY / @custom-variant lg: every phone and
 // tablet (including touch-only tablets >= 1024px) uses the compact scrollable
 // layout, while desktop (>= 1024px fine pointer) stays unchanged.
-const COMPACT_ONBOARDING_QUERY = '(max-width: 1023px), ((hover: none) and (pointer: coarse))';
+const COMPACT_ONBOARDING_QUERY = COMPACT_LAYOUT_QUERY;
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
@@ -54,33 +57,39 @@ function ProviderSelect({ options, value, onChange, invalid }) {
   const buttonRef = useRef(null);
   const listRef = useRef(null);
   const listId = useId();
-  const [position, place] = useAnchoredList(wrapRef, listRef, open);
+  const compact = useCompactLayout();
+  const [position, place] = useAnchoredList(wrapRef, listRef, open && !compact);
   const selected = options.find((option) => option.id === value) || null;
 
   const openList = () => {
-    place();
+    if (!compact) place();
     setActive(Math.max(0, options.findIndex((option) => option.id === value)));
     setOpen(true);
   };
   const choose = (option) => {
     if (option.id !== value) onChange(option.id);
     setOpen(false);
-    buttonRef.current?.focus();
+    if (!compact) buttonRef.current?.focus();
   };
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || compact) return undefined;
     const onPointerDown = (event) => {
       if (wrapRef.current?.contains(event.target) || listRef.current?.contains(event.target)) return;
       setOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  }, [open, compact]);
 
   useEffect(() => {
-    if (open && position) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
-  }, [active, listId, open, position]);
+    if (!open) return;
+    if (compact) {
+      document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'center' });
+    } else if (position) {
+      document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [active, compact, listId, open, position]);
 
   const onKeyDown = (event) => {
     const last = options.length - 1;
@@ -124,7 +133,31 @@ function ProviderSelect({ options, value, onChange, invalid }) {
         {selected ? selected.label : <span className="onboarding-select-placeholder">Select a provider</span>}
       </button>
       <ChevronDown size={18} />
-      {open && position && createPortal(
+      {open && compact && (
+        <MobilePickerModal
+          title="Select a provider"
+          listId={listId}
+          listLabel="AI provider"
+          listRef={listRef}
+          onClose={() => setOpen(false)}
+        >
+          {options.map((option, index) => (
+            <li
+              key={option.id}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={option.id === value}
+              className={`model-combobox-option onboarding-provider-option${option.id === value ? ' is-selected' : ''}`}
+              onClick={() => choose(option)}
+            >
+              <ProviderGlyph id={option.id} />
+              <span className="model-combobox-text"><span className="model-combobox-label">{option.label}{option.id === 'anthropic' && <span className="onboarding-provider-recommended"> (recommended)</span>}</span></span>
+              {option.id === value && <Check size={18} className="model-combobox-check" />}
+            </li>
+          ))}
+        </MobilePickerModal>
+      )}
+      {open && !compact && position && createPortal(
         <ul ref={listRef} id={listId} role="listbox" aria-label="AI provider" className="model-combobox-list" style={{ position: 'fixed', ...position }} onMouseDown={(event) => event.preventDefault() /* keep focus on the button */}>
           {options.map((option, index) => (
             <li

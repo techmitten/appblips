@@ -29,6 +29,8 @@ export const THEME_KEY = 'orion-theme';
 // The desktop layout (build and preview side by side). Touch-only devices
 // never get it, whatever their width. Mirrors the `lg` variant in index.css.
 export const WIDE_LAYOUT_QUERY = '(min-width: 1024px) and (not ((hover: none) and (pointer: coarse)))';
+// Exact complement of WIDE_LAYOUT_QUERY: phones and touch-only tablets.
+export const COMPACT_LAYOUT_QUERY = '(max-width: 1023px), ((hover: none) and (pointer: coarse))';
 export const isWideLayout = () => window.matchMedia(WIDE_LAYOUT_QUERY).matches;
 export const isCoarsePointer = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 

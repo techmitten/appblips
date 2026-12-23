@@ -4,8 +4,10 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Cpu, Eye, EyeOff, Loader2, CircleCheck, CircleAlert, Radar, TriangleAlert } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import ModelCombobox from './ModelCombobox';
+import MobilePickerModal from './MobilePickerModal';
 import useProviderModels from '../hooks/useProviderModels';
 import useAnchoredList from '../hooks/useAnchoredList';
+import useCompactLayout from '../hooks/useCompactLayout';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { PROVIDER_LOGOS, ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { SettingRow, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
@@ -41,28 +43,36 @@ function ProviderDropdown({ value, onChange, options }) {
   const buttonRef = useRef(null);
   const listRef = useRef(null);
   const listId = useId();
-  const [position, place] = useAnchoredList(wrapRef, listRef, open);
+  const compact = useCompactLayout();
+  const [position, place] = useAnchoredList(wrapRef, listRef, open && !compact);
   const selected = options.find((o) => o.id === value) || null;
   const openList = () => {
-    place();
+    if (!compact) place();
     setActive(Math.max(0, options.findIndex((o) => o.id === value)));
     setOpen(true);
   };
   const choose = (option) => {
     if (option.id !== value) onChange(option.id);
     setOpen(false);
-    buttonRef.current?.focus();
+    if (!compact) buttonRef.current?.focus();
   };
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || compact) return undefined;
     const onPointerDown = (e) => {
       if (wrapRef.current?.contains(e.target) || listRef.current?.contains(e.target)) return;
       setOpen(false);
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  }, [open, compact]);
+
+  useEffect(() => {
+    if (!open || !compact) return;
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'center' });
+    // Only on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, compact, listId]);
 
   const onKeyDown = (e) => {
     const last = options.length - 1;
@@ -104,7 +114,31 @@ function ProviderDropdown({ value, onChange, options }) {
         <span className="min-w-0 flex-1 truncate">{selected ? selected.label : 'Select a provider'}</span>
         <ChevronDown size={16} className="shrink-0 text-slate-400" />
       </button>
-      {open && position && createPortal(
+      {open && compact && (
+        <MobilePickerModal
+          title="Select a provider"
+          listId={listId}
+          listLabel="Provider"
+          listRef={listRef}
+          onClose={() => setOpen(false)}
+        >
+          {options.map((option, i) => (
+            <li
+              key={option.id}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={option.id === value}
+              className={`model-combobox-option${option.id === value ? ' is-selected' : ''}`}
+              onClick={() => choose(option)}
+            >
+              <ProviderGlyph id={option.id} logos={ONBOARDING_PROVIDER_LOGOS} />
+              <span className="model-combobox-text"><span className="model-combobox-label">{option.label}</span></span>
+              {option.id === value && <Check size={18} className="model-combobox-check" />}
+            </li>
+          ))}
+        </MobilePickerModal>
+      )}
+      {open && !compact && position && createPortal(
         <ul ref={listRef} id={listId} role="listbox" aria-label="Provider" className="model-combobox-list" style={{ position: 'fixed', ...position }} onMouseDown={(e) => e.preventDefault()}>
           {options.map((option, i) => (
             <li
