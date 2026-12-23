@@ -104,4 +104,18 @@ assert.equal(shouldOfferBuildTour('completed', 'dismissed'), false, 'dismissed b
 assert.equal(shouldOfferBuildTour('completed', 'completed'), false, 'completed build tour stays hidden');
 assert.equal(shouldOfferBuildTour(null, 'dismissed'), false, 'dismissed build tour alone stays hidden');
 
+// GuidedTour must use the same App Publisher gate as HeroSidebar so Docker and
+// self-hosted web builds (where isWeb is true but isAndroidPublisherEnabled is
+// false) do not show the App Publisher step.
+assert.match(
+  readFileSync('src/App.jsx', 'utf8'),
+  /<GuidedTour\b[^>]*\bshowPublish=\{isAndroidPublisherEnabled\}/,
+  'App.jsx gates GuidedTour showPublish on isAndroidPublisherEnabled',
+);
+assert.match(
+  readFileSync('src/components/HeroSidebar.jsx', 'utf8'),
+  /\bconst showPublish = isAndroidPublisherEnabled\b/,
+  'HeroSidebar gates showPublish on isAndroidPublisherEnabled',
+);
+
 console.log('tour steps ok');
