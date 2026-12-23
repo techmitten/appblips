@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- @section: head -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neon Oldies Jukebox</title>
+  <meta name="description" content="A glowing 1950s-style jukebox that plays free live radio stations with hits from the 50s, 60s and 70s.">
+  <meta name="theme-color" content="#0d2522">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Courier+Prime:wght@400;700&family=Yellowtail&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Barlow Semi Condensed"', 'system-ui', 'sans-serif'],
+            strip: ['"Courier Prime"', 'monospace'],
+            sign: ['Yellowtail', 'cursive']
+          },
+          colors: {
+            wall: '#0d2522', panel: '#15352f', line: '#2b544b',
+            paper: '#fbf0d5', ink: '#33190f', cherry: '#c22a25', amber: '#ffb52e', mint: '#b9d8cb'
+          }
+        }
+      }
+    };
+  </script>
+  <script type="importmap">{"imports":{
+    "react": "https://esm.sh/react@19.2.0",
+    "react/jsx-runtime": "https://esm.sh/react@19.2.0/jsx-runtime",
+    "react-dom/client": "https://esm.sh/react-dom@19.2.0/client?external=react",
+    "lucide-react": "https://esm.sh/lucide-react@0.468.0?external=react"
+  }}</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-wall font-sans text-paper antialiased">
+  <!-- @section: root -->
+  <div id="app"></div>
+
+  <!-- @section: scripts -->
+  <script type="module" src="data.js"></script>
+  <script type="module" src="player.js"></script>
+  <script type="module" src="jukebox.js"></script>
+  <script type="module" src="stations.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -136,5 +136,29 @@
     "version": "1.0",
     "updatedAt": "2026-12-13",
     "sourceUrl": "https://webp-press-31mk.surge.sh/"
+  },
+  {
+    "slug": "neon-oldies-jukebox",
+    "status": "approved",
+    "name": "Neon Oldies Jukebox",
+    "author": "AppBlips",
+    "kind": "app",
+    "category": "Music player",
+    "description": "A glowing 1950s-style jukebox that plays free live radio stations with hits from the 50s, 60s and 70s.",
+    "longDescription": "Pick a letter for the decade and a number for the station to spin a glowing 1950s-style jukebox in your browser. Browse free live internet radio stations playing hits from the 1950s, 1960s and 1970s, shuffle in fresh stations from the live directory, save your favorites, and control playback from the keyboard or your device's lock screen.",
+    "features": [
+      "Animated neon jukebox cabinet with spinning 45 record",
+      "Live 1950s, 1960s and 1970s internet radio stations",
+      "Letter-and-number selector buttons and keyboard shortcuts",
+      "Save favorite stations and refresh for new lineups",
+      "Media Session lock-screen controls and responsive layout"
+    ],
+    "screenshots": [
+      "screenshot-1.png"
+    ],
+    "background": "#0d2522",
+    "themeColor": "#0d2522",
+    "version": "1.0",
+    "updatedAt": "2026-12-23"
   }
 ]
