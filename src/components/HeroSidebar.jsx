@@ -117,6 +117,7 @@ function RailItem({
 
 export default function HeroSidebar({
   studioMode = null,
+  headerStudio = null,
   onNewProject,
   onAndroidCheck,
   onOpenTemplates,
@@ -274,7 +275,7 @@ export default function HeroSidebar({
       data-collapsed={collapsed ? 'true' : 'false'}
       aria-label="Studio navigation"
     >
-      <div className="hero-rail-brand flex items-center gap-2 px-1">
+      <div className="hero-rail-brand flex items-center gap-2 px-1 min-w-0">
         {/* Brand emblem + title/subtitle when expanded on desktop. */}
         {(() => {
           const brandContent = (
@@ -292,17 +293,22 @@ export default function HeroSidebar({
             <button
               type="button"
               onClick={() => onNewProject('auto')}
-              className="hero-rail-brand-mark flex items-center min-w-0 flex-1"
+              className="hero-rail-brand-mark flex items-center min-w-0 shrink-0 lg:flex-1"
               aria-label="AppBlips — New project"
             >
               {brandContent}
             </button>
           ) : (
-            <span className="hero-rail-brand-mark flex items-center min-w-0 flex-1" role="img" aria-label="AppBlips">
+            <span className="hero-rail-brand-mark flex items-center min-w-0 shrink-0 lg:flex-1" role="img" aria-label="AppBlips">
               {brandContent}
             </span>
           );
         })()}
+        {headerStudio && (
+          <p className="hero-crumbs hero-crumbs-header">
+            <span className="hero-crumbs-current">{headerStudio}</span>
+          </p>
+        )}
         <button
           type="button"
           onClick={toggleCollapsed}

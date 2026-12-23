@@ -110,6 +110,17 @@ const subscribeWideLayout = (onChange) => {
 const getWideLayoutSnapshot = () => (wideLayoutMql ? wideLayoutMql.matches : true);
 const getWideLayoutServerSnapshot = () => true;
 
+// Matches Tailwind's `lg` breakpoint used by HeroSidebar to switch between the
+// mobile top bar and the desktop side rail.
+const mobileHeaderMql = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+const subscribeMobileHeader = (onChange) => {
+  if (!mobileHeaderMql) return () => {};
+  mobileHeaderMql.addEventListener('change', onChange);
+  return () => mobileHeaderMql.removeEventListener('change', onChange);
+};
+const getMobileHeaderSnapshot = () => (mobileHeaderMql ? mobileHeaderMql.matches : false);
+const getMobileHeaderServerSnapshot = () => false;
+
 // The heading ("Let's build …") names the current studio; all three share
 // one subtitle.
 const SUBTITLE = 'Describe it. Build it. Publish it.';
@@ -195,6 +206,7 @@ export default function HeroLanding({
   ...sidebarProps
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
+  const isMobileHeader = useSyncExternalStore(subscribeMobileHeader, getMobileHeaderSnapshot, getMobileHeaderServerSnapshot);
 
   const studioKey = COPY[studioMode] && (isAndroidPublisherEnabled || studioMode !== 'android') ? studioMode : 'auto';
   const copy = COPY[studioKey];
@@ -257,6 +269,7 @@ export default function HeroLanding({
         workspaceActive={workspaceActive}
         resolvedTheme={theme}
         studioMode={studioMode}
+        headerStudio={isMobileHeader && !workspaceActive && !isResuming ? copy.eyebrow : null}
         {...sidebarProps}
         onNewProject={closeOverlayThen(sidebarProps.onNewProject)}
         onOpenTemplates={closeOverlayThen(sidebarProps.onOpenTemplates)}
@@ -299,7 +312,7 @@ export default function HeroLanding({
               <StudioAurora colors={AURORA_COLORS[studioMode] || AURORA_COLORS.auto} />
             </div>
           )}
-          {!isResuming && (
+          {!isResuming && !isMobileHeader && (
             <p className="hero-crumbs">
               <span className="hero-crumbs-current">{copy.eyebrow}</span>
             </p>

@@ -89,6 +89,9 @@ test('parseEnhancedStyle reads a style id from the router reply', () => {
   assert.equal(parseEnhancedStyle('I would pick: poster.')?.id, 'poster');
   assert.equal(parseEnhancedStyle('brutalist')?.id, 'brutalist');
   assert.equal(parseEnhancedStyle('organic')?.id, 'organic');
+  assert.equal(parseEnhancedStyle('noir')?.id, 'noir');
+  assert.equal(parseEnhancedStyle('terminal')?.id, 'terminal');
+  assert.equal(parseEnhancedStyle('midnight')?.id, 'midnight');
   assert.equal(parseEnhancedStyle('something else'), null);
   assert.equal(parseEnhancedStyle(''), null);
   assert.equal(parseEnhancedStyle(undefined), null);

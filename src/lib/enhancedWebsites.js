@@ -203,6 +203,43 @@ export const ENHANCED_STYLES = [
     layouts: ['magazine-asymmetric', 'split-editorial', 'color-chapters', 'showcase-strip'],
     recipe: `Organic Modern. Palette: warm linen #F4EFE6, soft cream surfaces #FBF8F3, deep forest-charcoal ink #232B24, warm olive-grey muted #6B6E63, and ONE natural earth accent (sage #5A7258, clay terracotta #B85D3B, or deep moss #2F4F3E) plus a rich earthy band (#263329) for contrast. Fonts: "Fraunces" (or "Playfair Display" / "Lora") 400-500 for warm humanist display headings, paired with "Plus Jakarta Sans" or "DM Sans" 400 for clean body copy. Hero: unhurried composition pairing tactile natural photography (optionally framed with subtle arch tops rounded-t-full or soft organic curves) with warm serif typography and grounded, honest copy. Surfaces & details: tactile warm-tinted cards with subtle 1px borders (border-black/[0.08]), soft organic radii, generous whitespace, calm natural storytelling and understated buttons.`
   },
+  {
+    id: 'noir',
+    label: 'Noir Editorial',
+    blurb: 'Charcoal gallery canvas, dramatic serif italics, fine hairline rules and warm brass highlights.',
+    bestFor: 'fine dining, cocktail bars, luxury hospitality, architecture, photography portfolios, film and creative studios, watches, evening fashion',
+    swatches: ['#11100E', '#1C1A16', '#F3EFE6', '#C8A96A'],
+    previewFont: '"Cormorant Garamond", Georgia, serif',
+    previewWeight: 500,
+    previewItalic: true,
+    previewTracking: '-0.02em',
+    layouts: ['magazine-asymmetric', 'inset-frame', 'split-editorial', 'sticky-rail'],
+    recipe: `Noir Editorial. Palette: rich charcoal-espresso canvas #11100E, lifted matte cards #1C1A16, warm ivory ink #F3EFE6, stone-grey muted #A39B8F, hairline borders border-[#F3EFE6]/12, and ONE restrained metallic accent (champagne brass #C8A96A, aged copper #C97D55, or muted burgundy #A44A52). Fonts: "Cormorant Garamond" or "Instrument Serif" 400-500 for tall display headlines (mixing roman and italic phrases), paired with "Inter" 400 for calm body copy and wide-tracked uppercase micro-labels (tracking-[0.2em] text-[11px]). Hero: moody low-key photography or dramatic tonal framing with generous dark negative space, poised serif typography and a quiet underlined link or crisp thin-bordered button. Surfaces & details: sharp editorial corners (rounded-none to rounded-sm), delicate horizontal rules, numbered gallery captions, unhurried vertical rhythm and zero neon glows or heavy drop shadows.`
+  },
+  {
+    id: 'terminal',
+    label: 'Terminal Mono',
+    blurb: 'Carbon-dark matte workspace, crisp monospaced type, tight hairline grids and sharp phosphor green.',
+    bestFor: 'CLIs, developer tools, open-source projects, Linux and systems software, APIs, DevOps, security tools, engineering portfolios, hardware specs',
+    swatches: ['#0C0E0D', '#151A17', '#E6F0EA', '#3EE08F'],
+    previewFont: '"JetBrains Mono", "IBM Plex Mono", monospace',
+    previewWeight: 500,
+    previewTracking: '-0.03em',
+    layouts: ['hairline-matrix', 'sticky-rail', 'split-editorial', 'centered-stage'],
+    recipe: `Terminal Mono. Palette: deep carbon #0C0E0D, flat matte panels #151A17 with 1px hairline borders #232B26, crisp phosphor-white text #E6F0EA, muted sage-slate #87968D, and ONE sharp terminal accent (signal green #3EE08F, amber CRT #F2B149, or ice mint #5EEAD4). Fonts: "JetBrains Mono" or "IBM Plex Mono" 400-600 for display headlines, indices (// 01), command snippets and tags, paired with "IBM Plex Sans" or "Inter" 400 for longer body prose so paragraphs stay effortless to read. Hero: direct, high-signal left-aligned headline with a realistic terminal/CLI preview, copyable command box, or structured spec panel inside a crisp 1px frame. Surfaces & details: flat zero-glow surfaces, sharp corners (rounded-sm to rounded-md), subtle status dots, tabular numbers, dense scannable rows and compact high-contrast buttons.`
+  },
+  {
+    id: 'midnight',
+    label: 'Midnight Navy',
+    blurb: 'Deep sapphire-navy canvas, bold geometric type, layered slate panels and crisp electric cyan.',
+    bestFor: 'modern SaaS, fintech, aerospace, EV and mobility, sports tech, audio gear, analytics platforms, media apps, night events',
+    swatches: ['#0B132B', '#152242', '#F1F5FF', '#38BDF8'],
+    previewFont: '"Plus Jakarta Sans", "Inter", Arial, sans-serif',
+    previewWeight: 700,
+    previewTracking: '-0.03em',
+    layouts: ['centered-stage', 'split-editorial', 'showcase-strip', 'color-chapters'],
+    recipe: `Midnight Navy. Palette: deep sapphire-navy canvas #0B132B, layered slate-navy surfaces #152242 with 1px borders border-sky-200/12, crisp cool-white ink #F1F5FF, steel muted #94A8C7, and ONE clear electric accent (sky cyan #38BDF8, bright teal #2DD4BF, or cobalt #60A5FA). Fonts: "Plus Jakarta Sans" or "Space Grotesk" 700 for confident, punchy geometric headlines (tracking -0.03em), paired with "Inter" 400-500 for clean body copy. Hero: bold high-contrast typographic opening paired with crisp product photography, an HTML dashboard/app preview or bold metric strip resting on layered navy panels. Surfaces & details: clean rounded-xl to rounded-2xl panels, tonal depth achieved through stepped navy surfaces rather than heavy shadows, sharp pill or rounded-lg buttons, crisp line icons and energetic horizontal rhythm.`
+  },
 ];
 
 const DEFAULT_STYLE_ID = 'cinematic';

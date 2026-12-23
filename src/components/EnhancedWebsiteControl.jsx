@@ -9,6 +9,7 @@ import { ENHANCED_STYLES, findEnhancedStyle } from '../lib/enhancedWebsites';
 // A style's preview, drawn in code from its palette and type: no pictures.
 function StylePreview({ style }) {
   const [bg, surface, text, accent] = style.swatches;
+  const cardText = style.surfaceText || text;
   return (
     <div aria-hidden="true" className="relative h-24 w-full overflow-hidden rounded-xl border border-black/10" style={{ background: bg }}>
       <div className="absolute left-3 top-3 right-3 flex items-center justify-between">
@@ -19,15 +20,15 @@ function StylePreview({ style }) {
         Aa
       </div>
       <div className="absolute right-3 bottom-3 h-10 w-16 rounded-lg" style={{ background: surface, boxShadow: '0 4px 14px rgb(0 0 0 / 0.18)' }}>
-        <span className="absolute left-2 top-2 h-1 w-8 rounded-full" style={{ background: text, opacity: 0.55 }} />
-        <span className="absolute left-2 top-4.5 h-1 w-5 rounded-full" style={{ background: text, opacity: 0.3 }} />
+        <span className="absolute left-2 top-2 h-1 w-8 rounded-full" style={{ background: cardText, opacity: 0.55 }} />
+        <span className="absolute left-2 top-4.5 h-1 w-5 rounded-full" style={{ background: cardText, opacity: 0.3 }} />
         <span className="absolute right-2 bottom-2 h-2.5 w-2.5 rounded-full" style={{ background: accent }} />
       </div>
     </div>
   );
 }
 
-const AUTO_PREVIEW = { swatches: ['linear-gradient(135deg,#f4f1ea 0%,#0e0f12 50%,#f6d9c6 100%)', '#ffffff', '#ffffff', '#e8572f'], previewFont: 'inherit', previewWeight: 600 };
+const AUTO_PREVIEW = { swatches: ['linear-gradient(135deg,#f4f1ea 0%,#0e0f12 50%,#f6d9c6 100%)', '#ffffff', '#ffffff', '#e8572f'], surfaceText: '#1f1f1f', previewFont: 'inherit', previewWeight: 600 };
 
 function StylePickerModal({ style, onPick, onClose }) {
   useEffect(() => {
@@ -54,29 +55,31 @@ function StylePickerModal({ style, onPick, onClose }) {
         </div>
         <ModalCloseButton onClick={onClose} />
       </div>
-      <div role="radiogroup" aria-labelledby="enhanced-style-title" className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto">
-        {options.map((option) => {
-          const selected = option.id === style;
-          return (
-            <button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onPick(option.id)}
-              className={`group text-left rounded-2xl border-2 p-2.5 cursor-pointer transition-colors ${selected ? 'border-indigo-500 bg-indigo-50/60' : 'border-slate-200 hover:border-slate-300'}`}
-            >
-              <StylePreview style={option} />
-              <div className="mt-2.5 px-1 flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-900">{option.label}</div>
-                  <div className="mt-0.5 text-xs leading-snug text-slate-500">{option.blurb}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <div role="radiogroup" aria-labelledby="enhanced-style-title" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {options.map((option) => {
+            const selected = option.id === style;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => onPick(option.id)}
+                className={`group flex flex-col justify-start text-left rounded-2xl border-2 p-2.5 cursor-pointer transition-colors ${selected ? 'border-indigo-500 bg-indigo-50/60' : 'border-slate-200 hover:border-slate-300'}`}
+              >
+                <StylePreview style={option} />
+                <div className="mt-2.5 px-1 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-slate-900">{option.label}</div>
+                    <div className="mt-0.5 text-xs leading-snug text-slate-500">{option.blurb}</div>
+                  </div>
+                  {selected && <Check size={16} className="mt-0.5 shrink-0 text-indigo-600" aria-hidden="true" />}
                 </div>
-                {selected && <Check size={16} className="mt-0.5 shrink-0 text-indigo-600" aria-hidden="true" />}
-              </div>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end">
         <Button onClick={onClose}>Done</Button>
