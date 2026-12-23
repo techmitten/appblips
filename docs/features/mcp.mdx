@@ -118,22 +118,20 @@ When you send a prompt in **Build** or **Ask** mode, AppBlips connects to your e
 
 ## Credential storage
 
-Credentials (bearer tokens, custom header values, OAuth tokens, and `stdio` environment variables) are stored encrypted on your device using your OS keychain/secure storage on Desktop and Android, or browser-encrypted storage on Web.
+Credentials (bearer tokens, custom header values, OAuth tokens, and `stdio` environment variables) are stored encrypted on your device using your OS keychain/secure storage on Desktop, or browser-encrypted storage on Web.
 
 If strong encryption is unavailable on your device, AppBlips notifies you on the server card that credentials are available for the current session only.
 
-## Web, Android, and self-hosting requirements
+## Web and self-hosting requirements
 
-### CORS on Web and Android
+### CORS on Web
 
-Because Web and Android connect directly from the app to remote MCP servers, the server must allow your app's origin in its CORS settings:
+Because Web connects directly from the app to remote MCP servers, the server must allow your app's origin in its CORS settings:
 
 - For **OAuth** servers, the OAuth discovery and token endpoints must also allow the app's origin.
-- The **Android app** sends requests from `https://localhost`.
 - Servers should expose the protocol and authorization response headers their transport uses, including `MCP-Session-Id` and `WWW-Authenticate` where applicable.
 
 ### OAuth redirect URIs and popups
 
 - **Hosted & self-hosted Web:** OAuth sign-in opens a popup window (allow popups for the app) and requires a secure context (`https://` or `localhost`). If you run your own copy of AppBlips and register a public OAuth client, use `<your-app-origin>/mcp-oauth.html` as the redirect URI.
 - **Desktop app:** OAuth sign-in opens your default browser and listens temporarily on `http://127.0.0.1:8765/mcp/oauth/callback`. Make sure port `8765` is available during sign-in.
-- **Android app:** OAuth sign-in completes via `https://web.appblips.com/mcp-oauth-android.html` and returns to the app.

@@ -82,6 +82,8 @@
     "globals": "^17.4.0",
     "minimatch": "file:vendor/minimatch-compat",
     "minimatch-real": "npm:minimatch@^11.0.4",
+    "plist": "file:vendor/plist-compat",
+    "plist-real": "npm:plist@^5.2.2",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.9.3",
     "vite": "^8.3.5"
@@ -92,6 +94,7 @@
     "sharp": "^0.35.5",
     "glob": "$glob",
     "minimatch": "$minimatch",
+    "plist": "$plist",
     "onnxruntime-node": "$onnxruntime-node",
     "semver@^7.0.0": "$semver",
     "tar": "^8.1.0",

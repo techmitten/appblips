@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Bot, Cloud, FolderUp, Gauge, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, PanelLeft, Paperclip, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Package, Palette, PanelLeft, Paperclip, ShieldCheck, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
 import '../styles/app/whats-new.css';
 import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 
@@ -6,11 +6,93 @@ import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 // A card has one link (href + label) or several (links: [{ href, label }]).
 const UPDATES = [
   {
+    id: 'plist-security-update',
+    category: 'Security',
+    Icon: ShieldCheck,
+    title: 'Security update for desktop & mobile build tools.',
+    description: 'We patched a high-severity vulnerability (GHSA-rwwr-mcmf-whxp) in the plist parser used by our Capacitor and Electron packaging tools, and bumped related build dependencies. Your projects and data aren’t affected—this hardens our build pipeline and brings npm audit back to zero vulnerabilities.',
+    highlights: [
+      'Fixes GHSA-rwwr-mcmf-whxp in plist via plist 5.2.2',
+      'Adds prototype-pollution & resource-exhaustion hardening',
+      '0 known vulnerabilities in npm audit',
+    ],
+    href: `${GITHUB_URL}/releases`,
+    label: 'Explore release notes',
+  },
+  {
+    id: 'app-publisher-beta',
+    category: 'App Publisher (beta)',
+    Icon: Package,
+    title: 'v0.1.61: App Publisher (beta) & account controls.',
+    description: 'Turn saved AppBlips apps, websites and games into signed Android APKs and Play Store AABs on web.appblips.com. This release adds a dedicated App Publisher (beta) landing screen, streamlined GitHub and Google sign-in, and full account deletion in Settings → Account that cleans up your App Publisher records, encrypted keystore backups and build artifacts without touching local projects.',
+    highlights: [
+      'Dedicated App Publisher (beta) landing experience',
+      'GitHub & Google sign-in (only for App Publisher)',
+      'Account & data deletion in Settings → Account',
+    ],
+    href: `${DOCS_URL}features/android-studio`,
+    label: 'Read App Publisher docs',
+  },
+  {
+    id: 'enhanced-websites',
+    category: 'Website studio',
+    Icon: Palette,
+    title: 'Enhanced websites with 11 art-directed styles & 8 layouts.',
+    description: 'Turn on Enhanced in the Website studio prompt box (or Settings → AI) to give new websites a stronger visual direction. Leave it on Auto or choose from 11 styles paired with 8 page layouts—and anything you specify in your prompt always wins.',
+    highlights: [
+      'Off by default; toggle right in the prompt box',
+      'Auto or 11 visual styles across 8 layouts',
+      'Your prompt’s colors, fonts & layout always take priority',
+    ],
+    href: `${DOCS_URL}features/building-apps#enhanced-websites`,
+    label: 'See Enhanced websites guide',
+  },
+  {
+    id: 'starter-templates',
+    category: 'Templates',
+    Icon: LayoutTemplate,
+    title: 'Start faster with ready-made templates.',
+    description: 'Browse and preview starter templates—including Pawfect Grooming Studio, Chum Lofi Beats and Miami Forever Doe—before jumping straight into editing with AI. More templates are on the way.',
+    highlights: [
+      'Pawfect Grooming Studio, Chum Lofi Beats & Miami Forever Doe',
+      'Preview on desktop or mobile before using',
+      'More templates coming soon',
+    ],
+  },
+  {
+    id: 'live-code-peek-reasoning',
+    category: 'Live preview',
+    Icon: Eye,
+    title: 'Better live code preview with thinking states.',
+    description: 'Click Show code while a project builds to see what’s happening even before code starts streaming—with a Waiting for code… state and live thinking text/summaries whenever the AI is reasoning.',
+    highlights: [
+      'Shows streamed thinking & reasoning summaries',
+      'Clear Waiting for code… state before output begins',
+      'Toggleable via Settings → Workspace → Live code preview',
+    ],
+    href: `${DOCS_URL}features/live-preview`,
+    label: 'Read live preview docs',
+  },
+  {
+    id: 'draggable-edit-toolbar',
+    category: 'Visual editor',
+    Icon: GripHorizontal,
+    title: 'Draggable Edit Mode toolbar.',
+    description: 'If the floating Edit Mode bar covers part of your page, drag the grip on its top edge to move it anywhere inside the preview. Double-click the grip (or press Home) to snap it back, or nudge it with the arrow keys (hold Shift for bigger steps).',
+    highlights: [
+      'Drag anywhere inside the preview',
+      'Keyboard arrow-key nudging & Home to reset',
+      'Position stays put across selections and edits',
+    ],
+    href: `${DOCS_URL}features/editing-apps`,
+    label: 'Read editing docs',
+  },
+  {
     id: 'store-votes',
     category: 'App Store',
     Icon: Store,
     title: 'Vote on App Store apps. No account needed.',
-    description: 'Give any app in the App Store a thumbs up or down. Votes show right away, with no sign-in, comments or approval. AppBlips no longer has accounts, so there’s nothing to sign up for.',
+    description: 'Give any app in the App Store a thumbs up or down. Votes show right away, with no sign-in, comments or approval. AppBlips stays account-free outside of App Publisher (beta) on the web version.',
     highlights: ['Thumbs up or down', 'No sign-in needed', 'Shows right away'],
     href: `${DOCS_URL}introduction`,
     label: 'Learn more',
@@ -143,13 +225,6 @@ const UPDATES = [
     description: 'Import an AppBlips HTML page or a multi-file ZIP, then keep editing with AI. Export your work or publish it when you’re ready to share.',
     href: DOCS_URL,
     label: 'Read the docs',
-  },
-  {
-    id: 'templates',
-    category: 'Coming soon',
-    Icon: LayoutTemplate,
-    title: 'Templates for every studio.',
-    description: 'Soon you’ll be able to start a mobile & web app, a responsive website or a browser game from a ready-made template. Pick one, make it your own and ship even sooner.',
   },
   {
     id: 'community',

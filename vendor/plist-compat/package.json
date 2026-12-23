@@ -1,0 +1,15 @@
+{
+  "name": "plist",
+  "version": "5.2.2-compat.1",
+  "description": "Patched plist 5 with CJS and ESM default export support, for tools still on plist 3 (see README.md)",
+  "license": "MIT",
+  "private": true,
+  "main": "./index.cjs",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    }
+  }
+}
