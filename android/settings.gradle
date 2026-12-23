@@ -1,3 +1,40 @@
+def cordovaVariablesFile = new File(settingsDir, 'capacitor-cordova-android-plugins/cordova.variables.gradle')
+if (!cordovaVariablesFile.exists()) {
+    def repoRoot = settingsDir.parentFile
+    def hasCapacitorCli = new File(repoRoot, 'node_modules/@capacitor/cli/package.json').exists()
+    if (!hasCapacitorCli) {
+        throw new GradleException(
+            "Missing Capacitor dependencies (node_modules/@capacitor/cli) and generated file: ${cordovaVariablesFile}\n" +
+            "Run `npm install && npm run android:sync` from ${repoRoot} before syncing or building in Android Studio."
+        )
+    }
+
+    def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+    def cmd = isWindows ? ['cmd', '/c', 'npm', 'run', 'android:sync'] : ['npm', 'run', 'android:sync']
+    println "Missing ${cordovaVariablesFile}; running `npm run android:sync` in ${repoRoot}..."
+    def exitCode
+    try {
+        def proc = new ProcessBuilder(cmd)
+            .directory(repoRoot)
+            .redirectErrorStream(true)
+            .start()
+        proc.inputStream.eachLine { println it }
+        exitCode = proc.waitFor()
+    } catch (Exception e) {
+        throw new GradleException(
+            "Failed to start `npm run android:sync` automatically (${e.message}).\n" +
+            "Run `npm install && npm run android:sync` manually from ${repoRoot}, then sync Gradle again.",
+            e
+        )
+    }
+    if (exitCode != 0 || !cordovaVariablesFile.exists()) {
+        throw new GradleException(
+            "Automatic `npm run android:sync` failed (exit code ${exitCode}).\n" +
+            "Run `npm install && npm run android:sync` manually from ${repoRoot}, then sync Gradle again."
+        )
+    }
+}
+
 include ':app'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')

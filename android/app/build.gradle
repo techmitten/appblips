@@ -70,14 +70,6 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
 }
 
-def cordovaVariablesFile = rootProject.file('capacitor-cordova-android-plugins/cordova.variables.gradle')
-if (!cordovaVariablesFile.exists()) {
-    throw new GradleException(
-        "Missing Capacitor-generated file: ${cordovaVariablesFile}\n" +
-        "Run `npm install && npm run android:sync` from the repository root before syncing or building in Android Studio."
-    )
-}
-
 apply from: 'capacitor.build.gradle'
 
 try {
