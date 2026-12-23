@@ -4,7 +4,7 @@ import { ArrowUpCircle, X } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
 import DebUpdateHelp from './DebUpdateHelp';
-import { isDesktop, desktopBridge } from '../lib/desktop';
+import { isDesktop, isAndroid, desktopBridge } from '../lib/desktop';
 import { openExternalNow } from '../lib/externalLinks';
 import { checkForUpdate, CHECK_INTERVAL_MS, UPDATE_GUIDE_URL, STORE_URL, isHostedWeb } from '../lib/updates';
 import { loadCheckUpdates, loadDismissedUpdate, saveDismissedUpdate, safeStorage } from '../lib/config';
@@ -20,8 +20,8 @@ import { logError, logWarn } from '../lib/errorLog';
 //     from the GitHub release check (lib/updates.js) with a link: the .deb to
 //     download the new installer, source to the update instructions. A .deb
 //     also gets the steps to install it (DebUpdateHelp).
-//   - The hosted web version (web.appblips.com) never shows it: visitors
-//     always get the latest deploy and have nothing to update.
+//   - The hosted web version (web.appblips.com) and the Android app (updated
+//     through Google Play) never show it.
 // Closing a release notice hides that version for good; "Later" on a
 // downloaded desktop update only hides it until next launch (it installs
 // when the app quits anyway).
@@ -39,7 +39,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
   const [confirmUrl, setConfirmUrl] = useState(null);
 
   useEffect(() => {
-    if (isHostedWeb || !loadCheckUpdates()) return undefined;
+    if (isHostedWeb || isAndroid || !loadCheckUpdates()) return undefined;
     let cancelled = false;
     const fromDesktop = (state) => {
       if (!cancelled && state?.status === 'ready') setUpdate({ kind: 'ready', version: state.version });

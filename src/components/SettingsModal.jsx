@@ -17,7 +17,7 @@ import { EnhancedWebsitesSetting } from './EnhancedWebsitesSetting';
 import {
   SelectMenu, SettingRow, Switch, TabList, PRIMARY_BUTTON, SECONDARY_BUTTON, TAB_PANEL_CLASS,
 } from './SettingControls';
-import { isDesktop, isAndroidPublisherEnabled } from '../lib/desktop';
+import { isDesktop, isAndroid, isAndroidPublisherEnabled } from '../lib/desktop';
 import {
   CHAT_FONT_OPTIONS,
   loadCheckUpdates, saveCheckUpdates,
@@ -420,7 +420,7 @@ export default function SettingsModal({
               <SettingRow id="set-confirm-drag" title="Confirm drag moves" description="Ask before moving an element you dragged to a new spot in click-to-edit.">
                 <Switch checked={confirmDragMoves} onChange={onConfirmDragMovesChange} labelledBy="set-confirm-drag" />
               </SettingRow>
-              {!isHostedWeb && (
+              {!isHostedWeb && !isAndroid && (
                 <SettingRow
                   id="set-updates"
                   title="Check for updates"
