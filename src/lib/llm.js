@@ -19,7 +19,7 @@ import {
 import { logWarn } from './errorLog';
 import { trackRequest } from './tokenUsage';
 import { executeFilesTool, checkSyntaxFiles, checkStudioBuildFiles, buildBrokenLinkInstruction, buildMissingAssetsInstruction, modelEditFailure } from './pageTools';
-import { StudioBuildValidationError } from './buildMessages';
+import { StudioBuildValidationError, extractReasoningDetailsText } from './buildMessages';
 import {
   MAX_RESEARCH_SEARCHES, formatWebResearch, isWebFetchCall, isWebToolCall, researchPage, startWebSearch,
 } from './webSearch';
@@ -788,6 +788,7 @@ export const requestModelText = async ({
             }
             if (Array.isArray(delta?.reasoning_details)) {
               mergeReasoningDetails(echoed.reasoning_details ??= [], delta.reasoning_details);
+              reasoningDelta ||= extractReasoningDetailsText(delta.reasoning_details);
             }
             if (reasoningDelta) {
               usageTracker.streamed(reasoningDelta.length);
@@ -1144,7 +1145,7 @@ const createMissingPages = async ({ files, targets, request, signal, onChunk, pr
   const forwardLive = onChunk
     ? (chunk, kind) => {
       if (kind === 'content') onChunk(chunk, 'page_stream');
-      else if (kind === 'thinking_start' || kind === 'thinking_end') onChunk(chunk, kind);
+      else if (kind === 'thinking_start' || kind === 'thinking_end' || kind === 'reasoning') onChunk(chunk, kind);
     }
     : null;
   for (const [i, pageName] of targets.entries()) {

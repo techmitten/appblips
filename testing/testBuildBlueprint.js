@@ -10,6 +10,7 @@ import {
   buildBlueprintStage,
   displayBuildPrompt,
   displayBuildReply,
+  extractReasoningDetailsText,
 } from '../src/lib/buildMessages.js';
 
 test('buildBlueprintStage keeps pre-build checks before "Checking for errors"', () => {
@@ -51,4 +52,14 @@ test('auto-fix messages clearly state that an error was found and is being fixed
   const repairEntry = { isAutoFix: true, prompt: 'Fix this runtime error:\n<error>boom</error>', reply: 'raw reply' };
   assert.equal(displayBuildPrompt(repairEntry), AUTO_FIX_PROMPT);
   assert.equal(displayBuildReply(repairEntry), AUTO_FIX_REPLY);
+});
+
+test('extractReasoningDetailsText reads text/summary fragments and ignores non-text echo blocks', () => {
+  assert.equal(extractReasoningDetailsText(null), '');
+  assert.equal(extractReasoningDetailsText([]), '');
+  assert.equal(extractReasoningDetailsText([{ index: 0, type: 'reasoning.text', text: 'Planning layout ' }, { index: 1, type: 'reasoning.summary', summary: 'and physics.' }]), 'Planning layout and physics.');
+  // Anthropic's final echo block carries an array `content`, not displayable text/summary.
+  assert.equal(extractReasoningDetailsText([{ index: 0, type: 'anthropic_content', content: [{ type: 'thinking', thinking: 'hidden' }] }]), '');
+  // Encrypted/signature-only fragments produce no text.
+  assert.equal(extractReasoningDetailsText([{ index: 0, type: 'reasoning.encrypted', data: 'abc123' }]), '');
 });

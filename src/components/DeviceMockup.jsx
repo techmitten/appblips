@@ -261,7 +261,7 @@ const PeekLine = memo(function PeekLine({ text }) {
 
 // `bare` drops the card (border, header and footer) so the code sits straight
 // on the build screen, as in the blueprint's Show code view.
-function LiveCodePeek({ codeRef, page = null, reasoning = '', className = '', bare = false }) {
+function LiveCodePeek({ codeRef, page = null, reasoning = '', isThinking = false, className = '', bare = false }) {
   const [view, setView] = useState({ start: 0, lines: [] });
   // Flips one frame after the first lines exist so the entrance transitions
   // from the hidden state instead of appearing already visible.
@@ -282,6 +282,7 @@ function LiveCodePeek({ codeRef, page = null, reasoning = '', className = '', ba
   // The tail is long enough to fill the full-height panel shown before any
   // code exists; shorter windows clip the excess off the top.
   const visibleReasoning = reasoning.length > 2400 ? `…${reasoning.slice(-2400)}` : reasoning;
+  const hasReasoning = Boolean(visibleReasoning.trim());
 
   useLayoutEffect(() => {
     const el = bodyRef.current;
@@ -348,7 +349,7 @@ function LiveCodePeek({ codeRef, page = null, reasoning = '', className = '', ba
   }, [codeRef]);
 
   return (
-    <div className={`live-code-peek ${bare ? 'is-bare' : 'w-[min(600px,92%)]'} text-left ${(reasoning || entered) ? 'is-visible' : ''} ${className}`}>
+    <div className={`live-code-peek ${bare ? 'is-bare' : 'w-[min(600px,92%)]'} text-left ${(hasReasoning || entered) ? 'is-visible' : ''} ${className}`}>
       {!bare && <div className="live-code-peek-bar">
         <Loader2 className="live-code-peek-spinner animate-spin motion-reduce:animate-none" size={13} aria-hidden="true" />
         <span className="live-code-peek-label">Building</span>
@@ -365,10 +366,21 @@ function LiveCodePeek({ codeRef, page = null, reasoning = '', className = '', ba
           </code>
         </pre>
       )}
-      {reasoning && (
+      {hasReasoning && (
         <div className="live-code-peek-reasoning" aria-label="Model reasoning">
           <span className="live-code-peek-reasoning-label">thinking</span>
           <span className="live-code-peek-reasoning-text"><span>{visibleReasoning}</span></span>
+        </div>
+      )}
+      {!hasLines && !hasReasoning && (
+        <div className="live-code-peek-empty" aria-label={isThinking ? 'Model reasoning' : 'Waiting for code'}>
+          {isThinking && <span className="live-code-peek-reasoning-label">thinking</span>}
+          <p className="live-code-peek-empty-text">
+            {isThinking
+              ? 'Reasoning through your request… Code will appear here as soon as it starts streaming.'
+              : 'Waiting for code…'}
+            <span className="live-code-peek-caret" aria-hidden="true" />
+          </p>
         </div>
       )}
       {!bare && (
@@ -750,6 +762,7 @@ export default function DeviceMockup({
                   codeRef={liveCodeRef}
                   page={liveCodePage}
                   reasoning={streamingReasoning}
+                  isThinking={isThinking}
                   className="mt-6"
                 />
               )}
@@ -763,7 +776,7 @@ export default function DeviceMockup({
                   page={liveCodePage}
                   codeRef={liveCodeRef}
                   codeSlot={liveCodeRef ? (
-                    <LiveCodePeek bare codeRef={liveCodeRef} page={liveCodePage} reasoning={streamingReasoning} />
+                    <LiveCodePeek bare codeRef={liveCodeRef} page={liveCodePage} reasoning={streamingReasoning} isThinking={isThinking} />
                   ) : null}
                 />
               )}

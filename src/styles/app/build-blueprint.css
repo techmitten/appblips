@@ -186,6 +186,15 @@
   height: auto;
   min-height: 0;
 }
+/* Silent reasoning or pre-stream pause: never leave the editor frame blank. */
+.build-blueprint-code .live-code-peek-empty {
+  padding: 0.9em 1.1em;
+  font-size: max(11px, 0.74em);
+  color: var(--bp-muted);
+}
+.build-blueprint-code .live-code-peek-caret {
+  background: var(--bp-accent);
+}
 
 /* ----- Current step and progress pips -----
    One centred step name, its detail on a single reserved line, and a row of

@@ -58,3 +58,18 @@ export function buildBlueprintStage({ isThinking, status, hasCode, canSeeCode })
   if (!canSeeCode && s) return 2;
   return 0;
 }
+
+// Extract readable reasoning text/summaries from streamed reasoning_details
+// fragments when a provider does not also send delta.reasoning /
+// delta.reasoning_content. Ignores non-text echo blocks (e.g. Anthropic's
+// final `content` array).
+export function extractReasoningDetailsText(items) {
+  if (!Array.isArray(items)) return '';
+  let out = '';
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    if (typeof item.text === 'string' && item.text) out += item.text;
+    else if (typeof item.summary === 'string' && item.summary) out += item.summary;
+  }
+  return out;
+}
