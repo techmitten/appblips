@@ -1,6 +1,9 @@
 // Packages an AppBlips project (App, Website or Game studio)
 // into a zip Blob ready for POST /api/android-build/jobs.
 import { zipSync, strToU8 } from 'fflate';
+import { latestProjectVersion, versionFiles } from './pages.js';
+
+export { latestProjectVersion };
 
 const STORED_EXT = /\.(png|jpe?g|gif|webp|avif|ico|woff2?|mp4|webm|mp3|ogg|zip|gz|pdf)$/i;
 
@@ -24,20 +27,6 @@ export function buildHtmlProjectZip(files, extraAssets = []) {
   return zipSync(entries);
 }
 
-// Resolves the latest code version of a saved project row.
-export function latestProjectVersion(project) {
-  const versions = Array.isArray(project?.versions) ? project.versions : [];
-  if (!versions.length) return null;
-  const idx = typeof project.currentVersionIndex === 'number'
-    ? Math.max(0, Math.min(versions.length - 1, project.currentVersionIndex))
-    : versions.length - 1;
-  for (let i = idx; i >= 0; i -= 1) {
-    const v = versions[i];
-    if (v?.files || v?.code) return v;
-  }
-  return versions[versions.length - 1] || null;
-}
-
 // Packages a saved AppBlips project into { kind: 'html', zip: Blob, fileName }.
 export async function packageProjectForAndroid(project) {
   if (!project) throw new Error('Pick a project to build.');
@@ -57,8 +46,7 @@ export async function packageProjectForAndroid(project) {
   if (!version) throw new Error('This project has no built version yet.');
 
   // HTML studios: app, website, game.
-  const [{ versionFiles }, { loadExportFilesTransform }, { galleryExportFiles }] = await Promise.all([
-    import('./pages.js'),
+  const [{ loadExportFilesTransform }, { galleryExportFiles }] = await Promise.all([
     import('./exportPages.js'),
     import('./galleryImages.js'),
   ]);

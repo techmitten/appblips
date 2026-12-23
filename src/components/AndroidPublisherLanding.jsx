@@ -3,7 +3,7 @@ import {
   AppWindow, ArrowRight, Clock, Gamepad2, Package, Play, Plus,
   Rocket, Search, ShieldCheck, Smartphone, Store, Upload, Wrench,
 } from 'lucide-react';
-import { isImportedProject, isRetiredProject, normalizeStudioMode } from '../lib/constants';
+import { isAndroidBuildableProject, normalizeStudioMode } from '../lib/constants';
 
 const INITIAL_VISIBLE = 6;
 
@@ -48,9 +48,7 @@ export default function AndroidPublisherLanding({
   const [showAll, setShowAll] = useState(false);
 
   const buildableProjects = useMemo(
-    () => (projects || []).filter(
-      (p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p) && !isRetiredProject(p),
-    ),
+    () => (projects || []).filter(isAndroidBuildableProject),
     [projects],
   );
 
@@ -108,7 +106,9 @@ export default function AndroidPublisherLanding({
               <div className="android-hub-empty-icon" aria-hidden="true">
                 <Smartphone size={22} strokeWidth={1.75} />
               </div>
-              <p className="android-hub-empty-title">No saved projects yet</p>
+              <p className="android-hub-empty-title">
+                {projects?.length ? 'No built projects yet' : 'No saved projects yet'}
+              </p>
               <p className="android-hub-empty-desc">
                 Build an app, website, or game in a studio first, then come back here to package it as a signed Android APK or Play Store AAB.
               </p>

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { suggestPackageId, packageIdError } from '../../build-server/lib/packageId.js';
 import { APP_NAME_MAX } from '../../build-server/lib/meta.js';
-import { DOCS_URL, isImportedProject, isRetiredProject, normalizeStudioMode } from '../lib/constants.js';
+import { DOCS_URL, isAndroidBuildableProject, normalizeStudioMode } from '../lib/constants.js';
 import {
   loadAndroidClerk, getAndroidClerkUser, subscribeAndroidClerk,
   openAndroidSignIn, signOutAndroid, clearPendingAndroidAuth,
@@ -178,14 +178,15 @@ export default function AndroidWorkspace({
   const [authLoadAttempt, setAuthLoadAttempt] = useState(0);
   const [signInError, setSignInError] = useState('');
 
-  // Imported projects can't be built yet, so one passed in (Export menu, home tiles) is not preselected.
-  const [selectedProject, setSelectedProject] = useState(() => (isImportedProject(initialProject) ? null : initialProject));
+  // Unbuilt chat sessions, imported projects, agent chats, and retired projects can't be built here.
+  const initialBuildableProject = isAndroidBuildableProject(initialProject) ? initialProject : null;
+  const [selectedProject, setSelectedProject] = useState(initialBuildableProject);
   const [apps, setApps] = useState([]);
   const [selectedAppId, setSelectedAppId] = useState('');
 
   // Build form fields
-  const [appName, setAppName] = useState(() => (initialProject?.name || '').slice(0, APP_NAME_MAX));
-  const [packageId, setPackageId] = useState(() => suggestPackageId({ appName: initialProject?.name || 'My App' }));
+  const [appName, setAppName] = useState(() => (initialBuildableProject?.name || '').slice(0, APP_NAME_MAX));
+  const [packageId, setPackageId] = useState(() => suggestPackageId({ appName: initialBuildableProject?.name || 'My App' }));
   const [packageIdTouched, setPackageIdTouched] = useState(false);
   const [versionName, setVersionName] = useState('1.0');
   const [bundleCdn, setBundleCdn] = useState(true);
@@ -213,7 +214,7 @@ export default function AndroidWorkspace({
   const restoredProjectRef = useRef(Boolean(initialProject));
 
   const buildableProjects = useMemo(
-    () => (projects || []).filter((p) => normalizeStudioMode(p.studioMode) !== 'agent' && !isImportedProject(p) && !isRetiredProject(p)),
+    () => (projects || []).filter(isAndroidBuildableProject),
     [projects],
   );
 
@@ -342,7 +343,7 @@ export default function AndroidWorkspace({
   // the saved projects list finishes loading.
   useEffect(() => {
     if (restoredProjectRef.current || !initialProjectId || !projects?.length) return;
-    const match = projects.find((p) => p.id === initialProjectId && !isImportedProject(p));
+    const match = projects.find((p) => p.id === initialProjectId && isAndroidBuildableProject(p));
     if (!match) return;
     restoredProjectRef.current = true;
     setSelectedProject(match);

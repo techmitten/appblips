@@ -1,3 +1,5 @@
+import { latestProjectVersion } from './pages.js';
+
 // Docs site, opened from the Help key and the "?" shortcut.
 export const DOCS_URL = 'https://docs.appblips.com/';
 export const GITHUB_URL = 'https://github.com/TechMitten/appblips';
@@ -82,6 +84,17 @@ export const isImportedProject = (project) => Boolean(
   || (Array.isArray(project?.versions) && project.versions.some((v) => (
     v?.editMode === 'import' && v.editSummary === 'Imported website'
   ))),
+);
+
+// True when a saved project can be packaged in App Publisher (Beta): an App,
+// Website, or Game project with a built landing page (excludes Live Agent
+// chats, imported sites, retired React + Vite projects, and chat-only sessions).
+export const isAndroidBuildableProject = (project) => Boolean(
+  project
+  && normalizeStudioMode(project.studioMode) !== 'agent'
+  && !isImportedProject(project)
+  && !isRetiredProject(project)
+  && latestProjectVersion(project),
 );
 
 export const HTML_STREAM_START_RE = /```html|<!DOCTYPE html|<html[\s>]/i;

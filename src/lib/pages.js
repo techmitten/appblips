@@ -73,6 +73,29 @@ export function versionFiles(version) {
   return makeFiles(version.code);
 }
 
+/** True when a version has a non-empty landing page (`index.html`). */
+export function versionHasLanding(version) {
+  const html = getLanding(versionFiles(version));
+  return typeof html === 'string' && html.trim().length > 0;
+}
+
+/**
+ * Resolves the latest built version of a saved project row, or null when none
+ * of the versions up to `currentVersionIndex` has an `index.html` page.
+ */
+export function latestProjectVersion(project) {
+  const versions = Array.isArray(project?.versions) ? project.versions : [];
+  if (!versions.length) return null;
+  const idx = typeof project.currentVersionIndex === 'number'
+    ? Math.max(0, Math.min(versions.length - 1, project.currentVersionIndex))
+    : versions.length - 1;
+  for (let i = idx; i >= 0; i -= 1) {
+    const v = versions[i];
+    if (versionHasLanding(v)) return v;
+  }
+  return null;
+}
+
 /** The HTML pages, landing page first. Stylesheets and scripts are left out. */
 export function pageNames(files) {
   const names = Object.keys(files || {}).filter(isPageFile);
