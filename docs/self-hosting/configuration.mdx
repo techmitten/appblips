@@ -62,3 +62,27 @@ Settings start with `APPBLIPS_`. The older `AICODEZERO_` names (from when the ap
   Older AppBlips versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
 </ParamField>
 
+## App Publisher (beta) (hosted Worker and local dev only)
+
+Self-hosted deployments do not run [App Publisher (beta)](/features/android-studio), so you can leave these blank. They are listed in `.env.example` for local Android build development and the hosted Cloudflare Worker:
+
+<ParamField body="CLERK_PUBLISHABLE_KEY" type="string">
+  Clerk publishable key (`pk_test_...` or `pk_live_...`) used to verify App Publisher (beta) sign-in tokens.
+</ParamField>
+
+<ParamField body="CLERK_ISSUER" type="string">
+  Optional override if the Clerk issuer URL differs from the one derived from `CLERK_PUBLISHABLE_KEY`.
+</ParamField>
+
+<ParamField body="CLERK_JWKS_URL" type="string">
+  Optional override if the Clerk JWKS endpoint differs from the default.
+</ParamField>
+
+<ParamField body="CLERK_WEBHOOK_SECRET" type="string">
+  Hosted Worker only (`whsec_...`). Used to verify Svix signatures on `POST /api/webhooks/clerk` so deleting a Clerk account (`user.deleted`) purges that user's Android build records, encrypted keystore backups, and build artifacts.
+</ParamField>
+
+<ParamField body="APPBLIPS_ANDROID_BUILD_URL" type="string">
+  Local Worker URL (for example `http://127.0.0.1:8787`) for testing live Android builds locally.
+</ParamField>
+
