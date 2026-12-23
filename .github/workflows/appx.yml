@@ -30,16 +30,16 @@ jobs:
     steps:
       # A store_only-style run comes from master (so it uses this workflow
       # file) but builds the code of the tag given in `tag`.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag || github.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run desktop:store
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: appx
           retention-days: 7
