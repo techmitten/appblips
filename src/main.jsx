@@ -5,25 +5,16 @@ import App from './App.jsx'
 import ExternalLinkGuard from './components/ExternalLinkGuard.jsx'
 import McpApproval from './components/McpApproval.jsx'
 import AiImageReportHost from './components/AiImageReportModal.jsx'
-import { initProjectStore, isDesktop, reportStorageError } from './lib/desktop'
+import { initProjectStore, isDesktop, isAndroid, reportStorageError } from './lib/desktop'
 import { installBrowserKeyStorage } from './lib/browserKeys'
 import { beginAppSession, safeStorage } from './lib/config'
 import { installGlobalErrorLogging, logError, reactRootErrorOptions } from './lib/errorLog'
-
-// Google Drive sync was removed: drop the sign-in and sync state it left in
-// browsers that had connected it.
-for (const key of ['aicodezero-drive-token', 'aicodezero-drive-refresh', 'aicodezero-drive-sync']) {
-  try { safeStorage('local')?.removeItem(key) } catch { /* storage blocked */ }
-}
 
 startApp()
 
 function startApp() {
   installGlobalErrorLogging()
   installStaleBuildReload()
-  const coldStart = beginAppSession()
-
-  const isAndroid = window.Capacitor?.getPlatform?.() === 'android'
 
   // The Android app has no server, so it answers /api/* in the page
   // (lib/android.js); loaded only there, before anything can call /api.
@@ -52,6 +43,12 @@ function startApp() {
   };
 
   Promise.all([startStorage(), startAndroidApi()]).then(() => {
+    // Google Drive sync was removed: drop any leftover sign-in/sync state.
+    for (const key of ['aicodezero-drive-token', 'aicodezero-drive-refresh', 'aicodezero-drive-sync']) {
+      try { safeStorage('local')?.removeItem(key) } catch { /* storage blocked */ }
+    }
+    // Run after installAndroidStorage so markStartFresh() writes to Directory.Data on Android.
+    const coldStart = beginAppSession()
     createRoot(document.getElementById('root'), reactRootErrorOptions).render(
       <StrictMode>
         <App coldStart={coldStart} />

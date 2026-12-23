@@ -6,6 +6,7 @@ import { ANDROID_CALLBACK, ANDROID_DEEP_LINK, HOSTED_ORIGIN, OAUTH_CHANNEL, WEB_
 import { createMcpService } from '../../electron/mcp/service.js';
 import { createMcpStore } from '../../electron/mcp/store.js';
 import { isAndroid } from './desktop.js';
+import { safeStorage } from './config.js';
 import { createBrowserCipher, createValueCipher } from './encryptedKeyStore.js';
 import { CURRENT_VERSION } from './updates.js';
 import { MCP_STORAGE_KEY, mcpSignInWindow } from './mcp.js';
@@ -86,13 +87,13 @@ export function browserMcp() {
   const store = createMcpStore({
     load() {
       try {
-        const rows = JSON.parse(localStorage.getItem(MCP_STORAGE_KEY) || '[]');
+        const rows = JSON.parse(safeStorage('local')?.getItem(MCP_STORAGE_KEY) || '[]');
         return Array.isArray(rows) ? rows.filter((row) => row?.config?.id && row.revision) : [];
       } catch { return []; }
     },
     save(rows) {
-      if (rows.length) localStorage.setItem(MCP_STORAGE_KEY, JSON.stringify(rows));
-      else localStorage.removeItem(MCP_STORAGE_KEY);
+      if (rows.length) safeStorage('local')?.setItem(MCP_STORAGE_KEY, JSON.stringify(rows));
+      else safeStorage('local')?.removeItem(MCP_STORAGE_KEY);
     },
     ...cipher,
     lock: (fn) => globalThis.navigator?.locks?.request('appblips-mcp-store', fn) ?? fn(),

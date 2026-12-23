@@ -5,10 +5,10 @@
 // version.
 //
 // Layout under Directory.Data:
-//   aicodezero/prefs.json            app settings & UI preferences (safeStorage('local'))
-//   aicodezero/projects/<id>.json    saved project rows ({ id, name, updatedAt, data })
-//   aicodezero/app-data/<id>.json    each generated app's isolated storage map
-//   aicodezero/blobs/<sha256>        content-addressed images (My images)
+//   appblips/prefs.json            app settings & UI preferences (safeStorage('local'))
+//   appblips/projects/<id>.json    saved project rows ({ id, name, updatedAt, data })
+//   appblips/app-data/<id>.json    each generated app's isolated storage map
+//   appblips/blobs/<sha256>        content-addressed images (My images)
 //
 // Factory functions accept injectable filesystem bindings so Node unit tests can
 // verify the full store without an Android device.
@@ -16,7 +16,8 @@ import { HASH_RE } from './projectPaths.js';
 import { logWarn } from './errorLog.js';
 import { bytesToBase64 } from './siteImages.js';
 
-const ROOT_DIR = 'aicodezero';
+const ROOT_DIR = 'appblips';
+const LEGACY_ROOT_DIR = 'aicodezero';
 const PROJECTS_DIR = `${ROOT_DIR}/projects`;
 const APP_DATA_DIR = `${ROOT_DIR}/app-data`;
 const BLOBS_DIR = `${ROOT_DIR}/blobs`;
@@ -78,7 +79,32 @@ async function ensureBaseDirs(filesystem, directory) {
 }
 
 /**
- * Creates a Storage-compatible preferences store backed by `aicodezero/prefs.json`
+ * Moves data from the previous `aicodezero/` directory to `appblips/` when
+ * upgrading an existing install. Leaves `appblips/` untouched if it already
+ * has entries.
+ */
+export async function migrateLegacyRootDir({ filesystem, directory } = {}) {
+  const [rootEntries, legacyEntries] = await Promise.all([
+    safeReaddir(filesystem, directory, ROOT_DIR),
+    safeReaddir(filesystem, directory, LEGACY_ROOT_DIR),
+  ]);
+  if (rootEntries.length || !legacyEntries.length) return false;
+  try {
+    await filesystem.rename({
+      from: LEGACY_ROOT_DIR,
+      to: ROOT_DIR,
+      directory,
+      toDirectory: directory,
+    });
+    return true;
+  } catch (err) {
+    if (!isNotFoundError(err)) logWarn('Could not migrate legacy Android storage directory', err);
+    return false;
+  }
+}
+
+/**
+ * Creates a Storage-compatible preferences store backed by `appblips/prefs.json`
  * in Android's app-private Directory.Data. Reads are served synchronously from an
  * in-memory map loaded at startup; writes are coalesced and flushed in the
  * background.
@@ -174,7 +200,7 @@ export function createAndroidPrefsStorage({ filesystem, directory, encoding, onE
 
 /**
  * Creates the project & generated-app storage backend (`{ list, save, delete,
- * saveAppData, clearAll }`) backed by `aicodezero/projects` and `aicodezero/app-data`.
+ * saveAppData, clearAll }`) backed by `appblips/projects` and `appblips/app-data`.
  */
 export function createAndroidProjectBackend({ filesystem, directory, encoding, onClearAll } = {}) {
   // Per-project queue keeps saves, app-data updates, and deletes in order.
@@ -266,7 +292,7 @@ export function createAndroidProjectBackend({ filesystem, directory, encoding, o
 }
 
 /**
- * Creates the content-addressed blob store backend backed by `aicodezero/blobs/<sha256>`.
+ * Creates the content-addressed blob store backend backed by `appblips/blobs/<sha256>`.
  */
 export function createAndroidBlobBackend({ filesystem, directory } = {}) {
   const known = new Set();
@@ -338,6 +364,8 @@ export async function installAndroidStorage({ onError } = {}) {
 
   const directory = Directory.Data;
   const encoding = Encoding.UTF8;
+
+  await migrateLegacyRootDir({ filesystem: Filesystem, directory });
 
   const prefs = createAndroidPrefsStorage({ filesystem: Filesystem, directory, encoding, onError });
   await prefs.init();

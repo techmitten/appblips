@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
   FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sun, TriangleAlert, UserRound, X,
 } from 'lucide-react';
-import { desktopBridge, ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
+import { desktopBridge, ipcErrorMessage, providerApi, isDesktop, isAndroid, isSelfHostedWeb } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
 import { AVATAR_IDS, AVATAR_LABELS, MAX_NAME_LENGTH, cleanName, loadProfile, saveProfile } from '../lib/profile';
 import { serverAddress, userProviderOptions } from '../../electron/server/providers.js';
@@ -279,7 +279,7 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
         </span>
         {!provider?.local && (
           <p className="onboarding-key-help">
-            {isDesktop ? 'Stays on this computer.' : 'Saved in this browser only, never on the server.'}
+            {isDesktop ? 'Stays on this computer.' : isAndroid ? 'Stays on this device.' : 'Saved in this browser only, never on the server.'}
             {keyUrl && <a href={keyUrl} target="_blank" rel="noopener noreferrer">Get a key <ArrowUpRight size={15} /></a>}
           </p>
         )}
@@ -325,18 +325,35 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
   );
 }
 
-// Browser version only: projects live in this browser's storage, not as
-// files on the computer, so clearing site data deletes them. Published sites
-// are hosted online and aren't affected.
+// Browser and Android versions: projects live locally on this device (in
+// browser storage on web, or in AppBlips's dedicated app storage on Android)
+// and do not sync to the cloud. Published sites are hosted online and aren't
+// affected.
 function StoragePanel({ formRef, onSubmit }) {
+  const risks = isAndroid
+    ? [
+      'Uninstalling AppBlips',
+      'Clearing AppBlips’s app storage or data in Android settings',
+      'Switching devices or factory-resetting your device',
+    ]
+    : [
+      'Clearing browser cookies, cache, or site data',
+      'Working in a private or incognito window',
+      'Browser storage limits or automatic cleanup',
+      'Uninstalling the browser or switching devices',
+    ];
   return (
     <form ref={formRef} className="desktop-onboarding-setup onboarding-storage-panel" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <ul className="onboarding-free-list">
         <li>
           <span className="onboarding-free-icon"><HardDrive size={18} /></span>
           <span>
-            <strong>Stored only in this browser</strong>
-            <span>Projects are saved locally on this device—they do not sync to the cloud or between browsers or devices. Sites you publish stay online.</span>
+            <strong>{isAndroid ? 'Stored in AppBlips’s app storage' : 'Stored only in this browser'}</strong>
+            <span>
+              {isAndroid
+                ? 'Projects are saved locally in AppBlips’s dedicated app space on this Android device—they do not sync to the cloud or between devices. Sites you publish stay online.'
+                : 'Projects are saved locally on this device—they do not sync to the cloud or between browsers or devices. Sites you publish stay online.'}
+            </span>
           </span>
         </li>
         <li className="onboarding-storage-risk-item">
@@ -344,10 +361,7 @@ function StoragePanel({ formRef, onSubmit }) {
           <span>
             <strong>What can permanently erase your projects</strong>
             <ul className="onboarding-storage-risks">
-              <li>Clearing browser cookies, cache, or site data</li>
-              <li>Working in a private or incognito window</li>
-              <li>Browser storage limits or automatic cleanup</li>
-              <li>Uninstalling the browser or switching devices</li>
+              {risks.map((risk) => <li key={risk}>{risk}</li>)}
             </ul>
           </span>
         </li>
@@ -362,7 +376,10 @@ function StoragePanel({ formRef, onSubmit }) {
       <div className="onboarding-storage-warning" role="alert">
         <TriangleAlert size={16} aria-hidden="true" />
         <p>
-          <strong>Lost projects cannot be recovered.</strong> AppBlips is not responsible for any data removed from your browser’s storage.
+          <strong>Lost projects cannot be recovered.</strong>{' '}
+          {isAndroid
+            ? 'AppBlips is not responsible for any data removed from your device’s app storage.'
+            : 'AppBlips is not responsible for any data removed from your browser’s storage.'}
         </p>
       </div>
     </form>
@@ -764,10 +781,15 @@ const SLIDE_COPY = {
       ? 'Your name and avatar appear next to your messages in the chat. Then choose where your projects are saved. You can change these later by replaying onboarding in Settings.'
       : 'Your name and avatar appear next to your messages in the chat.',
   },
-  storage: {
-    title: 'Your projects live in this browser.',
-    text: 'Before you start, here is how saving works in the web version of AppBlips.',
-  },
+  storage: isAndroid
+    ? {
+      title: 'Your projects live on this device.',
+      text: 'Before you start, here is how saving works in the Android app.',
+    }
+    : {
+      title: 'Your projects live in this browser.',
+      text: 'Before you start, here is how saving works in the web version of AppBlips.',
+    },
   ai: {
     title: 'Choose the AI that builds with you.',
     text: isSelfHostedWeb()
@@ -917,7 +939,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     setStep('intro');
   };
 
-  // The browser version adds a slide about where its projects are kept.
+  // Browser and Android versions add a slide about where projects are kept.
   const hasStorage = !isDesktop;
 
   const needsProvider = !provider;

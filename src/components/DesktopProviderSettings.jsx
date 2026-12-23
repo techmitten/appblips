@@ -9,7 +9,7 @@ import useAnchoredList from '../hooks/useAnchoredList';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { PROVIDER_LOGOS, ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { SettingRow, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
-import { ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
+import { ipcErrorMessage, providerApi, isDesktop, isAndroid, isSelfHostedWeb } from '../lib/desktop';
 import { isWideLayout } from '../lib/config';
 import { requestModelText, CHAT_REASONING_EFFORT } from '../lib/llm';
 import { logError } from '../lib/errorLog';
@@ -408,7 +408,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
                     askToReplace();
                   }
                 }}
-                placeholder={keepsSavedKey ? (isDesktop && !saved?.weakEncryption ? 'Saved (encrypted) — type to replace' : 'Saved — type to replace') : local ? 'Optional API key' : draft.id ? `Your ${providerLabel(draft.id)} API key` : 'Your API key'}
+                placeholder={keepsSavedKey ? ((isDesktop && !saved?.weakEncryption) || isAndroid ? 'Saved (encrypted) — type to replace' : 'Saved — type to replace') : local ? 'Optional API key' : draft.id ? `Your ${providerLabel(draft.id)} API key` : 'Your API key'}
                 autoComplete="off"
                 spellCheck={false}
                 className={`${INPUT_CLASS} ${showsSavedKey ? '' : 'pr-11'} ${keyLocked ? 'cursor-pointer' : ''}`}
@@ -434,7 +434,9 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
                 ? saved?.weakEncryption
                   ? 'Your key is stored only on this computer, never in your projects. For extra protection, set up a system keyring such as GNOME Keyring or KWallet.'
                   : 'Your key is encrypted with your system keychain and stored only on this computer, never in your projects.'
-                : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AppBlips’s server or saved in your projects.'}
+                : isAndroid
+                  ? 'Your key is encrypted with the Android Keystore and stored only on this device, never in your projects.'
+                  : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AppBlips’s server or saved in your projects.'}
           </p>
           {['anthropic', 'openai', 'gemini', 'xai', 'deepseek'].includes(draft.id) && <p className="text-xs text-slate-500">
             <ConfirmedLink why="To sign in to your provider's account and create an API key. AppBlips needs a key to send your prompts to that provider." href={draft.id === 'gemini' ? 'https://aistudio.google.com/apikey' : draft.id === 'openai' ? 'https://platform.openai.com/api-keys' : draft.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : draft.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://platform.deepseek.com/api_keys'} >Create a {providerLabel(draft.id)} API key</ConfirmedLink>.
@@ -496,7 +498,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
     {confirmReplace && createPortal(
       <ConfirmModal
         title="Replace saved API key?"
-        subtitle={isDesktop && !saved?.weakEncryption ? `Your ${providerLabel(draft.id)} key is saved and encrypted.` : `Your ${providerLabel(draft.id)} key is saved.`}
+        subtitle={(isDesktop && !saved?.weakEncryption) || isAndroid ? `Your ${providerLabel(draft.id)} key is saved and encrypted.` : `Your ${providerLabel(draft.id)} key is saved.`}
         onClose={() => setConfirmReplace(false)}
         onConfirm={allowReplace}
         confirmLabel="Replace key"

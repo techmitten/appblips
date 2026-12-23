@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Upload, FolderOpen, FolderInput, FolderArchive, Loader2, CircleCheck, CircleAlert } from 'lucide-react';
 import { SettingRow, SECONDARY_BUTTON } from './SettingControls';
-import { isDesktop, desktopBridge, ipcErrorMessage } from '../lib/desktop';
+import { isDesktop, isAndroid, desktopBridge, ipcErrorMessage, flushProjectStore } from '../lib/desktop';
 import { readProjectRows, writeProjectRows } from '../lib/projectsStorage';
 import { loadPreviewStorage, savePreviewStorage } from '../lib/previewStorage';
 import { buildBackup, backupFileName, parseBackup, mergeBackup, isBackupable } from '../lib/projectBackup';
@@ -93,6 +93,7 @@ export default function DataSettings() {
       }
       writeProjectRows(result.rows);
       result.appData.forEach(({ id, map }) => savePreviewStorage(id, map));
+      await flushProjectStore();
       const parts = [result.added && `${plural(result.added, 'new app')}`, result.updated && `${result.updated} updated`].filter(Boolean);
       setStatus({ kind: 'ok', text: `Imported ${parts.join(', ')}.${skippedNote} Reloading…` });
       reloadSoon();
@@ -101,7 +102,11 @@ export default function DataSettings() {
       const full = err?.name === 'QuotaExceededError';
       setStatus({
         kind: 'error',
-        text: full ? 'Browser storage is full. Delete some projects or use the desktop app.' : err?.message || 'Import failed.',
+        text: full
+          ? isAndroid
+            ? 'Device storage is full. Free up space or delete some projects and try again.'
+            : 'Browser storage is full. Delete some projects or use the desktop app.'
+          : err?.message || 'Import failed.',
       });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';

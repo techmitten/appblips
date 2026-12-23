@@ -5,6 +5,7 @@ import {
   createAndroidBlobBackend,
   createAndroidPrefsStorage,
   createAndroidProjectBackend,
+  migrateLegacyRootDir,
 } from '../src/lib/androidStore.js';
 import { sha256Hex, toBytes } from '../src/lib/hash.js';
 
@@ -95,6 +96,31 @@ function createFakeFilesystem() {
         if (dir === path || dir.startsWith(prefix)) dirs.delete(dir);
       }
     },
+
+    async rename({ from, to }) {
+      const fromPrefix = `${from}/`;
+      if (!dirs.has(from) && !files.has(from)) throw new Error('File does not exist');
+      if (dirs.has(to) || files.has(to)) throw new Error('Destination already exists');
+      if (files.has(from)) {
+        files.set(to, files.get(from));
+        files.delete(from);
+        return;
+      }
+      ensureDir(to);
+      for (const dir of [...dirs]) {
+        if (dir === from) dirs.delete(dir);
+        else if (dir.startsWith(fromPrefix)) {
+          dirs.add(`${to}/${dir.slice(fromPrefix.length)}`);
+          dirs.delete(dir);
+        }
+      }
+      for (const [key, value] of [...files.entries()]) {
+        if (key.startsWith(fromPrefix)) {
+          files.set(`${to}/${key.slice(fromPrefix.length)}`, value);
+          files.delete(key);
+        }
+      }
+    },
   };
 }
 
@@ -127,12 +153,12 @@ test('prefs storage starts empty, coalesces writes, and persists across reloads'
 
   reloaded.storage.clear();
   await reloaded.flush();
-  assert.deepEqual(JSON.parse(filesystem.files.get('aicodezero/prefs.json')), {});
+  assert.deepEqual(JSON.parse(filesystem.files.get('appblips/prefs.json')), {});
 });
 
 test('prefs storage ignores corrupted JSON gracefully', async () => {
   const filesystem = createFakeFilesystem();
-  await filesystem.writeFile({ path: 'aicodezero/prefs.json', data: '{broken', recursive: true });
+  await filesystem.writeFile({ path: 'appblips/prefs.json', data: '{broken', recursive: true });
   const prefs = createAndroidPrefsStorage({ filesystem, directory: DIRECTORY, encoding: ENCODING });
   await prefs.init();
   assert.equal(prefs.storage.length, 0);
@@ -180,7 +206,7 @@ test('project backend saves, lists, deletes, tracks orphan appData, and clears a
 
   await projects.clearAll();
   assert.equal(prefs.storage.length, 0);
-  assert.equal(filesystem.files.has('aicodezero/prefs.json'), false);
+  assert.equal(filesystem.files.has('appblips/prefs.json'), false);
   assert.deepEqual(await projects.list(), { projects: [], orphanAppData: {} });
 });
 
@@ -214,4 +240,20 @@ test('blob backend stores binary and text bytes, skips duplicates, and reads bac
   assert.equal(found.length, 2);
   assert.deepEqual(found.find((item) => item.hash === textHash)?.bytes, textBytes);
   assert.deepEqual(found.find((item) => item.hash === binHash)?.bytes, binaryBytes);
+});
+
+test('migrateLegacyRootDir moves existing aicodezero data to appblips once', async () => {
+  const filesystem = createFakeFilesystem();
+  await filesystem.writeFile({ path: 'aicodezero/prefs.json', data: JSON.stringify({ 'orion-theme': 'light' }), recursive: true });
+  await filesystem.writeFile({ path: 'aicodezero/projects/p1.json', data: JSON.stringify({ id: 'p1', name: 'Old', data: {} }), recursive: true });
+
+  const migrated = await migrateLegacyRootDir({ filesystem, directory: DIRECTORY });
+  assert.equal(migrated, true);
+  assert.equal(filesystem.files.has('aicodezero/prefs.json'), false);
+  assert.equal(filesystem.files.has('appblips/prefs.json'), true);
+  assert.equal(filesystem.files.has('appblips/projects/p1.json'), true);
+
+  // Subsequent run does nothing once appblips has entries.
+  const migratedAgain = await migrateLegacyRootDir({ filesystem, directory: DIRECTORY });
+  assert.equal(migratedAgain, false);
 });

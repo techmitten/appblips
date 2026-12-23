@@ -1,4 +1,5 @@
 import { desktopBridge, isAndroid } from './desktop.js';
+import { safeStorage } from './config.js';
 import { newMcpId } from '../../electron/mcp/config.js';
 
 export const MCP_STORAGE_KEY = 'appblips-mcp-servers';
@@ -77,7 +78,7 @@ function mcpToolAlias(id, name) {
 }
 
 function hasBrowserSettings() {
-  try { return Boolean(browserModule || globalThis.localStorage?.getItem(MCP_STORAGE_KEY)); } catch { return Boolean(browserModule); }
+  try { return Boolean(browserModule || safeStorage('local')?.getItem(MCP_STORAGE_KEY)); } catch { return Boolean(browserModule); }
 }
 
 export function createMcpToolRun({ signal, onStatus, onStop }) {
