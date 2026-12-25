@@ -37,12 +37,13 @@ await writeFile(join(projectsRoot, 'New Tab Test', 'project.json'), JSON.stringi
 }));
 
 const app = await electron.launch({
-  args: ['.'],
+  // Without a GPU (xvfb) the window may never paint, and clicks wait forever.
+  args: ['.', '--disable-gpu'],
   env: { ...process.env, ELECTRON_RUN_AS_NODE: '', HOME: home, XDG_CONFIG_HOME: join(home, '.config') },
 });
-if (process.env.DEBUG_TAB) { app.process().stderr.on('data', (d) => process.stderr.write(d)); app.process().stdout.on('data', (d) => process.stdout.write(d)); }
 try {
   const page = await app.firstWindow();
+  page.setDefaultTimeout(10000);
   // Agree to the Terms and skip the home tour so neither covers the page.
   await page.waitForLoadState('domcontentloaded');
   await page.evaluate(() => {
@@ -50,23 +51,16 @@ try {
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Saved projects' }).click({ timeout: 20000 });
+  await page.getByRole('button', { name: 'Saved projects' }).click();
   await page.getByRole('dialog', { name: 'Your projects' }).getByText('New Tab Test').first().click();
-  await page.frameLocator('iframe[data-aicodezero-browser]').locator('#title').waitFor({ timeout: 30000 });
+  await page.frameLocator('iframe[data-aicodezero-browser]').locator('#title').waitFor({ timeout: 10000 });
 
   await page.locator('[data-tip="Open in a new tab"]').first().click();
-  const dialog = page.getByRole('dialog', { name: 'Open in a new tab?' });
-  await dialog.waitFor({ timeout: 5000 });
+  await page.getByText('Open in a new tab?', { exact: true }).waitFor({ timeout: 5000 });
   const [tab] = await Promise.all([
     app.waitForEvent('window', { timeout: 10000 }),
-    dialog.getByRole('button').last().click(),
+    page.getByRole('button', { name: 'Open', exact: true }).click(),
   ]);
-  tab.on('console', (m) => console.log('[tab]', m.text()));
-  await tab.waitForTimeout(1500);
-  if (process.env.DEBUG_TAB) {
-    console.log('url', tab.url(), 'html', (await tab.content()).length, 'frames', tab.frames().map((f) => f.url()));
-    await tab.screenshot({ path: process.env.DEBUG_TAB });
-  }
   const frame = tab.frameLocator('#aicodezero-app');
   await frame.locator('#title').waitFor({ timeout: 10000 });
   assert.equal(await frame.locator('#js').textContent(), 'scripts run');
@@ -74,6 +68,28 @@ try {
   await frame.locator('#about-title').waitFor({ timeout: 5000 });
   // The window has AppBlips's origin but must not get its desktop API.
   assert.equal(await tab.evaluate(() => typeof window.aicodezeroDesktop), 'undefined');
+
+  // Puter's sign-in pop-up goes through the same check: it must load in its
+  // own window, not be cancelled or sent to the browser. Requests are blocked
+  // and recorded, so nothing reaches the network.
+  await app.evaluate(({ session, shell }) => {
+    globalThis.__external = [];
+    globalThis.__puter = [];
+    shell.openExternal = async (url) => { globalThis.__external.push(url); };
+    session.defaultSession.webRequest.onBeforeRequest({ urls: ['https://puter.com/*'] }, (details, done) => {
+      globalThis.__puter.push(details.url);
+      done({ cancel: true });
+    });
+  });
+  await page.evaluate(() => { window.open('https://puter.com/action/sign-in', '_blank'); });
+  for (let i = 0; i < 50 && !(await app.evaluate(() => globalThis.__puter.length + globalThis.__external.length)); i++) await page.waitForTimeout(100);
+  assert.deepEqual(await app.evaluate(() => globalThis.__external), [], 'sign-in stays in AppBlips');
+  assert.deepEqual(await app.evaluate(() => globalThis.__puter), ['https://puter.com/action/sign-in']);
+
+  // The main window still can't be moved to a blob: page.
+  await page.evaluate(() => { window.location.href = URL.createObjectURL(new Blob(['x'], { type: 'text/html' })); });
+  await page.waitForTimeout(500);
+  assert.ok(page.url().startsWith('appblips://app/'), page.url());
   console.log('testNewTabDesktop: ok');
 } finally {
   await app.close();

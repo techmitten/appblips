@@ -412,6 +412,8 @@ const SNAP_APP_URL = 'snap://appblips';
 // than in the system browser. Sandboxed, without Node, and it may move on to
 // other https pages (a "Sign in with Google" step) but never to the app.
 const isPuterSignIn = (url) => /^https:\/\/puter\.com\//i.test(url);
+// The page of an Open in new tab window, made by AppBlips's own origin.
+const isNewTabShell = (url) => url.startsWith(`blob:${APP_ORIGIN}/`);
 let lastExternalOpen = 0;
 const openExternalPaced = (url) => {
   const now = Date.now();
@@ -425,7 +427,7 @@ const openExternalPaced = (url) => {
 
 function lockDown(contents) {
   contents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith(`blob:${APP_ORIGIN}/`)) {
+    if (isNewTabShell(url)) {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
@@ -453,6 +455,11 @@ function lockDown(contents) {
   });
   contents.on('will-navigate', (event, url) => {
     if (isAppUrl(url) && isAppUrl(contents.getURL())) return;
+    // Electron also reports the first load of a window that window.open
+    // created, while it has no URL yet. Cancelling it left the window blank.
+    // Only the two kinds allowed above; a window that already shows a page
+    // (the main one) still can't move to them.
+    if (!contents.getURL() && (isNewTabShell(url) || isPuterSignIn(url))) return;
     // Within the Puter sign-in window (the only https window AppBlips opens).
     if (/^https:\/\//i.test(url) && /^https:\/\//i.test(contents.getURL())) return;
     event.preventDefault();
