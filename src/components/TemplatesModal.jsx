@@ -7,7 +7,8 @@ import {
   WEBSITE_TEMPLATES,
   buildTemplateThumbnailHtml,
   filterTemplates,
-  getTemplateCategories,
+  getTemplateTabs,
+  groupTemplatesByType,
   loadTemplateHtml,
 } from '../lib/templates';
 
@@ -147,9 +148,9 @@ function TemplateCard({ template, isBusy, onPreview, onSelect }) {
               {template.category}
             </span>
           </div>
-          <h3 className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
+          <h4 className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
             {template.name}
-          </h3>
+          </h4>
           {template.description && (
             <p className="line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-white/60">
               {template.description}
@@ -182,22 +183,23 @@ function TemplateCard({ template, isBusy, onPreview, onSelect }) {
   );
 }
 
-// Starter website templates catalog opened from the side menu.
-// Users can browse by category, search, inspect a live desktop/mobile preview,
-// and launch any template directly into Website Studio to edit with AI.
+// Starter templates catalog opened from the side menu.
+// Users can browse by type (website, app, game), search, inspect a live desktop/mobile preview,
+// and launch any template directly into its studio to edit with AI.
 export default function TemplatesModal({ onSelectTemplate, onClose, templates = WEBSITE_TEMPLATES }) {
-  const [category, setCategory] = useState('all');
+  const [type, setType] = useState('all');
   const [query, setQuery] = useState('');
   const [previewId, setPreviewId] = useState(null);
   const [previewDevice, setPreviewDevice] = useState('desktop'); // 'desktop' | 'mobile'
   const [loadingId, setLoadingId] = useState(null);
   const [error, setError] = useState('');
 
-  const categories = useMemo(() => getTemplateCategories(templates), [templates]);
+  const tabs = useMemo(() => getTemplateTabs(templates), [templates]);
   const visible = useMemo(
-    () => filterTemplates(templates, { category, query }),
-    [templates, category, query],
+    () => filterTemplates(templates, { type, query }),
+    [templates, type, query],
   );
+  const groups = useMemo(() => groupTemplatesByType(visible), [visible]);
   const activePreview = useMemo(
     () => templates.find((template) => template.id === previewId) || null,
     [templates, previewId],
@@ -352,13 +354,13 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
           <div className="min-w-0">
             <p className="store-modal-subtitle mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600 dark:text-indigo-400">
               <LayoutTemplate size={13} aria-hidden="true" />
-              Website Studio
+              Websites, apps &amp; games
             </p>
             <h2 id="templates-modal-title" className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
               Starter Templates
             </h2>
             <p className="store-modal-subtitle mt-1 text-sm text-slate-500 dark:text-white/60">
-              Choose a ready-made website template and start customizing it with AI right away.
+              Choose a ready-made template and start customizing it with AI right away.
             </p>
           </div>
           <button
@@ -373,16 +375,16 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
         </div>
 
         <div className="store-modal-toolbar flex shrink-0 flex-col gap-3 border-b border-slate-200 px-5 pb-4 sm:flex-row sm:items-center sm:px-6 dark:border-white/10">
-          <div role="tablist" aria-label="Filter by category" className="inline-flex w-fit max-w-full overflow-x-auto rounded-lg bg-slate-100 p-0.5 dark:bg-black/30 dark:ring-1 dark:ring-white/10">
-            {categories.map(({ key, label, count }) => {
-              const selected = category === key;
+          <div role="tablist" aria-label="Filter by type" className="inline-flex w-fit max-w-full overflow-x-auto rounded-lg bg-slate-100 p-0.5 dark:bg-black/30 dark:ring-1 dark:ring-white/10">
+            {tabs.map(({ key, label, count }) => {
+              const selected = type === key;
               return (
                 <button
                   key={key}
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  onClick={() => setCategory(key)}
+                  onClick={() => setType(key)}
                   className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${
                     selected
                       ? 'bg-surface text-slate-900 shadow-sm dark:bg-white/12 dark:text-white dark:shadow-none'
@@ -425,12 +427,12 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
               <p className="text-sm font-medium text-slate-600 dark:text-white/70">
                 {query.trim()
                   ? `No templates match “${query.trim()}”.`
-                  : 'No templates in this category yet.'}
+                  : `${tabs.find(({ key }) => key === type)?.label} are coming soon.`}
               </p>
-              {(query.trim() || category !== 'all') && (
+              {(query.trim() || type !== 'all') && (
                 <button
                   type="button"
-                  onClick={() => { setCategory('all'); setQuery(''); }}
+                  onClick={() => { setType('all'); setQuery(''); }}
                   className="mt-3 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
                 >
                   Show all templates
@@ -439,21 +441,30 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
             </div>
           ) : (
             <>
-              <ul className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
-                {visible.map((template) => (
-                  <TemplateCard
-                    key={template.id}
-                    template={template}
-                    isBusy={loadingId === template.id}
-                    onPreview={() => {
-                      setError('');
-                      setPreviewDevice('desktop');
-                      setPreviewId(template.id);
-                    }}
-                    onSelect={() => handleUse(template)}
-                  />
+              <div className="space-y-8 p-5 sm:p-6">
+                {groups.map((group) => (
+                  <section key={group.key} aria-labelledby={`templates-${group.key}`}>
+                    <h3 id={`templates-${group.key}`} className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
+                      {group.label}
+                    </h3>
+                    <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {group.templates.map((template) => (
+                        <TemplateCard
+                          key={template.id}
+                          template={template}
+                          isBusy={loadingId === template.id}
+                          onPreview={() => {
+                            setError('');
+                            setPreviewDevice('desktop');
+                            setPreviewId(template.id);
+                          }}
+                          onSelect={() => handleUse(template)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
               <p className="px-5 pb-5 text-center text-xs font-medium text-slate-400 sm:px-6 sm:pb-6 dark:text-white/40">
                 More coming soon
               </p>

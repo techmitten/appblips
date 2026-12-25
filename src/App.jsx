@@ -2844,12 +2844,12 @@ export default function App({ coldStart = false }) {
     setIsImportSiteOpen(false);
   };
 
-  // Starter website template: loads the template HTML and opens it directly
-  // in Website Studio with the preview and build pane ready for AI edits.
+  // Starter template: loads the template HTML and opens it directly in the
+  // studio for its type (website, app or game) with the preview and build pane ready for AI edits.
   const openTemplate = async (template) => {
     const html = await loadTemplateHtml(template);
     const targetStudio = template.studioMode || 'website';
-    let uniqueName = template.name || 'Starter Website';
+    let uniqueName = template.name || 'Starter Template';
     for (let n = 2; isProjectNameTaken(myProjectsRef.current, uniqueName); n += 1) {
       uniqueName = `${template.name} (${n})`;
     }
@@ -2863,7 +2863,7 @@ export default function App({ coldStart = false }) {
       timestamp: new Date().toLocaleTimeString(),
       editMode: 'full-generation',
       editSummary: `Started from ${template.name} template`,
-      reply: `Your **${template.name}** starter website is ready in Website Studio. Describe any changes you’d like below — or click any element in the preview to edit it directly.`,
+      reply: `Your **${template.name}** starter ${targetStudio} is ready in ${targetStudio === 'game' ? 'Game' : targetStudio === 'app' ? 'App' : 'Website'} Studio. Describe any changes you’d like below — or click any element in the preview to edit it directly.`,
       chatMode: 'build',
       sessionId,
     };

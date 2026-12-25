@@ -1,12 +1,14 @@
 import { stripHtmlExportMarker } from './exportMarker.js';
 
-// Starter website templates shipped in `public/templates/`.
+// Starter templates shipped in `public/templates/`.
 //
 // To add a new template:
 //   1. Place the self-contained `.html` file in `public/templates/`.
 //   2. Add an entry below with a unique `id`, `name`, `category`,
-//      `description`, `file` (`/templates/<filename>.html`), and `tags`.
-//   Categories and live card previews are generated automatically.
+//      `description`, `file` (`/templates/<filename>.html`), `tags`, and
+//      `studioMode` ('website', 'app' or 'game'), which picks both its section
+//      in the modal and the studio it opens in.
+//   Live card previews are generated automatically.
 export const WEBSITE_TEMPLATES = [
   {
     id: 'pawfect-grooming-studio',
@@ -46,31 +48,50 @@ export const WEBSITE_TEMPLATES = [
   },
 ];
 
-// Derives category filter tabs from the catalog so categories stay in sync as
-// new templates are added. Always begins with "All".
-export function getTemplateCategories(templates = WEBSITE_TEMPLATES) {
-  const counts = new Map();
-  for (const template of templates) {
-    const category = String(template?.category || 'General').trim() || 'General';
-    counts.set(category, (counts.get(category) || 0) + 1);
-  }
-  const tabs = [{ key: 'all', label: 'All', count: templates.length }];
-  for (const [label, count] of [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-    tabs.push({ key: label, label, count });
-  }
-  return tabs;
+// The kinds of template, in display order. Each key is a `studioMode`.
+export const TEMPLATE_TYPES = [
+  { key: 'website', label: 'Websites' },
+  { key: 'app', label: 'Apps' },
+  { key: 'game', label: 'Games' },
+];
+
+export const getTemplateType = (template) =>
+  TEMPLATE_TYPES.some(({ key }) => key === template?.studioMode) ? template.studioMode : 'website';
+
+// Filter tabs: "All", then every type, including those with no templates yet.
+export function getTemplateTabs(templates = WEBSITE_TEMPLATES) {
+  return [
+    { key: 'all', label: 'All', count: templates.length },
+    ...TEMPLATE_TYPES.map(({ key, label }) => ({
+      key,
+      label,
+      count: templates.filter((template) => getTemplateType(template) === key).length,
+    })),
+  ];
 }
 
-// Filters templates by category ('all' or exact category label) and search query.
-export function filterTemplates(templates = WEBSITE_TEMPLATES, { category = 'all', query = '' } = {}) {
+// Splits templates into one section per type, leaving out empty types.
+export function groupTemplatesByType(templates = WEBSITE_TEMPLATES) {
+  return TEMPLATE_TYPES
+    .map(({ key, label }) => ({
+      key,
+      label,
+      templates: templates.filter((template) => getTemplateType(template) === key),
+    }))
+    .filter((group) => group.templates.length > 0);
+}
+
+// Filters templates by type ('all' or a TEMPLATE_TYPES key) and search query.
+export function filterTemplates(templates = WEBSITE_TEMPLATES, { type = 'all', query = '' } = {}) {
   const normalizedQuery = String(query || '').trim().toLowerCase();
   const terms = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
   return templates.filter((template) => {
-    if (category && category !== 'all' && template.category !== category) return false;
+    if (type !== 'all' && getTemplateType(template) !== type) return false;
     if (terms.length === 0) return true;
     const haystack = [
       template.name,
       template.category,
+      getTemplateType(template),
       template.description,
       ...(Array.isArray(template.tags) ? template.tags : []),
     ].join(' ').toLowerCase();

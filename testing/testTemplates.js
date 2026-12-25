@@ -8,7 +8,9 @@ import {
   WEBSITE_TEMPLATES,
   buildTemplateThumbnailHtml,
   filterTemplates,
-  getTemplateCategories,
+  TEMPLATE_TYPES,
+  getTemplateTabs,
+  groupTemplatesByType,
   loadTemplateHtml,
 } from '../src/lib/templates.js';
 
@@ -23,6 +25,7 @@ test('every registered template points to a valid HTML file in public/', async (
     seenIds.add(template.id);
     assert.ok(template.name, `Missing name for ${template.id}`);
     assert.ok(template.category, `Missing category for ${template.id}`);
+    assert.ok(TEMPLATE_TYPES.some(({ key }) => key === template.studioMode), `Bad studioMode for ${template.id}`);
     assert.match(template.file, /^\/templates\/.+\.html$/i);
 
     const diskPath = resolve(PUBLIC_DIR, template.file.replace(/^\/+/, ''));
@@ -32,23 +35,29 @@ test('every registered template points to a valid HTML file in public/', async (
   }
 });
 
-test('getTemplateCategories returns All plus sorted category counts', () => {
+test('getTemplateTabs lists every type, including empty ones', () => {
   const sample = [
-    { id: 'a', name: 'A', category: 'Portfolio' },
-    { id: 'b', name: 'B', category: 'Local Business' },
-    { id: 'c', name: 'C', category: 'Portfolio' },
+    { id: 'a', studioMode: 'game' },
+    { id: 'b', studioMode: 'website' },
+    { id: 'c' }, // no studioMode: opens in Website Studio
   ];
-  assert.deepEqual(getTemplateCategories(sample), [
+  assert.deepEqual(getTemplateTabs(sample), [
     { key: 'all', label: 'All', count: 3 },
-    { key: 'Local Business', label: 'Local Business', count: 1 },
-    { key: 'Portfolio', label: 'Portfolio', count: 2 },
+    { key: 'website', label: 'Websites', count: 2 },
+    { key: 'app', label: 'Apps', count: 0 },
+    { key: 'game', label: 'Games', count: 1 },
   ]);
+  assert.deepEqual(
+    groupTemplatesByType(sample).map(({ key, templates }) => [key, templates.map((t) => t.id)]),
+    [['website', ['b', 'c']], ['game', ['a']]],
+  );
 });
 
-test('filterTemplates matches category and multi-term search queries', () => {
+test('filterTemplates matches type and multi-term search queries', () => {
   const sample = [
     {
       id: 'pawfect',
+      studioMode: 'website',
       name: 'Pawfect Grooming Studio',
       category: 'Local Business',
       description: 'Dog grooming with online booking',
@@ -56,6 +65,7 @@ test('filterTemplates matches category and multi-term search queries', () => {
     },
     {
       id: 'folio',
+      studioMode: 'app',
       name: 'Minimal Designer Portfolio',
       category: 'Portfolio',
       description: 'Clean showcase for product designers',
@@ -63,11 +73,11 @@ test('filterTemplates matches category and multi-term search queries', () => {
     },
   ];
 
-  assert.equal(filterTemplates(sample, { category: 'all', query: '' }).length, 2);
-  assert.deepEqual(filterTemplates(sample, { category: 'Local Business' }).map((t) => t.id), ['pawfect']);
+  assert.equal(filterTemplates(sample, { type: 'all', query: '' }).length, 2);
+  assert.deepEqual(filterTemplates(sample, { type: 'website' }).map((t) => t.id), ['pawfect']);
   assert.deepEqual(filterTemplates(sample, { query: 'booking spa' }).map((t) => t.id), ['pawfect']);
   assert.deepEqual(filterTemplates(sample, { query: 'product' }).map((t) => t.id), ['folio']);
-  assert.deepEqual(filterTemplates(sample, { category: 'Portfolio', query: 'pets' }), []);
+  assert.deepEqual(filterTemplates(sample, { type: 'app', query: 'pets' }), []);
 });
 
 test('loadTemplateHtml strips appblips-export marker and validates HTML responses', async () => {
