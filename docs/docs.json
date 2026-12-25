@@ -40,7 +40,6 @@
               "features/showcase",
               "features/importing-sites",
               "features/agent",
-              "features/android-studio",
               "features/cancel-or-delete"
             ]
           },
@@ -127,6 +126,10 @@
     "dark": "/logo-dark.png"
   },
   "redirects": [
+    {
+      "source": "/features/android-studio",
+      "destination": "/introduction"
+    },
     {
       "source": "/features/account",
       "destination": "/introduction"

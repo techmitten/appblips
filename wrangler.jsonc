@@ -36,16 +36,9 @@
     "bindings": [
       { "name": "UNSPLASH_LIMITS", "class_name": "UnsplashLimits" },
       { "name": "MODERATION_LIMITS", "class_name": "ModerationLimits" },
-      { "name": "AGENT_ABUSE_LIMITS", "class_name": "AgentAbuseLimits" },
-      { "name": "ANDROID_BUILD_LIMITS", "class_name": "AndroidBuildLimits" }
+      { "name": "AGENT_ABUSE_LIMITS", "class_name": "AgentAbuseLimits" }
     ]
   },
-  // Android studio builds (uploaded by build-server, 7-day expiry) and
-  // encrypted upload keystore backups (written only by this Worker).
-  "r2_buckets": [
-    { "binding": "ANDROID_BUILDS_R2", "bucket_name": "appblips-android-builds" },
-    { "binding": "ANDROID_KEYSTORES_R2", "bucket_name": "appblips-android-keystores" }
-  ],
   "d1_databases": [
     {
       "binding": "DB",
@@ -60,7 +53,9 @@
   // v3 deletes the old Free AI counter and its stored counts; v6 the Agent
   // studio's spend counter (the Agent now runs on each user's own Pollen); v9
   // the background Agent runner and its stored runs (the Agent loop runs in
-  // the page again).
+  // the page again). v10's AndroidBuildLimits belonged to the removed App
+  // Publisher: a deleted_classes entry would erase its stored data, so the
+  // class stays as an unused stub (worker/androidBuildLimitsObject.js).
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["FreeLimits"] },
     { "tag": "v2", "new_sqlite_classes": ["UnsplashLimits"] },

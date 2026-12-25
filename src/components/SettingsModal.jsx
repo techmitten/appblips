@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info, Server, User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info, Server } from 'lucide-react';
 import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
 import ConnectorsSettings from './ConnectorsSettings';
 import SkillsSettings from './SkillsSettings';
 import McpSettings from './McpSettings';
 import DataSettings from './DataSettings';
-import AccountSettings from './AccountSettings';
 import AboutSettings from './AboutSettings';
 import { UpdateCheckButton, UpdateCheckResult } from './UpdateCheckButton';
 import { useUpdateCheck } from '../hooks/useUpdateCheck';
@@ -17,7 +16,7 @@ import { EnhancedWebsitesSetting } from './EnhancedWebsitesSetting';
 import {
   SelectMenu, SettingRow, Switch, TabList, PRIMARY_BUTTON, SECONDARY_BUTTON, TAB_PANEL_CLASS,
 } from './SettingControls';
-import { isDesktop, isAndroid, isAndroidPublisherEnabled } from '../lib/desktop';
+import { isDesktop, isAndroid } from '../lib/desktop';
 import {
   CHAT_FONT_OPTIONS,
   loadCheckUpdates, saveCheckUpdates,
@@ -25,11 +24,6 @@ import {
 } from '../lib/config';
 import { EFFORT_LABELS, nearestLevel, staticReasoningLevels } from '../../electron/server/reasoning.js';
 import { CURRENT_VERSION, isHostedWeb } from '../lib/updates';
-import {
-  getAndroidClerkUser,
-  subscribeAndroidClerk,
-  restoreAndroidClerkUserIfSignedIn,
-} from '../lib/androidClerk';
 
 // Settings modal, split into tabs: Appearance (theme from useTheme in
 // App, chat font size from useChatFont, build pane side), Workspace (code
@@ -80,8 +74,7 @@ function ReasoningSetting({ value, onChange, reasoning }) {
 
 const GENERIC_REASONING = { ...staticReasoningLevels(null), providerId: null, model: null };
 
-const ACCOUNT_TAB = { id: 'account', label: 'Account', Icon: User };
-const BASE_TABS = [
+const TABS = [
   { id: 'appearance', label: 'Appearance', Icon: Palette },
   { id: 'workspace', label: 'Workspace', Icon: LayoutGrid },
   { id: 'ai', label: 'AI', Icon: Sparkles },
@@ -93,17 +86,16 @@ const BASE_TABS = [
   { id: 'about', label: 'About', Icon: Info },
   { id: 'danger', label: 'Danger Zone', Icon: ShieldAlert },
 ];
-const ALL_TABS = [ACCOUNT_TAB, ...BASE_TABS];
 const TAB_STORAGE_KEY = 'orion-settings-tab';
 
-const loadTab = (tabs) => {
+const loadTab = () => {
   try {
     // Tabs that were merged into another: API into AI, Legal and Licenses into About.
     const raw = sessionStorage.getItem(TAB_STORAGE_KEY);
     const stored = { api: 'ai', legal: 'about', licenses: 'about' }[raw] || raw;
-    return tabs.some((t) => t.id === stored) ? stored : tabs[0].id;
+    return TABS.some((t) => t.id === stored) ? stored : TABS[0].id;
   } catch {
-    return tabs[0].id;
+    return TABS[0].id;
   }
 };
 
@@ -167,49 +159,7 @@ export default function SettingsModal({
   seoProject = null,
   galleryProject = null,
 }) {
-  const [clerkUser, setClerkUser] = useState(() => (isAndroidPublisherEnabled ? getAndroidClerkUser() : null));
-  const tabs = useMemo(() => (clerkUser ? ALL_TABS : BASE_TABS), [clerkUser]);
-  const [tab, setTab] = useState(() => (tabs.some((t) => t.id === initialTab) ? initialTab : loadTab(tabs)));
-  const activeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0].id;
-
-  const handleClerkUserChange = (nextUser) => {
-    setClerkUser(nextUser);
-    if (!nextUser) {
-      setTab((prev) => (prev === 'account' ? BASE_TABS[0].id : prev));
-      try {
-        if (sessionStorage.getItem(TAB_STORAGE_KEY) === 'account') {
-          sessionStorage.removeItem(TAB_STORAGE_KEY);
-        }
-      } catch { /* storage unavailable */ }
-    }
-  };
-
-  useEffect(() => {
-    if (!isAndroidPublisherEnabled) return undefined;
-    let active = true;
-    const onClerkChange = (nextUser) => {
-      if (!active) return;
-      setClerkUser(nextUser);
-      if (!nextUser) {
-        setTab((prev) => (prev === 'account' ? BASE_TABS[0].id : prev));
-        try {
-          if (sessionStorage.getItem(TAB_STORAGE_KEY) === 'account') {
-            sessionStorage.removeItem(TAB_STORAGE_KEY);
-          }
-        } catch { /* storage unavailable */ }
-      }
-    };
-    const unsubscribe = subscribeAndroidClerk(onClerkChange);
-    if (!getAndroidClerkUser()) {
-      restoreAndroidClerkUserIfSignedIn().then((restored) => {
-        if (active && restored) setClerkUser(restored);
-      }).catch(() => {});
-    }
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
+  const [activeTab, setTab] = useState(() => (TABS.some((t) => t.id === initialTab) ? initialTab : loadTab()));
   const [checkUpdates, setCheckUpdates] = useState(loadCheckUpdates);
   // The extension page open on the Extensions and Tools tabs, kept here so
   // switching to another tab and back returns to it.
@@ -329,7 +279,7 @@ export default function SettingsModal({
       </div>
 
       <div className="settings-modal-body flex-1 min-h-0 flex flex-col sm:flex-row">
-        <TabList tabs={tabs} active={activeTab} onSelect={selectTab} idPrefix="settings" label="Settings categories" />
+        <TabList tabs={TABS} active={activeTab} onSelect={selectTab} idPrefix="settings" label="Settings categories" />
 
         <div
           role="tabpanel"
@@ -450,14 +400,6 @@ export default function SettingsModal({
           )}
 
           {activeTab === 'data' && <DataSettings />}
-
-          {activeTab === 'account' && clerkUser && (
-            <AccountSettings
-              user={clerkUser}
-              onAccountDeleted={() => handleClerkUserChange(null)}
-              onSignedOut={() => handleClerkUserChange(null)}
-            />
-          )}
 
           {activeTab === 'about' && <AboutSettings />}
 

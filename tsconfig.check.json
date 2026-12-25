@@ -13,6 +13,6 @@
     "types": ["vite/client", "node"],
     "skipLibCheck": true
   },
-  "include": ["src/**/*", "electron/**/*", "server.js", "vite.config.js", "build-server/**/*.js"],
+  "include": ["src/**/*", "electron/**/*", "server.js", "vite.config.js"],
   "exclude": ["src/**/*.orig"]
 }

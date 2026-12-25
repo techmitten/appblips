@@ -23,26 +23,21 @@ assert.notEqual(HOME_TOUR_KEY, TOUR_KEY);
 // Home tour: the composer and studio switch, then the rail (or, on
 // narrow screens, one step for the whole menu).
 for (const wideScreen of [true, false]) {
-  for (const showPublish of [false, true]) {
-    const steps = buildHomeTourSteps({ wideScreen, showPublish });
-    const label = `home wide=${wideScreen} publish=${showPublish}`;
-    assert.deepEqual(steps.map((step) => step.id), wideScreen
-      ? (showPublish
-        ? ['idea', 'studios', 'start', 'saved', 'explore', 'publisher', 'extensions', 'settings', 'finish']
-        : ['idea', 'studios', 'start', 'saved', 'explore', 'extensions', 'settings', 'finish'])
-      : ['idea', 'studios', 'finish'], `${label}: steps`);
-    for (const step of steps) {
-      for (const target of step.target) assert.ok(anchors.has(target), `${label}: ${step.id} targets missing anchor "${target}"`);
-      // Home steps never switch the workspace's Chat/Preview pane.
-      assert.equal(step.view, undefined, `${label}: ${step.id} has no view`);
-      // The desktop rail no longer expands: its captioned keys are always
-      // visible, so no step asks to hold it open.
-      assert.equal(step.rail, undefined, `${label}: ${step.id} has no rail flag`);
-    }
-    assert.match(steps.map(text).join(' '), /import/i, `${label}: mentions importing`);
-    assert.equal(/App Publisher/.test(steps.map(text).join(' ')), showPublish, `${label}: App Publisher mention`);
-    assert.match(text(steps.at(-1)), /second tour/, `${label}: points to the build tour`);
+  const steps = buildHomeTourSteps({ wideScreen });
+  const label = `home wide=${wideScreen}`;
+  assert.deepEqual(steps.map((step) => step.id), wideScreen
+    ? ['idea', 'studios', 'start', 'saved', 'explore', 'extensions', 'settings', 'finish']
+    : ['idea', 'studios', 'finish'], `${label}: steps`);
+  for (const step of steps) {
+    for (const target of step.target) assert.ok(anchors.has(target), `${label}: ${step.id} targets missing anchor "${target}"`);
+    // Home steps never switch the workspace's Chat/Preview pane.
+    assert.equal(step.view, undefined, `${label}: ${step.id} has no view`);
+    // The desktop rail no longer expands: its captioned keys are always
+    // visible, so no step asks to hold it open.
+    assert.equal(step.rail, undefined, `${label}: ${step.id} has no rail flag`);
   }
+  assert.match(steps.map(text).join(' '), /import/i, `${label}: mentions importing`);
+  assert.match(text(steps.at(-1)), /second tour/, `${label}: points to the build tour`);
 }
 
 for (const studioMode of ['app', 'website', 'game']) {
@@ -103,19 +98,5 @@ assert.equal(shouldOfferBuildTour('dismissed', null), false, 'dismissed home tou
 assert.equal(shouldOfferBuildTour('completed', 'dismissed'), false, 'dismissed build tour stays hidden');
 assert.equal(shouldOfferBuildTour('completed', 'completed'), false, 'completed build tour stays hidden');
 assert.equal(shouldOfferBuildTour(null, 'dismissed'), false, 'dismissed build tour alone stays hidden');
-
-// GuidedTour must use the same App Publisher gate as HeroSidebar so Docker and
-// self-hosted web builds (where isWeb is true but isAndroidPublisherEnabled is
-// false) do not show the App Publisher step.
-assert.match(
-  readFileSync('src/App.jsx', 'utf8'),
-  /<GuidedTour\b[^>]*\bshowPublish=\{isAndroidPublisherEnabled\}/,
-  'App.jsx gates GuidedTour showPublish on isAndroidPublisherEnabled',
-);
-assert.match(
-  readFileSync('src/components/HeroSidebar.jsx', 'utf8'),
-  /\bconst showPublish = isAndroidPublisherEnabled\b/,
-  'HeroSidebar gates showPublish on isAndroidPublisherEnabled',
-);
 
 console.log('tour steps ok');

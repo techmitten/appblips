@@ -1,6 +1,0 @@
-{
-  "name": "sandbox-probe",
-  "private": true,
-  "version": "1.0.0",
-  "scripts": { "postinstall": "node probe.cjs", "build": "node probe.cjs && mkdir -p dist && cp index.html dist/" }
-}

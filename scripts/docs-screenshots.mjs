@@ -7,8 +7,8 @@
 //
 // DOCS_SHOTS_URL overrides the server address and DOCS_SHOTS_OUT the output
 // folder (to preview shots before replacing the docs images). Each shot is
-// written as WebP.
-import { mkdir, rm } from 'node:fs/promises';
+// written as WebP; a shot that fails leaves the existing image alone.
+import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -20,14 +20,17 @@ const outDir = process.env.DOCS_SHOTS_OUT ? path.resolve(process.env.DOCS_SHOTS_
 const url = process.env.DOCS_SHOTS_URL || 'http://127.0.0.1:5175';
 const only = process.argv.slice(2);
 const VIEWPORT = { width: 1280, height: 800 };
+// An open project: any narrower and the prompt box's keys overlap.
+const WORKSPACE = { width: 1600, height: 1000 };
 // The website toolbar (page picker, Edit Mode) needs more room than an app's.
-const WIDE = { width: 1440, height: 900 };
+const WIDE = { width: 1920, height: 1200 };
 const SCALE = 2;
 
 const settle = (page, ms = 600) => page.waitForTimeout(ms);
 const frame = (page) => page.frameLocator('.preview-canvas iframe:not(.pointer-events-none)').first();
 
-// `railOpen` pins the side rail open so its labels show.
+// `railOpen` keeps the side rail expanded so its labels show; otherwise it is
+// collapsed to icons, leaving more room for the workspace.
 async function openPage(browser, { projectId = '', viewport = VIEWPORT, railOpen = false } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: SCALE, reducedMotion: 'reduce' });
   const page = await context.newPage();
@@ -41,7 +44,7 @@ async function openPage(browser, { projectId = '', viewport = VIEWPORT, railOpen
     localStorage.setItem('appblips-tour-v1', 'dismissed');
     localStorage.setItem('appblips-tour-v2', 'dismissed');
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
-    if (pinRail) localStorage.setItem('orion-hero-rail-collapsed', 'false');
+    localStorage.setItem('appblips-hero-rail-collapsed', pinRail ? 'false' : 'true');
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '9999-12-31', privacy: '9999-12-31', agreedAt: new Date().toISOString() }));
     localStorage.setItem('orion-profile', JSON.stringify({ name: 'Sam', avatar: 'rocket' }));
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
@@ -54,7 +57,8 @@ async function openPage(browser, { projectId = '', viewport = VIEWPORT, railOpen
 }
 
 async function openProject(page, name) {
-  await page.locator('.hero-rail').getByRole('button', { name, exact: true }).first().click();
+  await page.locator('.hero-rail [data-tour="apps"]').click();
+  await page.locator('.projects-modal-card').getByRole('button', { name: new RegExp(name) }).first().click();
   await page.locator('.preview-canvas iframe').first().waitFor();
   await settle(page, 2000);
 }
@@ -107,7 +111,7 @@ const shots = {
 
   async 'new-app-prompt'(browser) {
     const page = await openPage(browser, { railOpen: true });
-    await page.locator('#prompt').waitFor();
+    await page.locator('[data-tour="studios"]').getByRole('button', { name: 'App studio', exact: true }).click();
     await page.locator('#prompt').fill('A tip calculator. I enter the bill, pick a tip percentage and the number of people, and it shows the tip and the total per person.');
     await settle(page);
     await save(page, 'new-app-prompt');
@@ -115,14 +119,14 @@ const shots = {
   },
 
   async workspace(browser) {
-    const page = await openPage(browser);
+    const page = await openPage(browser, { viewport: WORKSPACE });
     await openProject(page, 'Tip Splitter');
     await save(page, 'workspace');
     return page;
   },
 
   async 'code-tab'(browser) {
-    const page = await openPage(browser);
+    const page = await openPage(browser, { viewport: WORKSPACE });
     await openProject(page, 'Tip Splitter');
     await page.getByRole('button', { name: 'Code', exact: true }).click();
     await settle(page, 1200);
@@ -131,7 +135,7 @@ const shots = {
   },
 
   async 'history-drawer'(browser) {
-    const page = await openPage(browser);
+    const page = await openPage(browser, { viewport: WORKSPACE });
     await openProject(page, 'Tip Splitter');
     await page.locator('.hero-rail [data-tour="history"]').click();
     await settle(page, 900);
@@ -142,7 +146,8 @@ const shots = {
   async 'website-desktop'(browser) {
     const page = await openPage(browser, { viewport: WIDE });
     await openProject(page, 'Ray’s Ski Resort');
-    await page.waitForLoadState('networkidle');
+    // The hero photo comes from Unsplash; the site itself may keep connections open.
+    await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
     await settle(page, 2000);
     await save(page, 'website-desktop');
     return page;
@@ -215,18 +220,6 @@ const shots = {
     return page;
   },
 
-  async 'export-menu'(browser) {
-    const page = await openPage(browser);
-    await openProject(page, 'Tip Splitter');
-    const button = page.locator('[data-tour="download"]').first();
-    await button.click();
-    const menu = page.getByRole('menu', { name: 'Download as' }).or(page.locator('[aria-label="Download as"]')).first();
-    await menu.waitFor();
-    await settle(page, 600);
-    await save(page, 'export-menu', await around(page, [button, menu], 24), { park: false });
-    return page;
-  },
-
   async 'import-dialog'(browser) {
     const page = await openPage(browser, { railOpen: true });
     await page.locator('.hero-rail').getByRole('button', { name: /Import & Export/ }).first().click();
@@ -239,7 +232,7 @@ const shots = {
 
   async 'projects-list'(browser) {
     const page = await openPage(browser);
-    await page.locator('.hero-rail').getByRole('button', { name: 'Projects', exact: true }).first().click();
+    await page.locator('.hero-rail [data-tour="apps"]').click();
     await settle(page, 1000);
     await save(page, 'projects-list', await around(page, [page.getByRole('dialog').last()], 24));
     return page;
@@ -266,15 +259,6 @@ const shots = {
     return page;
   },
 
-  async 'app-publisher'(browser) {
-    const page = await openPage(browser, { railOpen: true });
-    await page.locator('.hero-rail [data-tour="publisher"]').click();
-    await page.waitForLoadState('networkidle');
-    await settle(page, 2500);
-    await save(page, 'app-publisher');
-    return page;
-  },
-
   async 'agent-studio'(browser) {
     const page = await openPage(browser, { railOpen: true });
     await page.getByRole('button', { name: /^Agent/ }).first().click();
@@ -297,7 +281,6 @@ try {
     } catch (error) {
       failed += 1;
       console.error(`  failed: ${error.message.split('\n')[0]}`);
-      await rm(path.join(outDir, `${name}.webp`), { force: true }).catch(() => {});
     } finally {
       await page?.context().close();
     }

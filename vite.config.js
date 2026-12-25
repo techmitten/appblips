@@ -19,7 +19,6 @@ import { handleSeoScanApi } from './electron/server/seoScanApi.js'
 import { createRemixApi } from './electron/server/remixApi.js'
 const handleRemixApi = createRemixApi()
 import { createAppStoreApi } from './electron/server/storeApi.js'
-import { createAndroidBuildForwardApi } from './electron/server/androidBuildApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
 import { hostAllowed } from './electron/server/hosts.js'
@@ -240,15 +239,6 @@ function llmProxyDevMiddleware(mode) {
         const response = votes ? await votes.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
-      // Android studio builds: use the deployed Worker unless a local Worker
-      // is configured with APPBLIPS_ANDROID_BUILD_URL or APPBLIPS_STORE_URL.
-      const forwardAndroidBuildApi = createAndroidBuildForwardApi({
-        base: env.APPBLIPS_ANDROID_BUILD_URL || env.APPBLIPS_STORE_URL || undefined,
-      })
-      server.middlewares.use('/api/android-build', guarded(async (req, res) => {
-        const response = await forwardAndroidBuildApi(await toFetchRequest(req, res), env)
-        sendWebResponse(res, response, {}, '[dev-proxy]')
-      }))
       // The SEO connector's one-time read of the user's own website.
       server.middlewares.use('/api/seo/scan', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
@@ -303,8 +293,6 @@ export default defineConfig(({ mode }) => {
   // file it loads relative to itself, so keep @huggingface/transformers excluded.
   optimizeDeps: {
     include: [
-      '@clerk/clerk-js',
-      '@clerk/ui',
       'motion/react',
       'acorn',
       'acorn-jsx',
@@ -364,8 +352,6 @@ export default defineConfig(({ mode }) => {
             // self-contained bundle, so keeping that package out of the eager
             // vendor chunk leaves it in its own lazy chunk.
             if (pkg === 'javascript-obfuscator') return undefined;
-            // Android Studio lazy-loads Clerk and its sign-in UI.
-            if (pkg.startsWith('@clerk/') || pkg.startsWith('@emotion/') || pkg.startsWith('@floating-ui/')) return undefined;
             // Only imports and exports use the zip library, through dynamic
             // import(), so keep it out of the eager vendor chunk.
             if (id.includes('fflate')) return 'vendor_zip';

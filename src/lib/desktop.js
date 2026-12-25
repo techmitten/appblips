@@ -24,12 +24,6 @@ export const isDesktop = Boolean(bridge);
 export const isAndroid = typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'android';
 export const isWeb = !isDesktop && !isAndroid;
 export const isSelfHostedWeb = () => typeof window !== 'undefined' && isWeb && !isHostedWebHost(window.location?.hostname);
-// App Publisher (Beta) and Clerk accounts only run on the hosted web app
-// (web.appblips.com) and local Vite dev (where vite.config.js proxies /api/android-build).
-export const isAndroidPublisherEnabled = isWeb && (
-  isHostedWebHost(typeof window !== 'undefined' ? window.location?.hostname : '')
-  || Boolean(import.meta.env?.DEV)
-);
 export const desktopBridge = bridge;
 
 // { list, save(row), delete(id), saveAppData(id, map | null) }.

@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Package, Palette, PanelLeft, Paperclip, ShieldCheck, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Palette, PanelLeft, Paperclip, ShieldCheck, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
 import '../styles/app/whats-new.css';
 import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 
@@ -18,20 +18,6 @@ const UPDATES = [
     ],
     href: `${GITHUB_URL}/releases`,
     label: 'Explore release notes',
-  },
-  {
-    id: 'app-publisher-beta',
-    category: 'App Publisher (beta)',
-    Icon: Package,
-    title: 'v0.1.61: App Publisher (beta) & account controls.',
-    description: 'Turn saved AppBlips apps, websites and games into signed Android APKs and Play Store AABs on web.appblips.com. This release adds a dedicated App Publisher (beta) landing screen, streamlined GitHub and Google sign-in, and full account deletion in Settings → Account that cleans up your App Publisher records, encrypted keystore backups and build artifacts without touching local projects.',
-    highlights: [
-      'Dedicated App Publisher (beta) landing experience',
-      'GitHub & Google sign-in (only for App Publisher)',
-      'Account & data deletion in Settings → Account',
-    ],
-    href: `${DOCS_URL}features/android-studio`,
-    label: 'Read App Publisher docs',
   },
   {
     id: 'enhanced-websites',
@@ -92,7 +78,7 @@ const UPDATES = [
     category: 'App Store',
     Icon: Store,
     title: 'Vote on App Store apps. No account needed.',
-    description: 'Give any app in the App Store a thumbs up or down. Votes show right away, with no sign-in, comments or approval. AppBlips stays account-free outside of App Publisher (beta) on the web version.',
+    description: 'Give any app in the App Store a thumbs up or down. Votes show right away, with no sign-in, comments or approval.',
     highlights: ['Thumbs up or down', 'No sign-in needed', 'Shows right away'],
     href: `${DOCS_URL}introduction`,
     label: 'Learn more',

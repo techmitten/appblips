@@ -1,4 +1,3 @@
-import { latestProjectVersion } from './pages.js';
 
 // Docs site, opened from the Help key and the "?" shortcut.
 export const DOCS_URL = 'https://docs.appblips.com/';
@@ -55,16 +54,6 @@ export const STUDIO_MODES = {
     defaultPreviewMode: 'fill',
     description: 'An assistant with its own Linux computer — runs code, installs packages and works with files for you.',
   },
-  // Turns a saved AppBlips project into a signed Android
-  // APK and Play Store AAB (components/AndroidWorkspace.jsx).
-  android: {
-    key: 'android',
-    label: 'Android',
-    article: 'Android app',
-    untitledName: 'Android App',
-    defaultPreviewMode: 'mobile',
-    description: 'Turn your project into a signed Android APK to test and an AAB for Google Play.',
-  },
 };
 
 // A saved or interrupted job's studioMode, defaulting unknown values to 'app'.
@@ -74,28 +63,6 @@ export const normalizeStudioMode = (mode) => (Object.hasOwn(STUDIO_MODES, mode) 
 // rows saved before then stay in the projects list, where they can be
 // deleted, but never open.
 export const isRetiredProject = (project) => project?.studioMode === 'codebase';
-
-// True for a project that started as an import (App.jsx handleImportedWebsite):
-// an imported HTML site's first version is the 'Imported website' import.
-// Remixes and drafts opened from Claude also use editMode 'import' but are not
-// imports. Android Studio can't build imported projects yet.
-export const isImportedProject = (project) => Boolean(
-  project?.uploadedFile
-  || (Array.isArray(project?.versions) && project.versions.some((v) => (
-    v?.editMode === 'import' && v.editSummary === 'Imported website'
-  ))),
-);
-
-// True when a saved project can be packaged in App Publisher (Beta): an App,
-// Website, or Game project with a built landing page (excludes Live Agent
-// chats, imported sites, retired React + Vite projects, and chat-only sessions).
-export const isAndroidBuildableProject = (project) => Boolean(
-  project
-  && normalizeStudioMode(project.studioMode) !== 'agent'
-  && !isImportedProject(project)
-  && !isRetiredProject(project)
-  && latestProjectVersion(project),
-);
 
 export const HTML_STREAM_START_RE = /```html|<!DOCTYPE html|<html[\s>]/i;
 

@@ -85,8 +85,9 @@
    pane) is why the collapse order used to look arbitrary.
 
    The stages are ordered by how much each control is used, least first, and
-   every threshold below was measured against the widest possible bar: website
-   studio, a deployment present. Anything the bar gives up here
+   every threshold below was measured against the widest app bar. Website bars
+   also carry Edit Mode, and multi-page ones the page picker, so they fold
+   earlier (the block after these stages). Anything the bar gives up here
    is still reachable in the sliders menu.
 
      1200  the deploy key loses its label
@@ -122,6 +123,58 @@
 @container (max-width: 740px) {
   .preview-version { display: none; }
 }
+
+/* The same stages, earlier, for the wider bars: Edit Mode adds ~110px and the
+   page picker ~100px more. :where() keeps each rule at the specificity of the
+   stage it repeats, so the narrower folds below still win. */
+.preview-pane-header.chrome-bar:where(:has(.preview-page-picker)) {
+  /* A long page name truncates instead of pushing the keys into each other. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+}
+.preview-tabs > .nav-segmented-group { flex-shrink: 0; }
+.preview-tabs:has(.preview-page-picker) { max-width: 100%; }
+.preview-page-picker { max-width: 12rem; }
+.preview-page-picker-key { max-width: 100%; }
+
+@container (max-width: 1320px) {
+  :where(.preview-pane-header:has(.edit-mode-key)) :is(.preview-key-label, .preview-actions-divider) { display: none; }
+}
+@container (max-width: 1420px) {
+  :where(.preview-pane-header:has(.preview-page-picker)) :is(.preview-key-label, .preview-actions-divider) { display: none; }
+  /* Equal sides would leave the first zone short while the actions have room
+     to spare, so the first zone takes whatever is left. */
+  .preview-pane-header.chrome-bar:where(:has(.preview-page-picker)) { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+@container (max-width: 1220px) {
+  :where(.preview-pane-header:has(.edit-mode-key)) .preview-fold-zoom { display: none; }
+  :where(.preview-pane-header:has(.edit-mode-key)) .preview-compact-tools { display: block; }
+  .preview-pane-header:where(:has(.edit-mode-key)) { position: relative; column-gap: 8px; padding-inline: 12px; }
+}
+@container (max-width: 1320px) {
+  :where(.preview-pane-header:has(.preview-page-picker)) .preview-fold-zoom { display: none; }
+  :where(.preview-pane-header:has(.preview-page-picker)) .preview-compact-tools { display: block; }
+  .preview-pane-header:where(:has(.preview-page-picker)) { position: relative; column-gap: 8px; padding-inline: 12px; }
+}
+@container (max-width: 1050px) {
+  :where(.preview-pane-header:has(.edit-mode-key)) .preview-fold-device { display: none; }
+  :where(.preview-pane-header:has(.edit-mode-key)) .preview-header-divider { display: block; }
+  .preview-pane-header.chrome-bar:where(:has(.edit-mode-key)) { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+@container (max-width: 1130px) {
+  :where(.preview-pane-header:has(.preview-page-picker)) .preview-fold-device { display: none; }
+  :where(.preview-pane-header:has(.preview-page-picker)) .preview-header-divider { display: block; }
+}
+@container (max-width: 950px) {
+  :where(.preview-pane-header:has(.preview-page-picker)) .preview-version { display: none; }
+}
+@container (max-width: 640px) {
+  .edit-mode-label,
+  .preview-page-picker-label { display: none; }
+}
+@container (max-width: 740px) {
+  :where(.preview-pane-header:has(.preview-page-picker)) .edit-mode-label { display: none; }
+}
+
 @container (max-width: 580px) {
   .preview-pane-header { padding-inline: 8px; column-gap: 4px; }
   .preview-tabs { min-width: 0; }
@@ -322,7 +375,7 @@
     justify-content: center;
   }
 
-  /* Agent & Android studio touch/safe-area rules (desktop untouched). */
+  /* Agent touch/safe-area rules (desktop untouched). */
   .agent-composer {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
@@ -330,25 +383,6 @@
   }
   .agent-composer #prompt,
   .agent-edit-textarea { font-size: 16px; max-height: min(176px, 28dvh); }
-  .android-studio-header {
-    padding-left: max(12px, env(safe-area-inset-left));
-    padding-right: max(12px, env(safe-area-inset-right));
-  }
-  .android-studio-scroll {
-    padding-left: max(12px, env(safe-area-inset-left));
-    padding-right: max(12px, env(safe-area-inset-right));
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
-  }
-  .android-studio-workspace input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']) {
-    font-size: 16px;
-    min-height: 44px;
-  }
-  .android-studio-workspace button[role='switch'] { position: relative; }
-  .android-studio-workspace button[role='switch']::after {
-    content: '';
-    position: absolute;
-    inset: -12px -4px;
-  }
 
   /* Settings modal: synchronize body direction with TabList orientation & unlock tablet height. */
   .settings-modal-body:has([aria-orientation='horizontal']) {
@@ -516,8 +550,7 @@
   .modal-card > form.flex-col > div:not(.modal-flush) { padding-left: 16px; padding-right: 16px; }
   .modal-card > form:not(.flex-col) { padding-left: 16px; padding-right: 16px; }
   .modal-card.store-modal-card > div.min-h-0,
-  .modal-card.projects-modal-card > div.flex-1,
-  .modal-card.android-keystore-modal > div { padding-left: 0; padding-right: 0; }
+  .modal-card.projects-modal-card > div.flex-1 { padding-left: 0; padding-right: 0; }
   .modal-card > .flex:not(.settings-modal-body):not(.modal-flush) { gap: 12px; }
   .modal-scrim.projects-modal-scrim { padding: 0; }
   .modal-card.projects-modal-card { border-radius: 0; }
@@ -784,4 +817,29 @@
 @media (max-width: 359px) {
   .build-panel-composer { --composer-key-size: 36px; }
   .build-panel-composer :is(.composer-key, .chat-mode-option)::after { inset: -5px; }
+}
+
+/* The workspace composer beside the preview: attach, screenshot, web search,
+   Build / Ask, voice and send need ~306px at full size, and the pane leaves
+   237-290px, so the voice key used to sit on top of Build. Smaller keys and
+   gaps fit them all; in the narrowest pane Build / Ask folds to its icon too.
+   Sized by the composer, not the window, because the pane counter-zooms. */
+.build-panel-composer-inner { container: composer / inline-size; }
+@media (min-width: 1024px) {
+  @container composer (max-width: 400px) {
+    .prompt-input-dock { --composer-key-size: 34px; }
+    .prompt-input-footer,
+    .prompt-input-mode,
+    .prompt-input-tools,
+    .prompt-input-actions { gap: 4px; }
+    .chat-mode-single { height: 34px; }
+  }
+  @container composer (max-width: 298px) {
+    .chat-mode-single {
+      width: var(--composer-key-size);
+      padding: 0;
+      justify-content: center;
+    }
+    .chat-mode-single span { display: none; }
+  }
 }

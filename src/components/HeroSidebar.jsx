@@ -1,26 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  FolderOpen, Settings, PanelLeftClose, PanelLeftOpen, Plus, User,
+  FolderOpen, Settings, PanelLeftClose, PanelLeftOpen,
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
-  Sparkles, LayoutTemplate, FolderUp, Store, Rocket, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
+  Sparkles, LayoutTemplate, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
-import { isDesktop, isAndroidPublisherEnabled, desktopBridge } from '../lib/desktop';
+import { isDesktop, desktopBridge } from '../lib/desktop';
 import { loadHeroRailCollapsed, saveHeroRailCollapsed } from '../lib/config';
 import { displayBuildPrompt } from '../lib/buildMessages';
-import {
-  getAndroidClerkUser,
-  subscribeAndroidClerk,
-  restoreAndroidClerkUserIfSignedIn,
-} from '../lib/androidClerk';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
-import { BetaBadge } from './PublishControls';
 
 const STUDIO_SUBTITLES = {
   auto: 'Auto Studio',
@@ -28,7 +22,6 @@ const STUDIO_SUBTITLES = {
   website: 'Website Studio',
   game: 'Game Studio',
   agent: 'Live Agent',
-  android: 'App Publisher (Beta)',
 };
 
 // Saved projects shown in the mobile menu; All projects opens the Saved
@@ -119,7 +112,6 @@ export default function HeroSidebar({
   studioMode = null,
   headerStudio = null,
   onNewProject,
-  onAndroidCheck,
   onOpenTemplates,
   onImportSite,
   onExport = null,
@@ -135,7 +127,6 @@ export default function HeroSidebar({
   currentProjectId = null,
   onLoadProject,
   onOpenSettings,
-  onOpenAccount,
   onOpenExtensions,
   workspaceActive = false,
   buildPaneCollapsed = false,
@@ -155,24 +146,6 @@ export default function HeroSidebar({
 }) {
   const recentProjects = recents.slice(0, MAX_RECENTS);
 
-  const [clerkUser, setClerkUser] = useState(() => (isAndroidPublisherEnabled ? getAndroidClerkUser() : null));
-  useEffect(() => {
-    if (!isAndroidPublisherEnabled) return undefined;
-    let active = true;
-    const unsubscribe = subscribeAndroidClerk((nextUser) => {
-      if (active) setClerkUser(nextUser);
-    });
-    if (!getAndroidClerkUser()) {
-      restoreAndroidClerkUserIfSignedIn().then((restored) => {
-        if (active && restored) setClerkUser(restored);
-      }).catch(() => {});
-    }
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
-
   // Desktop rail starts expanded and persists the user's collapse choice.
   const [collapsed, setCollapsed] = useState(() => loadHeroRailCollapsed());
   const toggleCollapsed = () => {
@@ -183,23 +156,15 @@ export default function HeroSidebar({
     });
   };
 
-  const isAndroidWorkspace = workspaceActive && studioMode === 'android';
   const showHistory = workspaceActive && studioMode !== 'agent';
   const groups = showHistory ? historyGroups(versions, chatSessions) : [];
   const showGroupLabels = groups.length > 1;
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
-  const brandTitle = isAndroidWorkspace ? <>AppBlips / App Publisher<BetaBadge /></> : 'AppBlips';
-  const brandSubtitle = isAndroidWorkspace
-    ? 'Personal Workspace'
-    : (STUDIO_SUBTITLES[studioMode] || 'Auto Studio');
+  const brandTitle = 'AppBlips';
+  const brandSubtitle = STUDIO_SUBTITLES[studioMode] || 'Auto Studio';
 
   // On the home page the studio you are in is the current one.
   const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
-  const showPublish = isAndroidPublisherEnabled && Boolean(onNewProject);
-  const handlePublish = () => {
-    if (currentStudio !== 'android') onNewProject?.('android');
-    else onAndroidCheck?.();
-  };
 
   // Help: the docs, the tour, What's New, Contact and Feedback share one key and menu.
   // Hovering Help opens the menu automatically; a short close delay lets the pointer
@@ -368,9 +333,9 @@ export default function HeroSidebar({
             at it, then the App Store to find something to start from. */}
         <div className="flex flex-col items-stretch gap-1" data-tour="start">
           <RailItem
-            icon={isAndroidWorkspace ? Plus : Sparkles}
+            icon={Sparkles}
             caption="New"
-            expandedLabel={isAndroidWorkspace ? 'New Build' : 'New project'}
+            expandedLabel="New project"
             label="New project"
             tip="Start a new project (auto-picks App, Website or Game)"
             collapsed={collapsed}
@@ -435,25 +400,11 @@ export default function HeroSidebar({
           <RailItem
             icon={Store}
             caption="App Store"
-            expandedLabel={isAndroidWorkspace ? 'App Store Connect' : 'App Store'}
+            expandedLabel="App Store"
             tip="Find and install apps built with AppBlips"
             collapsed={collapsed}
             tour="explore"
             onClick={onOpenStore}
-          />
-        )}
-        {showPublish && (
-          <RailItem
-            icon={Rocket}
-            caption={<>App Publisher <span className="block text-[9px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">Beta</span></>}
-            expandedLabel={<>App Publisher<BetaBadge /></>}
-            label="App Publisher (Beta) (APK & Play Store AAB)"
-            tip="App Publisher (Beta) (APK & Play Store AAB)"
-            collapsed={collapsed}
-            tour="publisher"
-            onClick={handlePublish}
-            active={currentStudio === 'android'}
-            ariaCurrent={currentStudio === 'android' ? 'page' : undefined}
           />
         )}
 
@@ -478,7 +429,7 @@ export default function HeroSidebar({
               ref={historyRef}
               icon={History}
               caption="History"
-              expandedLabel={isAndroidWorkspace ? 'Build History' : 'History'}
+              expandedLabel="History"
               label={versions.length > 0 ? `History (${versions.length} versions)` : 'History'}
               tip="Versions of this project"
               collapsed={collapsed}
@@ -521,9 +472,6 @@ export default function HeroSidebar({
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
         {/* Settings */}
-        {clerkUser && onOpenAccount && (
-          <RailItem icon={User} caption="Account" expandedLabel="Account" tip="Manage your account" collapsed={collapsed} onClick={onOpenAccount} />
-        )}
         <RailItem icon={Plug} caption="Extensions" expandedLabel="Extensions" tip="Connect services like forms, payments and analytics" collapsed={collapsed} tour="extensions" onClick={onOpenExtensions} />
         <RailItem icon={Settings} caption="Settings" expandedLabel="Settings" collapsed={collapsed} tour="settings" onClick={onOpenSettings} />
         <RailItem
@@ -661,16 +609,6 @@ export default function HeroSidebar({
               <Store size={18} aria-hidden="true" /> App Store
             </button>
           )}
-          {showPublish && (
-            <button
-              type="button"
-              className="studio-menu-item"
-              aria-current={currentStudio === 'android' ? 'page' : undefined}
-              onClick={fromMenu(handlePublish)}
-            >
-              <Rocket size={18} aria-hidden="true" /> <span>App Publisher<BetaBadge /></span>
-            </button>
-          )}
           {hasTransfer && (
             <>
               <div className="studio-menu-sep" role="separator" />
@@ -745,11 +683,6 @@ export default function HeroSidebar({
           </button>
           <div className="studio-menu-sep" role="separator" />
           <p className="studio-menu-heading">Settings</p>
-          {clerkUser && onOpenAccount && (
-            <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenAccount)}>
-              <User size={18} aria-hidden="true" /> Account
-            </button>
-          )}
           <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenExtensions)}>
             <Plug size={18} aria-hidden="true" /> Extensions
           </button>

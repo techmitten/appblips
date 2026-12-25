@@ -51,7 +51,7 @@ export function hasBuildToTour(versions) {
 }
 
 // The home page, before anything is built.
-export function buildHomeTourSteps({ wideScreen, showPublish = false }) {
+export function buildHomeTourSteps({ wideScreen }) {
   const steps = [
     {
       id: 'idea',
@@ -103,13 +103,6 @@ export function buildHomeTourSteps({ wideScreen, showPublish = false }) {
         title: 'Get inspired',
         body: 'The App Store has apps, websites and games built with AppBlips. Try one, or install it on your device.',
       },
-      ...(showPublish ? [{
-        id: 'publisher',
-        icon: 'publisher',
-        target: ['publisher', 'start'],
-        title: 'Publish to Android',
-        body: 'App Publisher (Beta) packages your apps, websites and games as installable Android APKs or Play Store AABs.',
-      }] : []),
       {
         id: 'extensions',
         icon: 'extensions',
@@ -147,7 +140,6 @@ export function buildHomeTourSteps({ wideScreen, showPublish = false }) {
       body: 'Start a new project, import an AppBlips export, or reopen your saved projects.',
       tips: [
         'The App Store has apps built with AppBlips to try and install.',
-        ...(showPublish ? ['App Publisher (Beta) packages your projects as Android APKs or Play Store AABs.'] : []),
         'Settings, Extensions, Help, What’s New and this tour live here too.',
         'Once you have a build, a second tour walks through the workspace.',
       ],

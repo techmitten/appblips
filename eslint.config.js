@@ -6,10 +6,9 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  // testing/fixtures/android-build holds sample user projects for the build server.
   // store/apps are published App Store apps (and store/dist* their builds):
   // users' own code, which may share globals across script files, not AppBlips source.
-  globalIgnores(['dist', 'dist-desktop', 'dist-electron', 'dist-server', 'android', 'pinokio', '.wrangler', 'testing/fixtures/android-build', 'store/apps', 'store/dist', 'store/dist-preview']),
+  globalIgnores(['dist', 'dist-desktop', 'dist-electron', 'dist-server', 'android', 'pinokio', '.wrangler', 'store/apps', 'store/dist', 'store/dist-preview']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -36,7 +35,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['vite.config.js', 'server.js', 'electron/**/*.js', 'testing/**/*.js', 'scripts/**/*.js', 'build-server/**/*.js'],
+    files: ['vite.config.js', 'server.js', 'electron/**/*.js', 'testing/**/*.js', 'scripts/**/*.js'],
     languageOptions: {
       globals: {
         ...globals.node,

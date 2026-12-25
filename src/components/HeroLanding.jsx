@@ -4,7 +4,6 @@ import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TriangleAlert, RotateCcw, X, Github, Sparkles, Box, Monitor, Gamepad2, Layers } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL } from '../lib/constants';
-import { isAndroidPublisherEnabled } from '../lib/desktop';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import DiscordIcon from './DiscordIcon';
@@ -16,8 +15,6 @@ import ErrorText from './ErrorText';
 import { OPEN_CONTACT_EVENT } from '../lib/contact';
 import { setEnhancedWebsites } from '../hooks/useEnhancedWebsites';
 import Aurora from './reactbits/Aurora';
-import { BetaBadge } from './PublishControls';
-import AndroidPublisherLanding from './AndroidPublisherLanding';
 
 // Each studio has its own light, so the page says which one you are in:
 // App warm coral (the app icon's), Website clear sky blue, Game violet to
@@ -28,7 +25,6 @@ const AURORA_COLORS = {
   website: ['#5ea8ff', '#7dd3fc', '#8b8cff'],
   game: ['#a78bfa', '#f472b6', '#5eead4'],
   agent: ['#34d399', '#22d3ee', '#a3e635'],
-  android: ['#22c55e', '#10b981', '#84cc16'],
 };
 
 // The light theme's moving backdrop: React Bits' Aurora drawn as soft pastel
@@ -152,12 +148,6 @@ const COPY = {
     titleNoun: 'Agent',
     subtitle: 'Runs code, installs packages, edits files.',
   },
-  android: {
-    eyebrow: <>App Publisher<BetaBadge /></>,
-    titleLead: 'Ship to ',
-    titleNoun: 'Android',
-    subtitle: 'Turn a project into a signed APK or Play Store AAB.',
-  },
 };
 
 // The studio shell and the app's home page: a side rail plus a rounded,
@@ -200,19 +190,15 @@ export default function HeroLanding({
   workspace = null,
   isResuming = false,
   onAgentCheck,
-  onAndroidCheck,
-  androidProjects = [],
-  onOpenAndroidStudio = null,
   ...sidebarProps
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
   const isMobileHeader = useSyncExternalStore(subscribeMobileHeader, getMobileHeaderSnapshot, getMobileHeaderServerSnapshot);
 
-  const studioKey = COPY[studioMode] && (isAndroidPublisherEnabled || studioMode !== 'android') ? studioMode : 'auto';
+  const studioKey = COPY[studioMode] ? studioMode : 'auto';
   const copy = COPY[studioKey];
   const isAgent = studioKey === 'agent';
-  const isAndroidStudio = isAndroidPublisherEnabled && studioKey === 'android';
-  const isAsk = !isAgent && !isAndroidStudio && chatMode === 'ask';
+  const isAsk = !isAgent && chatMode === 'ask';
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
   const [titleStudio, setTitleStudio] = useState(studioKey);
@@ -273,7 +259,6 @@ export default function HeroLanding({
         {...sidebarProps}
         onNewProject={closeOverlayThen(sidebarProps.onNewProject)}
         onOpenTemplates={closeOverlayThen(sidebarProps.onOpenTemplates)}
-        onAndroidCheck={onAndroidCheck}
         onLoadProject={closeOverlayThen(sidebarProps.onLoadProject)}
         onStartTour={closeOverlayThen(sidebarProps.onStartTour)}
         chatMode={chatMode}
@@ -305,7 +290,7 @@ export default function HeroLanding({
             {workspace}
           </div>
         ) : (
-        <main className={`hero-stage hero-stage-first${isAndroidStudio ? ' hero-stage-android' : ''} flex-1 min-w-0 overflow-y-auto chat-scrollbar animate-fade-in`}>
+        <main className="hero-stage hero-stage-first flex-1 min-w-0 overflow-y-auto chat-scrollbar animate-fade-in">
           {/* Aurora light behind the composer (light theme, wide desktop layout only; hero-landing.css). */}
           {theme === 'light' && isWideLayout && (
             <div className="hero-aurora" aria-hidden="true">
@@ -329,67 +314,59 @@ export default function HeroLanding({
                 <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
               </div>
 
-              {isAndroidStudio ? (
-                <AndroidPublisherLanding
-                  projects={androidProjects}
-                  onOpenAndroidStudio={onOpenAndroidStudio}
-                  onNewProject={sidebarProps.onNewProject}
+              <div className="hero-composer w-full animate-stagger-2">
+                {sidebarProps.onNewProject && (
+                  <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
+                    {STUDIO_SWITCH.map(({ key, label, shortLabel, Icon }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={studioMode === key}
+                        aria-label={label}
+                        title={label}
+                        onClick={() => {
+                          if (studioMode !== key) {
+                            if (key === 'website') setEnhancedWebsites(false);
+                            sidebarProps.onNewProject(key);
+                          } else if (key === 'agent') {
+                            onAgentCheck?.();
+                          }
+                        }}
+                        className="hero-studio-link"
+                      >
+                        <Icon size={15} strokeWidth={1.85} aria-hidden="true" />
+                        <span>{shortLabel}</span>
+                      </button>
+                    ))}
+                  </nav>
+                )}
+                <PromptInput
+                  prompt={prompt}
+                  onPromptChange={onPromptChange}
+                  onSubmit={onSubmit}
+                  onCancelGeneration={onCancelGeneration}
+                  isGenerating={isGenerating}
+                  isChatActive={false}
+                  hasCode={false}
+                  chatMode={isAsk ? 'ask' : 'build'}
+                  onChatModeChange={isAgent ? undefined : onChatModeChange}
+                  compactModeOnPhone
+                  isClarifying={false}
+                  studioMode={studioMode}
+                  attachment={attachment}
+                  attachmentError={attachmentError}
+                  isCapturingScreenshot={isCapturingScreenshot}
+                  onAttachScreenshot={onAttachScreenshot}
+                  onAttachFile={onAttachFile}
+                  onRemoveAttachment={onRemoveAttachment}
+                  fileAttachments={isAgent ? agentAttachments : null}
+                  webSearchAvailable={webSearchAvailable}
+                  webSearchProvider={webSearchProvider}
+                  webSearch={webSearch}
+                  onWebSearchChange={onWebSearchChange}
+                  voiceInput
                 />
-              ) : (
-                <div className="hero-composer w-full animate-stagger-2">
-                  {sidebarProps.onNewProject && (
-                    <nav className="hero-studio-links" aria-label="Studio" data-tour="studios">
-                      {STUDIO_SWITCH.map(({ key, label, shortLabel, Icon }) => (
-                        <button
-                          key={key}
-                          type="button"
-                          aria-pressed={studioMode === key}
-                          aria-label={label}
-                          title={label}
-                          onClick={() => {
-                            if (studioMode !== key) {
-                              if (key === 'website') setEnhancedWebsites(false);
-                              sidebarProps.onNewProject(key);
-                            } else if (key === 'agent') {
-                              onAgentCheck?.();
-                            }
-                          }}
-                          className="hero-studio-link"
-                        >
-                          <Icon size={15} strokeWidth={1.85} aria-hidden="true" />
-                          <span>{shortLabel}</span>
-                        </button>
-                      ))}
-                    </nav>
-                  )}
-                  <PromptInput
-                    prompt={prompt}
-                    onPromptChange={onPromptChange}
-                    onSubmit={onSubmit}
-                    onCancelGeneration={onCancelGeneration}
-                    isGenerating={isGenerating}
-                    isChatActive={false}
-                    hasCode={false}
-                    chatMode={isAsk ? 'ask' : 'build'}
-                    onChatModeChange={isAgent ? undefined : onChatModeChange}
-                    compactModeOnPhone
-                    isClarifying={false}
-                    studioMode={studioMode}
-                    attachment={attachment}
-                    attachmentError={attachmentError}
-                    isCapturingScreenshot={isCapturingScreenshot}
-                    onAttachScreenshot={onAttachScreenshot}
-                    onAttachFile={onAttachFile}
-                    onRemoveAttachment={onRemoveAttachment}
-                    fileAttachments={isAgent ? agentAttachments : null}
-                    webSearchAvailable={webSearchAvailable}
-                    webSearchProvider={webSearchProvider}
-                    webSearch={webSearch}
-                    onWebSearchChange={onWebSearchChange}
-                    voiceInput
-                  />
-                </div>
-              )}
+              </div>
 
               {interruptedJob && (
                 <div role="alert" className="w-full rounded-2xl border border-amber-300 bg-amber-50/90 dark:border-amber-300/30 dark:bg-amber-500/15 p-3.5 backdrop-blur-sm animate-fade-in">
@@ -435,13 +412,11 @@ export default function HeroLanding({
                 </div>
               )}
 
-              {!isAndroidStudio && (
               <p className="hero-kbd-hint animate-stagger-3" aria-hidden="true">
                 <span>Press <kbd>Enter</kbd> to {isAsk ? 'send' : 'build'}</span>
                 <span className="hero-kbd-sep" />
                 <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
               </p>
-              )}
             </div>
           )}
           {/* Community and legal links along the foot of the home page. */}

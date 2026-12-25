@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense } fro
 import { startUserMessage } from './lib/messageId';
 import { flushSync } from 'react-dom';
 import './App.css';
-import { isDesktop, isWeb, isAndroidPublisherEnabled, providerApi, clearBrowserProjectStore } from './lib/desktop';
+import { isDesktop, isWeb, providerApi, clearBrowserProjectStore } from './lib/desktop';
 
 const BuildPanel = lazy(() => import('./components/BuildPanel'));
 const BUILD_PANE_WIDTH = 'lg:w-(--build-pane-w)';
@@ -14,18 +14,6 @@ const HomeTourInvitation = lazy(() => import('./components/GuidedTour').then((m)
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
-const AndroidWorkspace = lazy(() => import('./components/AndroidWorkspace'));
-import {
-  isAndroidStudioPath,
-  readPendingAndroidAuth,
-  clearPendingAndroidAuth,
-  loadAndroidClerk,
-  getAndroidClerkUser,
-  openAndroidSignIn,
-  restoreAndroidClerkUserIfSignedIn,
-  signOutAndroid,
-} from './lib/androidClerk';
-import { fetchAndroidConfig } from './lib/androidBuildClient';
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 import { createMcpToolRun, runMcp } from './lib/mcp';
@@ -79,7 +67,7 @@ import {
   newChatSessionId, groupVersionsByChatSession, getChatSessionStartIndex
 } from './lib/chatSessions';
 import {
-  STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, isImportedProject, normalizeStudioMode
+  STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
 import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
@@ -282,30 +270,15 @@ export default function App({ coldStart = false }) {
   // while one is open. It saves itself as a project (useProjects
   // saveAgentChat). It runs on the user's own Pollinations sign-in, which is
   // asked for here when it's missing or lacks the Machines permission.
-  // Direct URL routes for Live Agent (/live-agent, /agent) and Android Studio
-  // (/android, /android-studio), plus sessionStorage return state for Clerk OAuth
-  // redirects back into Android Studio so OAuth never drops the user on the hero.
+  // Direct URL routes for Live Agent (/live-agent, /agent).
   const initialAgentRouteRef = useRef(null);
-  const initialAndroidRouteRef = useRef(null);
   if (initialAgentRouteRef.current === null && typeof window !== 'undefined') {
     const isHttpWeb = isWeb && /^https?:$/i.test(window.location.protocol);
     const cleanPath = isHttpWeb ? window.location.pathname.replace(/\/+$/, '').toLowerCase() : '';
     initialAgentRouteRef.current = ['/live-agent', '/agent', '/live-agent/signin', '/agent/signin'].includes(cleanPath) ? 'agent' : '';
-    const pendingAndroidAuth = isAndroidPublisherEnabled && isHttpWeb ? readPendingAndroidAuth() : null;
-    if (isAndroidPublisherEnabled && isHttpWeb && (isAndroidStudioPath(cleanPath) || pendingAndroidAuth)) {
-      initialAndroidRouteRef.current = {
-        key: Date.now(),
-        project: null,
-        projectId: pendingAndroidAuth?.projectId || null,
-        step: pendingAndroidAuth?.step || 'build',
-      };
-    } else {
-      initialAndroidRouteRef.current = false;
-    }
   }
 
   const [agentSession, setAgentSession] = useState(null);
-  const [androidSession, setAndroidSession] = useState(() => initialAndroidRouteRef.current || null);
   const [agentSignIn, setAgentSignIn] = useState(null);
   const promptAgentSignInIfNeeded = useCallback(async () => {
     const status = await agentStatus();
@@ -315,46 +288,18 @@ export default function App({ coldStart = false }) {
     }
   }, []);
 
-  const promptAndroidSignInIfNeeded = useCallback(async () => {
-    if (!isAndroidPublisherEnabled) return;
-    try {
-      const cfg = await fetchAndroidConfig();
-      if (studioModeRef.current !== 'android') return;
-      if (!cfg?.clerkPublishableKey) return;
-      await loadAndroidClerk(cfg.clerkPublishableKey);
-      if (studioModeRef.current !== 'android') return;
-      if (!getAndroidClerkUser()) {
-        await openAndroidSignIn(cfg.clerkPublishableKey, { step: 'build' });
-      }
-    } catch {
-      // AndroidWorkspace surfaces config/auth errors when opened.
-    }
-  }, []);
-
   useEffect(() => {
     if (typeof window === 'undefined' || isDesktop || window.Capacitor?.getPlatform?.()) return;
     if (!/^https?:$/i.test(window.location.protocol)) return;
     const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
     const isAgentPath = cleanPath === '/live-agent' || cleanPath === '/agent' || cleanPath === '/live-agent/signin' || cleanPath === '/agent/signin';
-    const isAndroidPath = isAndroidStudioPath(cleanPath);
-    if (androidSession) {
-      if (!isAndroidPath && (cleanPath === '' || isAgentPath)) {
-        window.history.replaceState(null, '', `/android${window.location.search}${window.location.hash}`);
-      }
-      return;
-    }
-    if (isAndroidPath) {
-      const target = studioMode === 'agent' ? '/live-agent' : '/';
-      window.history.replaceState(null, '', `${target}${window.location.search}${window.location.hash}`);
-      return;
-    }
     if (!studioMode) return;
     if (studioMode === 'agent' && !isAgentPath && cleanPath === '') {
       window.history.replaceState(null, '', `/live-agent${window.location.search}${window.location.hash}`);
     } else if (studioMode !== 'agent' && isAgentPath) {
       window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`);
     }
-  }, [studioMode, androidSession]);
+  }, [studioMode]);
   // "My images" (lib/galleryImages.js): the project's uploaded images,
   // [{ hash, name, type, width, height, size, note }], saved with the project
   // row (not per version); useImageGallery manages the bytes.
@@ -1958,7 +1903,7 @@ export default function App({ coldStart = false }) {
   // The studio shell (HeroLanding) shows its centered composer until the first
   // prompt is submitted (which flips isChatActive), then the same shell's stage
   // holds the build/preview workspace for good.
-  const showHero = !isChatActive && !agentSession && !androidSession;
+  const showHero = !isChatActive && !agentSession;
 
   // Opening a saved project mounts the transcript after this effect would have
   // run on an unchanged `versions.length`, so the pane stayed at the top.
@@ -2076,11 +2021,7 @@ export default function App({ coldStart = false }) {
     // studio ('auto'), unless a pending build below pins another one.
     const openHome = () => {
       if (studioModeRef.current) return;
-      const initialStudio = initialAgentRouteRef.current
-        ? 'agent'
-        : initialAndroidRouteRef.current
-          ? 'android'
-          : 'auto';
+      const initialStudio = initialAgentRouteRef.current ? 'agent' : 'auto';
       setStudioMode(initialStudio);
       setPreviewMode(STUDIO_MODES.app.defaultPreviewMode);
       if (initialStudio === 'agent') promptAgentSignInIfNeeded();
@@ -2133,11 +2074,6 @@ export default function App({ coldStart = false }) {
       if (!currentPrompt.trim() && !attachments.length) return;
       setAgentSession({ key: Date.now(), prompt: currentPrompt, attachments });
       setAgentFiles({ items: [], error: '' });
-      setPrompt('');
-      return;
-    }
-    if (studioMode === 'android') {
-      if (isAndroidPublisherEnabled) setAndroidSession({ key: Date.now(), project: null, step: 'build' });
       setPrompt('');
       return;
     }
@@ -3121,7 +3057,6 @@ export default function App({ coldStart = false }) {
     }
     const nextStudio = target?.cycleStudio ?? target;
     if (nextStudio !== 'auto' && !Object.hasOwn(STUDIO_MODES, nextStudio)) return;
-    if (nextStudio === 'android' && !isAndroidPublisherEnabled) return;
     // Switching studios on the home page keeps the draft and message mode.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(nextStudio);
@@ -3131,7 +3066,6 @@ export default function App({ coldStart = false }) {
     // Cycling keeps the toolbar available. Agent checks sign-in when a prompt is sent.
     if (target?.cycleStudio) return;
     if (nextStudio === 'agent') promptAgentSignInIfNeeded();
-    if (nextStudio === 'android') promptAndroidSignInIfNeeded();
     requestAnimationFrame(() => document.getElementById('prompt')?.focus());
   };
 
@@ -3313,8 +3247,6 @@ export default function App({ coldStart = false }) {
 
   const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
     setAgentSession(null);
-    setAndroidSession(null);
-    clearPendingAndroidAuth();
     setAgentSignIn(null);
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
@@ -3409,15 +3341,6 @@ export default function App({ coldStart = false }) {
     // And the Tavily connector's key.
     const tavily = await forgetTavilyKey();
     if (tavily.error) logError('Could not remove the Tavily key during reset', tavily.error);
-    // And the App Publisher (Beta) Clerk session cookie, which survives localStorage.clear().
-    if (isAndroidPublisherEnabled) {
-      try {
-        await restoreAndroidClerkUserIfSignedIn();
-        await signOutAndroid();
-      } catch (err) {
-        logError('Could not sign out of App Publisher during reset', err);
-      }
-    }
     try {
       const mcp = await runMcp('clear');
       if (mcp.error) logError('Could not clear the MCP servers during reset', mcp.error);
@@ -3446,7 +3369,7 @@ export default function App({ coldStart = false }) {
       setTourPart('home');
       return;
     }
-    if (agentSession || androidSession) return;
+    if (agentSession) return;
     tourLayoutRef.current = { mobileView, activeTab, buildPaneCollapsed };
     setBuildPaneCollapsed(false);
     setActiveTab('preview');
@@ -3635,7 +3558,7 @@ export default function App({ coldStart = false }) {
             <HomeTourInvitation onStart={startTour} onDecline={declineHomeTour} />
           </Suspense>
         )}
-      {!isResumingProject && !showHero && !agentSession && !androidSession && !tourPart && hasBuildToTour(versions) && (
+      {!isResumingProject && !showHero && !agentSession && !tourPart && hasBuildToTour(versions) && (
         <Suspense fallback={null}>
           <TourInvitation
             onStart={startTour}
@@ -3651,7 +3574,7 @@ export default function App({ coldStart = false }) {
       )}
       {tourPart && (
         <Suspense fallback={null}>
-          <GuidedTour key={tourPart} part={tourPart} onClose={closeTour} onViewChange={setMobileView} hasCode={Boolean(generatedCode)} showCodeView={showCodeView} studioMode={studioMode} isForcedMobile={isForcedMobile} showPublish={isAndroidPublisherEnabled} />
+          <GuidedTour key={tourPart} part={tourPart} onClose={closeTour} onViewChange={setMobileView} hasCode={Boolean(generatedCode)} showCodeView={showCodeView} studioMode={studioMode} isForcedMobile={isForcedMobile} />
         </Suspense>
       )}
 
@@ -3887,7 +3810,6 @@ export default function App({ coldStart = false }) {
         onNewProject={requestLeave}
         onOpenTemplates={() => setIsTemplatesOpen(true)}
         onAgentCheck={promptAgentSignInIfNeeded}
-        onAndroidCheck={promptAndroidSignInIfNeeded}
         onImportSite={() => requestLeave('import')}
         // The rail's Export key: the same downloads as the preview toolbar's
         // key, offered once a build is open.
@@ -3902,7 +3824,6 @@ export default function App({ coldStart = false }) {
         onRenameProject={renameProject}
         onDeleteProject={handleDeleteProject}
         onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenAccount={() => { setSettingsInitialTab('account'); setIsSettingsOpen(true); }}
         onOpenExtensions={() => { setSettingsInitialTab('connectors'); setIsSettingsOpen(true); }}
         isResuming={isResumingProject}
         versionsCount={versions.length}
@@ -3910,39 +3831,16 @@ export default function App({ coldStart = false }) {
         chatSessions={chatSessions}
         currentVersionIndex={currentVersionIndex}
         onSwitchVersion={switchVersion}
-        onStartTour={agentSession || androidSession ? null : startTour}
+        onStartTour={agentSession ? null : startTour}
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}
-        onToggleBuildPane={!agentSession && !androidSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
+        onToggleBuildPane={!agentSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
         mobileView={mobileView}
-        onMobileViewChange={!agentSession && !androidSession && !showHero && !isResumingProject ? setMobileView : null}
+        onMobileViewChange={!agentSession && !showHero && !isResumingProject ? setMobileView : null}
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
-        androidProjects={myProjects}
-        onOpenAndroidStudio={isAndroidPublisherEnabled ? ({ project = null, step = 'build' } = {}) => {
-          setStudioMode('android');
-          studioModeRef.current = 'android';
-          setAndroidSession({ key: Date.now(), project, step });
-        } : null}
-        workspace={isAndroidPublisherEnabled && androidSession ? (
-          <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
-            <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading App Publisher (Beta)…</div>}>
-              <AndroidWorkspace
-                key={androidSession.key}
-                initialProject={androidSession.project || null}
-                initialProjectId={androidSession.projectId || null}
-                initialStep={androidSession.step || 'build'}
-                projects={myProjects}
-                onOpenSettings={() => setIsSettingsOpen(true)}
-                onClose={() => {
-                  clearPendingAndroidAuth();
-                  setAndroidSession(null);
-                }}
-              />
-            </Suspense>
-          </div>
-        ) : agentSession ? (
+        workspace={agentSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <AgentWorkspace
               key={agentSession.key}
@@ -4065,18 +3963,6 @@ export default function App({ coldStart = false }) {
                 onOpenNewTab={isAndroidApp() ? null : () => setIsOpenNewTabConfirmOpen(true)}
                 onExportHtml={handleExportHtml}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}
-                // Imported projects can't be built in Android Studio yet (web-only).
-                onBuildAndroid={isAndroidPublisherEnabled && studioMode !== 'agent' && !isImportedProject({ versions }) ? () => {
-                  const currentProj = myProjects.find((p) => p.id === currentProjectId) || {
-                    id: currentProjectId || null,
-                    name: projectName || 'My App',
-                    studioMode,
-                    versions,
-                    currentVersionIndex,
-                    galleryImages,
-                  };
-                  setAndroidSession({ key: Date.now(), project: currentProj, step: 'build' });
-                } : null}
                 onPublish={() => setIsPublishOpen(true)}
                 isPublished={Boolean(loadPublishedName(currentProjectId))}
                 containerRef={previewContainerRef}
