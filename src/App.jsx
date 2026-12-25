@@ -142,6 +142,12 @@ export default function App({ coldStart = false }) {
       return next;
     });
   };
+  // A new project always starts with the chat visible, even if the pane was
+  // hidden in the previous one.
+  const expandBuildPane = useCallback(() => {
+    setBuildPaneCollapsed(false);
+    saveBuildPaneCollapsed(false);
+  }, []);
   const [showSplashScreen, setShowSplashScreen] = useState(loadSplashScreen);
   const [splashVisible, setSplashVisible] = useState(loadSplashScreen);
   const handleShowSplashScreenChange = (enabled) => {
@@ -2113,7 +2119,7 @@ export default function App({ coldStart = false }) {
     isGeneratingRef.current = true;
     // On phones/tablets stay on the chat tab; the user opens Preview themselves.
     if (chatMode === 'ask') setMobileView('chat');
-    if (showHero && chatMode === 'ask') setBuildPaneCollapsed(false);
+    if (showHero) expandBuildPane();
     if (chatMode === 'build' && !isWideLayout()) {
       setActiveTab('preview');
     }
@@ -2817,6 +2823,7 @@ export default function App({ coldStart = false }) {
     };
     flushSync(() => {
       resetCurrentWorkspace(targetStudio);
+      expandBuildPane();
       setCurrentChatSessionId(sessionId);
       setProjectName(name);
       setFiles(imported.files);
@@ -2866,10 +2873,7 @@ export default function App({ coldStart = false }) {
       resetCurrentWorkspace(targetStudio);
       studioModeRef.current = targetStudio;
       setPreviewMode(STUDIO_MODES[targetStudio]?.defaultPreviewMode || 'fill');
-      if (buildPaneCollapsed) {
-        setBuildPaneCollapsed(false);
-        saveBuildPaneCollapsed(false);
-      }
+      expandBuildPane();
       setCurrentProjectId(projectId);
       setCurrentChatSessionId(sessionId);
       setProjectName(uniqueName);
@@ -2944,6 +2948,7 @@ export default function App({ coldStart = false }) {
       };
       flushSync(() => {
         resetCurrentWorkspaceRef.current?.(mode);
+        expandBuildPane();
         setSingleFileProject(singleFile);
         setCurrentProjectId(projectId);
         setCurrentChatSessionId(sessionId);
@@ -2973,7 +2978,7 @@ export default function App({ coldStart = false }) {
     } finally {
       remixInFlightRef.current = false;
     }
-  }, []);
+  }, [expandBuildPane]);
   const handleRemixFromUrl = useCallback((rawInput) => {
     const sourceUrl = parseRemixUrl(rawInput);
     if (sourceUrl) openProjectCopy(() => fetchRemixProject(sourceUrl), 'remix');
