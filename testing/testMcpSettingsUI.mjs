@@ -109,7 +109,6 @@ try {
     let delta = { content: 'Build complete.' };
     if (system.startsWith('You check requests sent to AppBlips')) delta.content = 'ALLOW';
     if (system.startsWith('You invent a short')) delta.content = 'Fixture application';
-    if (system.startsWith('You choose the best studio')) delta.content = 'app';
     if (mcp && !outcome) {
       delta = { tool_calls: [{ index: 0, ...call, function: { ...call.function, name: mcp.function.name } }] };
     } else if (outcome && system.includes('coding assistant')) {

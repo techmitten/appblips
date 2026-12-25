@@ -30,7 +30,6 @@ try {
       const system = messages[0].content;
       let content;
       if (system.startsWith('You check requests sent to AppBlips')) content = 'ALLOW';
-      else if (system.startsWith('You choose the best studio')) content = 'website';
       else if (ask) {
         askRequests.push(messages.at(-1).content);
         content = answer;
@@ -48,6 +47,14 @@ try {
     const buildIcon = hero.getByRole('button', { name: 'Build mode. Switch to Ask' });
     const askIcon = hero.getByRole('button', { name: 'Ask mode. Switch to Build' });
     await prompt.fill(question);
+    // No studio is picked for the user, and nothing sends until one is.
+    await expect(page.locator('.hero-studio-link')).toHaveText(['App', 'Website', 'Game', 'Agent']);
+    await expect(page.locator('.hero-studio-link[aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('#hero-studio-hint')).toBeVisible();
+    await expect(hero.getByRole('button', { name: 'Choose a studio first', exact: true })).toBeDisabled();
+    await prompt.press('Control+Enter');
+    await expect(prompt).toHaveValue(question);
+    await expect(page.locator('.build-panel')).toHaveCount(0);
     if (mobile) {
       await expect(hero.getByRole('radiogroup', { name: 'Message mode' })).toBeHidden();
       await expect(hero.locator('.prompt-tools-trigger')).toHaveCount(0);
@@ -95,13 +102,12 @@ try {
       await studioLinks.getByRole('button', { name: 'Website studio', exact: true }).tap();
       await expect(page.locator('.hero-crumbs-current')).toHaveText('Website Studio');
       await expect(prompt).toHaveValue(question);
-      await studioLinks.getByRole('button', { name: 'Auto studio (auto-pick)', exact: true }).tap();
-      await expect(page.locator('.hero-crumbs-current')).toHaveText('Auto Studio');
+      await expect(page.locator('#hero-studio-hint')).toHaveCount(0);
 
       await buildIcon.tap();
       await expect(page.getByRole('heading', { name: 'Ask anything' })).toBeVisible();
       await askIcon.tap();
-      await expect(hero.getByRole('button', { name: 'Build Project', exact: true })).toBeEnabled();
+      await expect(hero.getByRole('button', { name: 'Build Website', exact: true })).toBeEnabled();
       expect(agentStatusChecks).toBe(0);
       await buildIcon.tap();
       await expect(askIcon).toBeInViewport({ ratio: 1 });
@@ -112,7 +118,7 @@ try {
       await expect(page.getByRole('heading', { name: 'Ask anything' })).toBeVisible();
       await ask.press('ArrowLeft');
       await expect(build).toBeFocused();
-      await expect(hero.getByRole('button', { name: 'Build Project', exact: true })).toBeEnabled();
+      await expect(hero.getByRole('button', { name: 'Choose a studio first', exact: true })).toBeDisabled();
       await build.press('ArrowRight');
       await expect(ask).toBeChecked();
       await expect(hero.locator('.prompt-tools-trigger')).toHaveCount(0);

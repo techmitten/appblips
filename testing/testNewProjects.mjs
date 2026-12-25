@@ -43,7 +43,6 @@ try {
     let delta = { content: 'The counter is ready.' };
     if (system.startsWith('You check requests sent to AppBlips')) delta = { content: 'ALLOW' };
     if (system.startsWith('You invent a short')) delta = { content: 'Pocket Counter' };
-    if (system.startsWith('You choose the best studio')) delta = { content: 'app' };
     if (system.includes('Generate a single self-contained HTML file')) {
       singleFileBuilds++;
       delta = { content: '<!doctype html><html><head><title>Single-file counter</title></head><body><h1>Single-file counter</h1></body></html>' };
@@ -138,15 +137,16 @@ try {
   await site.getByRole('button', { name: 'Total 1' }).waitFor();
   await site.close();
 
-  const startSmartApp = async () => {
+  const startApp = async () => {
     await page.getByRole('button', { name: 'New project', exact: true }).click();
     await page.locator('#prompt').fill('Build a new counter');
-    await page.getByRole('button', { name: 'Build Project', exact: true }).click();
+    await appStudio.click();
+    await page.getByRole('button', { name: 'Build App', exact: true }).click();
   };
   await openAppSettings();
   assert.equal(await multiFileSetting.getAttribute('aria-checked'), 'false');
   await settingsDone.click();
-  await startSmartApp();
+  await startApp();
   await preview.getByRole('heading', { name: 'Single-file counter' }).waitFor({ timeout: 60000 });
   assert.equal(singleFileBuilds, 1);
 
@@ -185,7 +185,7 @@ try {
   await page.getByRole('button', { name: 'Update Game', exact: true }).click();
   await expect(preview.locator('#score')).toHaveCSS('color', 'rgb(0, 0, 128)', { timeout: 60000 });
   assert.match(await downloadHtml(), /color: navy/);
-  await startSmartApp();
+  await startApp();
   await preview.getByRole('heading', { name: 'Pocket Counter' }).waitFor({ timeout: 60000 });
   assert.equal(multiFileBuilds, 2);
   assert.deepEqual(invalidPreviewSizes, []);

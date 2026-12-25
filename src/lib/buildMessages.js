@@ -33,7 +33,6 @@ const PRE_BUILD_STATUSES = [
   'checking your request',
   'checking which of your images',
   'analyzing',
-  'choosing the best studio',
   'naming your project',
 ];
 

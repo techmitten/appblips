@@ -7,8 +7,7 @@ import Modal from './Modal';
 export default function NamingModal({ name, onNameChange, onConfirm, onCancel, studioMode = 'app', nameTaken = false }) {
   const isWebsite = studioMode === 'website';
   const isGame = studioMode === 'game';
-  const isAuto = studioMode === 'auto';
-  const noun = isWebsite ? 'Website' : isGame ? 'Game' : isAuto ? 'Project' : 'App';
+  const noun = isWebsite ? 'Website' : isGame ? 'Game' : 'App';
   const canCreate = Boolean(name.trim()) && !nameTaken;
   return (
     <Modal zIndex={65}>

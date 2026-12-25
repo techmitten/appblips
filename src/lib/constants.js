@@ -45,7 +45,7 @@ export const STUDIO_MODES = {
   },
   // A chat with an assistant that has its own Linux computer
   // (components/AgentWorkspace.jsx), on the user's own Pollinations sign-in
-  // (electron/server/agentApi.js); never auto-picked.
+  // (electron/server/agentApi.js).
   agent: {
     key: 'agent',
     label: 'Agent',
@@ -55,6 +55,10 @@ export const STUDIO_MODES = {
     description: 'An assistant with its own Linux computer — runs code, installs packages and works with files for you.',
   },
 };
+
+// studioMode on the home page before the user picks a studio tab. Nothing can be
+// sent until they do. (null means the app is still working out what to open.)
+export const NO_STUDIO = 'none';
 
 // A saved or interrupted job's studioMode, defaulting unknown values to 'app'.
 export const normalizeStudioMode = (mode) => (Object.hasOwn(STUDIO_MODES, mode) ? mode : 'app');

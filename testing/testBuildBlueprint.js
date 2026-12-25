@@ -19,7 +19,6 @@ test('buildBlueprintStage keeps pre-build checks before "Checking for errors"', 
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Checking your request...', hasCode: false, canSeeCode: false }), 0);
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Checking which of your images you mean…', hasCode: false, canSeeCode: true }), 0);
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Analyzing requirements...', hasCode: false, canSeeCode: true }), 0);
-  assert.equal(buildBlueprintStage({ isThinking: false, status: 'Choosing the best studio...', hasCode: false, canSeeCode: false }), 0);
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Naming your project...', hasCode: false, canSeeCode: false }), 0);
 
   // Reasoning still advances to step 1 during pre-build if thinking

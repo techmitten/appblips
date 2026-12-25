@@ -89,7 +89,7 @@ try {
   };
   const createFile = (name, content) => ({ message: { content: '', tool_calls: [{ id: `call_${name}`, type: 'function', function: { name: 'create_file', arguments: JSON.stringify({ name, content }) } }] }, finish: 'tool_calls' });
   const done = { message: { content: '' }, finish: 'stop' };
-  const buildApp = (singleFile) => generateAppCode('Build a counter', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, 'app', null, '', false, false, '', false, null, '', singleFile);
+  const buildApp = (singleFile) => generateAppCode('Build a counter', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, 'app', null, '', false, false, '', false, null, singleFile);
   responses = [
     createFile('index.html', index),
     createFile('style.css', files['style.css']),

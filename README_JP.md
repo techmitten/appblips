@@ -47,7 +47,7 @@
 ## 主な機能
 
 ### 作成・編集
-- **スタジオとプロジェクト形式** — Auto studio はプロンプトに合わせて App、Website、Game を選びます。既定では、App Studio と Game Studio は HTML、CSS、JavaScript を別々のファイルに保存し、Website Studio ではページごとに HTML ファイルを作成できます。1 つの HTML ファイルで作成するには、最初のビルドの前に **Settings → AI** で **Multi-file projects** をオフにします。[スタジオガイド](docs/features/building-apps.mdx)
+- **スタジオとプロジェクト形式** — プロンプトを送信する前に App、Website、Game のいずれかを選びます。既定では、App Studio と Game Studio は HTML、CSS、JavaScript を別々のファイルに保存し、Website Studio ではページごとに HTML ファイルを作成できます。1 つの HTML ファイルで作成するには、最初のビルドの前に **Settings → AI** で **Multi-file projects** をオフにします。[スタジオガイド](docs/features/building-apps.mdx)
 - **即時ライブプレビュー** — デスクトップ／モバイル表示の切り替えやズーム操作に対応したサンドボックスビューで、プロジェクトの描画をリアルタイムに確認できます。
 - **ビジュアル・クリック編集** — Website Studio 内の要素を直接選択し、コンテキストメニューからテキストの編集、画像の差し替え、リンクの更新、あるいはピンポイントなAI修正を実行できます。
 - **内蔵コードエディター** — HTML ページやアプリ・ゲームのファイルは **Code** で閲覧・編集できます。手動での変更は新しいバージョンとして保存されます。

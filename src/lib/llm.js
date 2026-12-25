@@ -59,9 +59,6 @@ import {
   parseWebsiteAddons,
   buildWebsiteAddonDirective,
   describeWebsiteAddons,
-  STUDIO_ROUTER_SYSTEM_PROMPT,
-  parseStudioChoice,
-  describeStudioChoice,
   PROJECT_NAME_SYSTEM_PROMPT,
   CHAT_NAME_SYSTEM_PROMPT,
   parseProjectName,
@@ -233,32 +230,6 @@ export const routeEnhancedStyle = async ({ requestText, recentStyleIds = [], sig
   const style = parseEnhancedStyle(reply);
   if (!style) logWarn(`Enhanced style router named no style, picking a varied fallback. Reply: ${reply.slice(0, 300) || '(empty)'}`);
   return style;
-};
-
-// Smart studio picker: asks the model which studio (app, website, or game)
-// best fits the user's initial prompt. Falls back to 'app' on failure.
-export const routeStudioMode = async ({ requestText, signal = null }) => {
-  try {
-    const message = await requestModelText({
-      messages: [
-        { role: 'system', content: STUDIO_ROUTER_SYSTEM_PROMPT },
-        { role: 'user', content: `Request: ${requestText}` }
-      ],
-      reasoningEffort: CHAT_REASONING_EFFORT,
-      signal
-    });
-    const reply = message?.content ?? message;
-    const studio = parseStudioChoice(reply);
-    if (!studio) {
-      logWarn(`Studio router reply named no studio, defaulting to app. Reply: ${String(reply || '').slice(0, 300) || '(empty)'}`);
-    }
-    const chosen = studio || 'app';
-    return { studio: chosen, note: describeStudioChoice(chosen) };
-  } catch (err) {
-    if (err?.name === 'AbortError' || signal?.aborted) throw err;
-    logWarn('Studio routing failed, defaulting to app', err);
-    return { studio: 'app', note: describeStudioChoice('app', { failed: true }), failed: true };
-  }
 };
 
 // Auto-names a new project or Ask-mode chat from the user's initial prompt and
@@ -1274,7 +1245,6 @@ const generateAppCodeCore = async (
   // checked against My images. The quoted element names the picture already
   // on the page, which is not a request to use one.
   galleryCheckPrompt = null,
-  studioNote = '',
   singleFile = false,
   mcp = null,
 ) => {
@@ -1523,7 +1493,7 @@ const generateAppCodeCore = async (
     styleDirective = buildEnhancedStyleDirective(style, { layout });
     styleNote = describeEnhancedStyle(style, { picked: Boolean(picked) });
   }
-  const combinedRouterNote = [studioNote, routerNote, styleNote].filter(Boolean).join('\n');
+  const combinedRouterNote = [routerNote, styleNote].filter(Boolean).join('\n');
   if (combinedRouterNote && onChunk) onChunk(`${introReply ? '\n\n' : ''}${combinedRouterNote}`, 'reply');
 
   // A new project's research and photos, and the messages that build it.

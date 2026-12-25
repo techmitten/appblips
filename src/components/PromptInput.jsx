@@ -29,6 +29,8 @@ export default function PromptInput({
   isClarifying,
   hasClarifyingChoices = false,
   studioMode = 'app',
+  // The home page before a studio is picked: typing works, sending doesn't.
+  needsStudio = false,
   attachment = null,
   attachmentError = null,
   isCapturingScreenshot = false,
@@ -72,7 +74,7 @@ export default function PromptInput({
     onLevel: updateMicGlow,
   });
   // Sending mid-transcription would drop what the user just said.
-  const canSubmit = !isGenerating && !transcribing && (prompt.trim().length > 0 || Boolean(fileAttachments?.items.length));
+  const canSubmit = !needsStudio && !isGenerating && !transcribing && (prompt.trim().length > 0 || Boolean(fileAttachments?.items.length));
   const showVoice = voiceInput && voiceSupported && !isGenerating;
   const toggleVoice = () => {
     if (listening) {
@@ -217,9 +219,9 @@ export default function PromptInput({
   const showScreenshot = Boolean(hasCode && onAttachScreenshot);
 
   const isWebsite = studioMode === 'website';
-  const noun = isWebsite ? 'Website' : studioMode === 'game' ? 'Game' : studioMode === 'auto' ? 'Project' : 'App';
+  const noun = isWebsite ? 'Website' : studioMode === 'game' ? 'Game' : 'App';
 
-  const submitLabel = isGenerating
+  const submitLabel = needsStudio ? 'Choose a studio first' : isGenerating
     ? (chatMode === 'ask' ? 'Thinking...' : (isClarifying ? 'Answering...' : (hasCode ? `Updating ${noun}...` : `Building ${noun}...`)))
     : (chatMode === 'ask' ? 'Send' : (isClarifying ? 'Answer' : (isChatActive ? `Update ${noun}` : `Build ${noun}`)));
 
@@ -331,6 +333,7 @@ export default function PromptInput({
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
+          aria-describedby={needsStudio ? 'hero-studio-hint' : undefined}
           aria-controls={commandMatches.length ? 'prompt-skill-commands' : undefined}
           aria-activedescendant={activeCommand ? `prompt-skill-${activeCommand.id}` : undefined}
           placeholder={

@@ -66,7 +66,7 @@ import {
   newChatSessionId, groupVersionsByChatSession, getChatSessionStartIndex
 } from './lib/chatSessions';
 import {
-  STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
+  STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, NO_STUDIO, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
 import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
@@ -2021,11 +2021,11 @@ export default function App({ coldStart = false }) {
   // by projectId) or when both the job and the workspace have no project yet.
   useEffect(() => {
     if (isResumingProject) return; // Still loading — wait.
-    // Nothing resumed and no studio yet: the home page opens in the Smart
-    // studio ('auto'), unless a pending build below pins another one.
+    // Nothing resumed and no studio yet: the home page opens with no
+    // studio picked, unless a pending build below pins one.
     const openHome = () => {
       if (studioModeRef.current) return;
-      const initialStudio = initialAgentRouteRef.current ? 'agent' : 'auto';
+      const initialStudio = initialAgentRouteRef.current ? 'agent' : NO_STUDIO;
       setStudioMode(initialStudio);
       setPreviewMode(STUDIO_MODES.app.defaultPreviewMode);
       if (initialStudio === 'agent') promptAgentSignInIfNeeded();
@@ -2049,7 +2049,8 @@ export default function App({ coldStart = false }) {
       // A pending build pins its studio: reopen straight into the studio the
       // build started in (its retry banner lives there).
       if (!studioModeRef.current) {
-        setStudioMode(job.studioMode === 'auto' ? 'auto' : normalizeStudioMode(job.studioMode));
+        // Jobs saved while Auto studio existed may have no studio of their own.
+        setStudioMode(job.studioMode === 'auto' ? NO_STUDIO : normalizeStudioMode(job.studioMode));
       }
     } else {
       setInterruptedJob(null);
@@ -2082,14 +2083,15 @@ export default function App({ coldStart = false }) {
       return;
     }
     if (!currentPrompt.trim()) return;
+    // The home page asks for a studio before anything can be sent.
+    if (!studioMode || studioMode === NO_STUDIO) return;
 
-    const preferredSingleFile = resumingJob && studioMode === 'auto' ? singleFileProject : !multiFileProjects;
-    let activeStudioMode = studioMode;
+    const activeStudioMode = studioMode;
     let activeSingleFile = singleFileProject;
     // A new project is always an HTML project: App, Website and Game build
     // plain files with no build step.
     if (!resumingJob && !isAutoFix && !currentProjectId && !versions.length) {
-      activeSingleFile = preferredSingleFile;
+      activeSingleFile = !multiFileProjects;
       setSingleFileProject(activeSingleFile);
     }
     if (!isAutoFix) {
@@ -2235,51 +2237,23 @@ export default function App({ coldStart = false }) {
         setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
       }
       const untitledNames = new Set(['Untitled App', 'Untitled Website', 'Untitled Game', 'Untitled Project']);
-      const needsStudioPick = activeStudioMode === 'auto';
       const needsAutoName = !isAutoFix
         && (chatMode !== 'ask' || showHero)
         && (!projectName.trim() || untitledNames.has(projectName));
 
-      let studioNote = '';
       let activeProjectName = projectName;
-      if (needsStudioPick || needsAutoName) {
-        setGenerationStatus(needsStudioPick ? 'Choosing the best studio...' : chatMode === 'ask' ? 'Naming your chat...' : 'Naming your project...');
-        const { routeStudioMode, generateProjectName } = await import('./lib/llm');
-        const [picked, autoName] = await Promise.all([
-          needsStudioPick
-            ? routeStudioMode({ requestText: currentPrompt, signal })
-            : null,
-          needsAutoName
-            ? generateProjectName({
-                requestText: currentPrompt,
-                existingNames: myProjects.map((p) => p.name),
-                isAsk: chatMode === 'ask',
-                signal,
-              })
-            : null,
-        ]);
-        if (picked) {
-          activeStudioMode = picked.studio;
-          studioNote = picked.note;
-          setStudioMode(activeStudioMode);
-          studioModeRef.current = activeStudioMode;
-          setPreviewMode(STUDIO_MODES[activeStudioMode]?.defaultPreviewMode || 'mobile');
-        }
+      if (needsAutoName) {
+        setGenerationStatus(chatMode === 'ask' ? 'Naming your chat...' : 'Naming your project...');
+        const { generateProjectName } = await import('./lib/llm');
+        const autoName = await generateProjectName({
+          requestText: currentPrompt,
+          existingNames: myProjects.map((p) => p.name),
+          isAsk: chatMode === 'ask',
+          signal,
+        });
         if (autoName) {
           activeProjectName = autoName;
           setProjectName(activeProjectName);
-        }
-        if (picked) {
-          savePendingJob({
-            projectId: currentProjectId,
-            prompt: currentPrompt,
-            typed: checkText,
-            isAutoFix,
-            chatMode,
-            studioMode: activeStudioMode,
-            singleFile: activeSingleFile,
-            startedAt: Date.now(),
-          });
         }
         setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
       }
@@ -2462,7 +2436,7 @@ export default function App({ coldStart = false }) {
           }
         }
       };
-      const generationResult = await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForBuild, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmImagesForBuild, galleryCheckPrompt, studioNote, activeSingleFile, mcp);
+      const generationResult = await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForBuild, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmImagesForBuild, galleryCheckPrompt, activeSingleFile, mcp);
       // Later turns are told where the picture was saved, as well as what it showed.
       const imageNote = [
         imageNotePromise ? await imageNotePromise : '',
@@ -2659,7 +2633,7 @@ export default function App({ coldStart = false }) {
     // next prompt would silently build under that name instead of asking for a
     // new one.
     if (versions.length === 0 && !generatedCode) {
-      setProjectName(studioModeRef.current === 'auto' ? 'Untitled Project' : (STUDIO_MODES[studioModeRef.current]?.untitledName || 'Untitled App'));
+      setProjectName(studioModeRef.current === NO_STUDIO ? 'Untitled Project' : (STUDIO_MODES[studioModeRef.current]?.untitledName || 'Untitled App'));
       setHasSentFirstPrompt(false);
     }
   };
@@ -3033,8 +3007,21 @@ export default function App({ coldStart = false }) {
   // never got saved is worth a warning.
   const hasUnsavedWork = !currentProjectId && Boolean(generatedCode || versions.length > 0 || hasSentFirstPrompt || galleryImages.length);
 
-  // Exiting returns to the home page in Smart studio ('auto').
-  const homeStudio = 'auto';
+  // Exiting returns to the home page with no studio picked.
+  const homeStudio = NO_STUDIO;
+
+  // The first studio picked on the home page starts nothing over: the draft,
+  // attached image, My images and SEO answers added so far all stay. The Agent
+  // has its own workspace, so it goes through leaveTo.
+  const isFirstStudioPick = (target) => showHero && studioModeRef.current === NO_STUDIO
+    && target !== 'agent' && typeof target === 'string' && Object.hasOwn(STUDIO_MODES, target);
+  const pickFirstStudio = (studio) => {
+    studioModeRef.current = studio;
+    setStudioMode(studio);
+    setProjectName(STUDIO_MODES[studio].untitledName);
+    setPreviewMode(STUDIO_MODES[studio].defaultPreviewMode);
+    requestAnimationFrame(() => document.getElementById('prompt')?.focus());
+  };
 
   // Carries out a side-rail request to leave the current work: open a new
   // project in a studio, or open Import (which keeps the workspace as it is
@@ -3059,7 +3046,7 @@ export default function App({ coldStart = false }) {
       return;
     }
     const nextStudio = target?.cycleStudio ?? target;
-    if (nextStudio !== 'auto' && !Object.hasOwn(STUDIO_MODES, nextStudio)) return;
+    if (nextStudio !== NO_STUDIO && !Object.hasOwn(STUDIO_MODES, nextStudio)) return;
     // Switching studios on the home page keeps the draft and message mode.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(nextStudio);
@@ -3075,7 +3062,8 @@ export default function App({ coldStart = false }) {
   // A new project in a studio (the rail's App/Website/Game keys, Exit) or
   // Import. Asks first only when a build is running or work was never saved.
   const requestLeave = (target) => {
-    if (isGenerating || hasUnsavedWork) setPendingLeave(target);
+    if (isFirstStudioPick(target)) pickFirstStudio(target);
+    else if (isGenerating || hasUnsavedWork) setPendingLeave(target);
     else leaveTo(target);
   };
 
@@ -3231,7 +3219,8 @@ export default function App({ coldStart = false }) {
     const jobPrompt = interruptedJob.prompt;
     const jobTyped = typeof interruptedJob.typed === 'string' ? interruptedJob.typed : null;
     const jobChatMode = interruptedJob.chatMode || 'build';
-    const jobStudioMode = interruptedJob.studioMode === 'auto' ? 'auto' : normalizeStudioMode(interruptedJob.studioMode);
+    // A job from when Auto studio existed uses the studio picked now.
+    const jobStudioMode = interruptedJob.studioMode === 'auto' ? studioModeRef.current : normalizeStudioMode(interruptedJob.studioMode);
     setInterruptedJob(null);
     clearPendingJob();
     setChatMode(jobChatMode);
@@ -3239,6 +3228,8 @@ export default function App({ coldStart = false }) {
     setSingleFileProject(interruptedJob.singleFile === true);
     const autoFix = isAutomaticRepair(interruptedJob);
     if (!autoFix) setPrompt(jobPrompt);
+    // Still none: the prompt waits in the box until the user picks one.
+    if (!jobStudioMode || jobStudioMode === NO_STUDIO) return;
     // Use setTimeout so state setters flush before handleGenerate reads them.
     setTimeout(() => handleGenerateRef.current?.(null, jobPrompt, autoFix, null, { typed: jobTyped, resumingJob: true }), 0);
   }, [interruptedJob]);
@@ -3248,7 +3239,7 @@ export default function App({ coldStart = false }) {
     clearPendingJob();
   }, []);
 
-  const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
+  const resetCurrentWorkspace = (nextStudioMode = NO_STUDIO) => {
     setAgentSession(null);
     setAgentSignIn(null);
     cancelPendingReload();
@@ -3287,7 +3278,7 @@ export default function App({ coldStart = false }) {
     setSelectedElement(null);
     setElementEditError(null);
     setStudioMode(nextStudioMode);
-    setProjectName(nextStudioMode === 'auto' ? 'Untitled Project' : (STUDIO_MODES[nextStudioMode]?.untitledName || 'Untitled App'));
+    setProjectName(nextStudioMode === NO_STUDIO ? 'Untitled Project' : (STUDIO_MODES[nextStudioMode]?.untitledName || 'Untitled App'));
     if (nextStudioMode !== studioModeRef.current) {
       setPreviewMode(STUDIO_MODES[nextStudioMode]?.defaultPreviewMode || 'mobile');
     }

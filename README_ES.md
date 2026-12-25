@@ -47,7 +47,7 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 ## Características principales
 
 ### Creación y edición
-- **Estudios y formatos** — Auto studio elige App, Website o Game según lo que pidas. De forma predeterminada, App Studio y Game Studio usan archivos separados de HTML, CSS y JavaScript, y Website Studio puede usar un archivo HTML por página. Para crear un único archivo HTML, desactiva **Multi-file projects** en **Settings → AI** antes de iniciar la primera compilación. [Guía de estudios](docs/features/building-apps.mdx)
+- **Estudios y formatos** — Elige App, Website o Game antes de enviar tu petición. De forma predeterminada, App Studio y Game Studio usan archivos separados de HTML, CSS y JavaScript, y Website Studio puede usar un archivo HTML por página. Para crear un único archivo HTML, desactiva **Multi-file projects** en **Settings → AI** antes de iniciar la primera compilación. [Guía de estudios](docs/features/building-apps.mdx)
 - **Vista previa instantánea en vivo** — Observa cómo se renderiza tu proyecto en una vista aislada (sandbox) con selector de escritorio/móvil y controles de zoom.
 - **Edición visual con un clic** — Selecciona elementos directamente en Website Studio para editar textos, cambiar imágenes, actualizar enlaces o solicitar mejoras puntuales con IA desde el menú contextual.
 - **Editor de código integrado** — Usa **Code** para explorar y editar las páginas HTML y los archivos de aplicaciones y juegos. Los cambios manuales se guardan como versiones nuevas.

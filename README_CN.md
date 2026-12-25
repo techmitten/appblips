@@ -47,7 +47,7 @@
 ## 核心功能
 
 ### 创建与编辑
-- **工作室与项目格式** — Auto studio 会根据提示词选择 App、Website 或 Game。默认情况下，App Studio 和 Game Studio 使用独立的 HTML、CSS 和 JavaScript 文件，Website Studio 可为每个页面生成独立的 HTML 文件。要创建单个 HTML 文件，请在首次构建前到 **Settings → AI** 关闭 **Multi-file projects**。[工作室指南](docs/features/building-apps.mdx)
+- **工作室与项目格式** — 发送提示词前，先选择 App、Website 或 Game。默认情况下，App Studio 和 Game Studio 使用独立的 HTML、CSS 和 JavaScript 文件，Website Studio 可为每个页面生成独立的 HTML 文件。要创建单个 HTML 文件，请在首次构建前到 **Settings → AI** 关闭 **Multi-file projects**。[工作室指南](docs/features/building-apps.mdx)
 - **即时实时预览** — 在沙盒视图中实时查看项目渲染效果，支持桌面端/移动端切换与缩放控制。
 - **可视化点击编辑** — 在 Website Studio 中直接选中页面元素，通过右键菜单编辑文本、替换图片、更新链接或触发针对性的 AI 微调。
 - **内置代码编辑器** — 在 **Code** 中浏览和编辑 HTML 页面以及应用和游戏文件。手动修改会保存为新版本。

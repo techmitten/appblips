@@ -2,8 +2,8 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, RotateCcw, X, Github, Sparkles, Box, Monitor, Gamepad2, Layers } from 'lucide-react';
-import { GITHUB_URL, DISCORD_URL } from '../lib/constants';
+import { TriangleAlert, RotateCcw, X, Github, Box, Monitor, Gamepad2, Layers } from 'lucide-react';
+import { GITHUB_URL, DISCORD_URL, NO_STUDIO } from '../lib/constants';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import DiscordIcon from './DiscordIcon';
@@ -18,9 +18,9 @@ import Aurora from './reactbits/Aurora';
 
 // Each studio has its own light, so the page says which one you are in:
 // App warm coral (the app icon's), Website clear sky blue, Game violet to
-// pink with a mint edge.
+// pink with a mint edge. Before one is picked, a mix of the three.
 const AURORA_COLORS = {
-  auto: ['#ff8a6b', '#5ea8ff', '#a78bfa'],
+  [NO_STUDIO]: ['#ff8a6b', '#5ea8ff', '#a78bfa'],
   app: ['#ff8a6b', '#ffb36b', '#f2667a'],
   website: ['#5ea8ff', '#7dd3fc', '#8b8cff'],
   game: ['#a78bfa', '#f472b6', '#5eead4'],
@@ -49,7 +49,6 @@ const AURORA_PROPS = {
 
 // The studio choices docked across the top of the composer bezel.
 const STUDIO_SWITCH = [
-  { key: 'auto', label: 'Auto studio (auto-pick)', shortLabel: 'Auto', Icon: Sparkles },
   { key: 'app', label: 'App studio', shortLabel: 'App', Icon: Box },
   { key: 'website', label: 'Website studio', shortLabel: 'Website', Icon: Monitor },
   { key: 'game', label: 'Game studio', shortLabel: 'Game', Icon: Gamepad2 },
@@ -122,8 +121,8 @@ const getMobileHeaderServerSnapshot = () => false;
 const SUBTITLE = 'Describe it. Build it. Publish it.';
 
 const COPY = {
-  auto: {
-    eyebrow: 'Auto Studio',
+  [NO_STUDIO]: {
+    eyebrow: 'New project',
     titleNoun: 'the future',
     subtitle: SUBTITLE,
   },
@@ -162,7 +161,7 @@ const COPY = {
 // shared with the workspace composer, so nothing typed here is lost.
 // `theme` is the app's resolved theme (see hero-landing.css).
 export default function HeroLanding({
-  studioMode = 'auto',
+  studioMode = NO_STUDIO,
   theme = 'dark',
   chatMode,
   onChatModeChange,
@@ -195,7 +194,8 @@ export default function HeroLanding({
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
   const isMobileHeader = useSyncExternalStore(subscribeMobileHeader, getMobileHeaderSnapshot, getMobileHeaderServerSnapshot);
 
-  const studioKey = COPY[studioMode] ? studioMode : 'auto';
+  const studioKey = COPY[studioMode] ? studioMode : NO_STUDIO;
+  const needsStudio = studioKey === NO_STUDIO;
   const copy = COPY[studioKey];
   const isAgent = studioKey === 'agent';
   const isAsk = !isAgent && chatMode === 'ask';
@@ -294,7 +294,7 @@ export default function HeroLanding({
           {/* Aurora light behind the composer (light theme, wide desktop layout only; hero-landing.css). */}
           {theme === 'light' && isWideLayout && (
             <div className="hero-aurora" aria-hidden="true">
-              <StudioAurora colors={AURORA_COLORS[studioMode] || AURORA_COLORS.auto} />
+              <StudioAurora colors={AURORA_COLORS[studioMode] || AURORA_COLORS[NO_STUDIO]} />
             </div>
           )}
           {!isResuming && !isMobileHeader && (
@@ -353,6 +353,7 @@ export default function HeroLanding({
                   compactModeOnPhone
                   isClarifying={false}
                   studioMode={studioMode}
+                  needsStudio={needsStudio}
                   attachment={attachment}
                   attachmentError={attachmentError}
                   isCapturingScreenshot={isCapturingScreenshot}
@@ -412,11 +413,17 @@ export default function HeroLanding({
                 </div>
               )}
 
-              <p className="hero-kbd-hint animate-stagger-3" aria-hidden="true">
-                <span>Press <kbd>Enter</kbd> to {isAsk ? 'send' : 'build'}</span>
-                <span className="hero-kbd-sep" />
-                <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
-              </p>
+              {needsStudio ? (
+                <p id="hero-studio-hint" className="hero-studio-hint animate-stagger-3">
+                  Choose App, Website, Game or Agent above to start.
+                </p>
+              ) : (
+                <p className="hero-kbd-hint animate-stagger-3" aria-hidden="true">
+                  <span>Press <kbd>Enter</kbd> to {isAsk ? 'send' : 'build'}</span>
+                  <span className="hero-kbd-sep" />
+                  <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
+                </p>
+              )}
             </div>
           )}
           {/* Community and legal links along the foot of the home page. */}

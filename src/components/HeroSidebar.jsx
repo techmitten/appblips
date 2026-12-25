@@ -6,7 +6,7 @@ import {
   History, Compass, Sun, Moon, DoorOpen, Power,
   Sparkles, LayoutTemplate, FolderUp, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
-import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
+import { DOCS_URL, GITHUB_URL, DISCORD_URL, NO_STUDIO } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
 import { isDesktop, desktopBridge } from '../lib/desktop';
@@ -17,7 +17,6 @@ import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
 
 const STUDIO_SUBTITLES = {
-  auto: 'Auto Studio',
   app: 'App Studio',
   website: 'Website Studio',
   game: 'Game Studio',
@@ -160,7 +159,7 @@ export default function HeroSidebar({
   const showGroupLabels = groups.length > 1;
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
   const brandTitle = 'AppBlips';
-  const brandSubtitle = STUDIO_SUBTITLES[studioMode] || 'Auto Studio';
+  const brandSubtitle = STUDIO_SUBTITLES[studioMode] || 'New project';
 
   // On the home page the studio you are in is the current one.
   const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
@@ -256,7 +255,7 @@ export default function HeroSidebar({
           return onNewProject ? (
             <button
               type="button"
-              onClick={() => onNewProject('auto')}
+              onClick={() => onNewProject(NO_STUDIO)}
               className="hero-rail-brand-mark flex items-center min-w-0 shrink-0 lg:flex-1"
               aria-label="AppBlips — New project"
             >
@@ -336,12 +335,12 @@ export default function HeroSidebar({
             caption="New"
             expandedLabel="New project"
             label="New project"
-            tip="Start a new project (auto-picks App, Website or Game)"
+            tip="Start a new project"
             collapsed={collapsed}
             primary
-            onClick={() => onNewProject?.('auto')}
-            active={currentStudio === 'auto'}
-            ariaCurrent={currentStudio === 'auto' ? 'page' : undefined}
+            onClick={() => onNewProject?.(NO_STUDIO)}
+            active={currentStudio === NO_STUDIO}
+            ariaCurrent={currentStudio === NO_STUDIO ? 'page' : undefined}
           />
           {onOpenTemplates && (
             <RailItem
@@ -582,8 +581,8 @@ export default function HeroSidebar({
           <button
             type="button"
             className="studio-menu-item"
-            aria-current={currentStudio === 'auto' ? 'page' : undefined}
-            onClick={fromMenu(() => onNewProject?.('auto'))}
+            aria-current={currentStudio === NO_STUDIO ? 'page' : undefined}
+            onClick={fromMenu(() => onNewProject?.(NO_STUDIO))}
           >
             <Sparkles size={18} aria-hidden="true" /> New project
           </button>

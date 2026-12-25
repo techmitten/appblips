@@ -100,7 +100,7 @@ try {
 
   // Full generation (non-streamed): the build comes back whole, with no
   // syntax errors and no repair round.
-  const generate = () => generateAppCode('Build it', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true);
+  const generate = () => generateAppCode('Build it', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, 'app', null, '', false, false, '', false, null, true);
   responses = [
     { message: { content: head }, finish: 'length' },
     { message: { content: tail }, finish: 'stop' },
@@ -226,7 +226,7 @@ try {
   const contact = '<!DOCTYPE html><html><body><script>const value = 1;</script></body></html>';
   const buildWebsite = (current = null) => generateAppCode('Build a contact page', current?.['index.html'], [], null, 'both', null, false, false, null, false, { build: 'none' }, 'website', current, '', false, false);
 
-  const buildSingleFile = (studio) => generateAppCode('Build it', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, studio, null, '', false, false, '', false, null, '', true);
+  const buildSingleFile = (studio) => generateAppCode('Build it', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, studio, null, '', false, false, '', false, null, true);
   const section = '<a href="#contact">Contact</a><section id="contact">Email us</section>';
   responses = [
     replyText(home),

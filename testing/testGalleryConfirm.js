@@ -52,7 +52,7 @@ try {
   };
   const generate = (prompt, confirm, history = [], galleryCheckPrompt = null) => generateAppCode(
     prompt, null, history, null, 'both', null, false, false, null, false,
-    { build: 'none' }, 'app', null, '', false, false, '', confirm, galleryCheckPrompt, '', true,
+    { build: 'none' }, 'app', null, '', false, false, '', confirm, galleryCheckPrompt, true,
   );
 
   // A request naming an image stops for confirmation; the tool lists only real names.
@@ -138,7 +138,7 @@ try {
   const attachment = { dataUrl: 'data:image/jpeg;base64,AAAA', name: 'Shop Front.jpg', source: 'upload', galleryImage: photo };
   result = await generateAppCode(
     'Add this image to the hero', null, [], null, 'both', null, false, false, attachment, false,
-    { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true,
+    { build: 'none' }, 'app', null, '', false, false, '', false, null, true,
   );
   assert.equal(result.editMode, 'full-generation');
   const userMessage = requests[0].messages.at(-1).content;
@@ -151,7 +151,7 @@ try {
   responses = [{ content: html }, { content: 'Done.' }];
   await generateAppCode(
     'Add this image to the hero', null, [], null, 'both', null, false, false, { ...attachment, galleryImage: undefined, galleryError: 'A project can have at most 25 images.' }, false,
-    { build: 'none' }, 'app', null, '', false, false, '', false, null, '', true,
+    { build: 'none' }, 'app', null, '', false, false, '', false, null, true,
   );
   assert.match(requests[0].messages.at(-1).content[0].text, /couldn't be saved to My images \(A project can have at most 25 images\.\)/);
 

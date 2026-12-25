@@ -72,8 +72,8 @@ export function buildHomeTourSteps({ wideScreen }) {
       id: 'studios',
       icon: 'studios',
       target: ['studios', 'prompt'],
-      title: 'Auto studio picker',
-      body: 'Leave it on Auto and AppBlips picks App, Website or Game for you from your prompt — or choose App, Website, Game or Agent yourself.',
+      title: 'Pick a studio',
+      body: 'Choose App, Website, Game or Agent before you send your first prompt. It decides how AppBlips builds your idea.',
       tips: ['Switching keeps what you have typed.'],
     },
   ];
