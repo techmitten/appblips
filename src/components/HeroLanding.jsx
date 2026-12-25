@@ -404,7 +404,7 @@ export default function HeroLanding({
                 <div role="alert" className="w-full rounded-2xl border border-rose-200 bg-rose-50/90 dark:border-rose-300/30 dark:bg-rose-500/20 p-3.5 backdrop-blur-sm animate-fade-in">
                   <div className="flex items-start gap-2.5">
                     <TriangleAlert size={16} className="mt-0.5 shrink-0 text-rose-700 dark:text-rose-200" aria-hidden="true" />
-                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <div className="min-w-0 flex-1 wrap-anywhere">
                       <p className="text-[13px] font-semibold text-rose-900 dark:text-rose-100">Something went wrong</p>
                       <p className="text-xs font-medium leading-snug text-rose-950/80 dark:text-white/75"><ErrorText text={error} /></p>
                     </div>
