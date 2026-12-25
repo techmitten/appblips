@@ -5,6 +5,7 @@ import {
 import Modal from './Modal';
 import {
   WEBSITE_TEMPLATES,
+  buildTemplatePreviewHtml,
   buildTemplateThumbnailHtml,
   filterTemplates,
   getTemplateTabs,
@@ -205,6 +206,7 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
     [templates, previewId],
   );
   const previewDoc = useTemplateHtml(activePreview);
+  const previewHtml = useMemo(() => buildTemplatePreviewHtml(previewDoc.html), [previewDoc.html]);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -335,9 +337,9 @@ export default function TemplatesModal({ onSelectTemplate, onClose, templates = 
                 <p>{previewDoc.error}</p>
               </div>
             )}
-            {previewDoc.html && (
+            {previewHtml && (
               <iframe
-                srcDoc={previewDoc.html}
+                srcDoc={previewHtml}
                 title={`${activePreview.name} live preview`}
                 sandbox="allow-scripts allow-forms"
                 className="h-full w-full border-0 bg-white"

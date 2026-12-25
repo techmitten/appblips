@@ -131,6 +131,18 @@ export async function loadTemplateHtml(template, { fetchImpl = globalThis.fetch,
   return cleaned;
 }
 
+// Prepares a template for the modal's live preview. A srcdoc document resolves
+// relative URLs against the parent page, so "#reviews" would load AppBlips
+// itself in the frame, which refuses to be framed. Pinning the base keeps "#"
+// links in the page, as previewBridge/deadLinks.js does for the studio preview.
+export function buildTemplatePreviewHtml(html) {
+  if (!html || /<base\b[^>]*\shref=/i.test(html)) return html || '';
+  const base = '<base href="about:srcdoc">';
+  return /<head\b[^>]*>/i.test(html)
+    ? html.replace(/<head\b[^>]*>/i, (head) => head + base)
+    : html.replace(/^(\s*<!doctype[^>]*>)?/i, (doctype) => doctype + base);
+}
+
 const THUMB_SKIP_CDN_RE = /<(?:script|link)\b[^>]*(?:cdn\.jsdelivr\.net\/npm\/(?:aos|swiper|glightbox|gsap)|unpkg\.com\/(?:aos|swiper|glightbox|gsap))[^>]*>(?:\s*<\/script>)?/gi;
 
 const THUMB_STYLE_OVERRIDE = '<style>[data-aos]{opacity:1!important;transform:none!important;transition:none!important}html{scroll-behavior:auto!important}</style>';

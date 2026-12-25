@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
   WEBSITE_TEMPLATES,
+  buildTemplatePreviewHtml,
   buildTemplateThumbnailHtml,
   filterTemplates,
   TEMPLATE_TYPES,
@@ -100,6 +101,16 @@ test('loadTemplateHtml strips appblips-export marker and validates HTML response
     () => loadTemplateHtml(pawfect, { fetchImpl: async () => new Response('not html at all', { status: 200 }) }),
     /valid HTML/i,
   );
+});
+
+test('buildTemplatePreviewHtml pins the base so in-page links stay in the preview', () => {
+  const base = '<base href="about:srcdoc">';
+  assert.equal(buildTemplatePreviewHtml('<!DOCTYPE html><html><head lang="en"><title>x</title></head></html>'),
+    `<!DOCTYPE html><html><head lang="en">${base}<title>x</title></head></html>`);
+  assert.equal(buildTemplatePreviewHtml('<!DOCTYPE html><body>x</body>'), `<!DOCTYPE html>${base}<body>x</body>`);
+  const own = '<head><base href="https://x.test/"></head>';
+  assert.equal(buildTemplatePreviewHtml(own), own);
+  assert.equal(buildTemplatePreviewHtml(''), '');
 });
 
 test('buildTemplateThumbnailHtml strips heavy CDN assets, downsizes images, and preserves hero', () => {
