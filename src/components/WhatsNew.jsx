@@ -1,10 +1,22 @@
-import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Palette, PanelLeft, Paperclip, ShieldCheck, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Palette, PanelLeft, Paperclip, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
 import '../styles/app/whats-new.css';
 import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 
 // Keep announcements here so new entries can be added without changing the layout.
 // A card has one link (href + label) or several (links: [{ href, label }]).
 const UPDATES = [
+  {
+    id: 'android-publishing-removed',
+    category: 'Notice',
+    Icon: ShieldAlert,
+    title: 'Publishing apps to Android has been removed for now.',
+    description: 'We decided to remove the App Publisher (Beta) feature for Android until further notice because of security-related issues. We’re working on a better solution and will share news here when it’s ready.',
+    highlights: [
+      'Android publishing is unavailable until further notice',
+      'A better solution is in the works',
+      'Publishing your projects to the web still works as usual',
+    ],
+  },
   {
     id: 'plist-security-update',
     category: 'Security',

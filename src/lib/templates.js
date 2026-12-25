@@ -35,6 +35,15 @@ export const WEBSITE_TEMPLATES = [
     tags: ['wedding', 'event', 'rsvp', 'schedule', 'travel'],
     studioMode: 'website',
   },
+  {
+    id: 'phantom-pc-repair',
+    name: 'Phantom PC Repair',
+    category: 'Local Business',
+    description: 'Clean, no-nonsense laptop and desktop repair site with upfront labor prices, a clear repair process, FAQ, and online booking.',
+    file: '/templates/phantom-pc-repair.html',
+    tags: ['computer', 'laptop', 'repair', 'tech', 'booking', 'services', 'local business'],
+    studioMode: 'website',
+  },
 ];
 
 // Derives category filter tabs from the catalog so categories stay in sync as
