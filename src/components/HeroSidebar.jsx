@@ -4,7 +4,7 @@ import {
   FolderOpen, Settings, PanelLeftClose, PanelLeftOpen,
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
-  Sparkles, LayoutTemplate, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
+  Sparkles, LayoutTemplate, FolderUp, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -116,7 +116,6 @@ export default function HeroSidebar({
   onImportSite,
   onExport = null,
   onExportReactProject = null,
-  onOpenStore,
   whatsNewOpen = false,
   onToggleWhatsNew,
   contactOpen = false,
@@ -330,7 +329,7 @@ export default function HeroSidebar({
 
       <nav className="hero-rail-nav hidden lg:flex flex-col items-stretch lg:flex-1 min-h-0" aria-label="Studio actions">
         {/* Create: the ways to begin, one block so the home tour can point
-            at it, then the App Store to find something to start from. */}
+            at it. */}
         <div className="flex flex-col items-stretch gap-1" data-tour="start">
           <RailItem
             icon={Sparkles}
@@ -396,17 +395,6 @@ export default function HeroSidebar({
             </>
           )}
         </div>
-        {onOpenStore && (
-          <RailItem
-            icon={Store}
-            caption="App Store"
-            expandedLabel="App Store"
-            tip="Find and install apps built with AppBlips"
-            collapsed={collapsed}
-            tour="explore"
-            onClick={onOpenStore}
-          />
-        )}
 
         {/* Library: saved projects, and this project's versions. */}
         <span className="hero-rail-sep" role="separator" />
@@ -602,11 +590,6 @@ export default function HeroSidebar({
           {onOpenTemplates && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenTemplates)}>
               <LayoutTemplate size={18} aria-hidden="true" /> Templates
-            </button>
-          )}
-          {onOpenStore && (
-            <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenStore)}>
-              <Store size={18} aria-hidden="true" /> App Store
             </button>
           )}
           {hasTransfer && (

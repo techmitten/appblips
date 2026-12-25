@@ -20,7 +20,6 @@ import { shareLinks } from '../lib/share';
 import { bytesToBase64, collectSiteImages, pointAtCopies } from '../lib/siteImages';
 import { FAVICON_PATH, defaultFaviconBase64, faviconBase64, makeFavicon, withFavicon } from '../lib/favicon';
 import ShareIcon from './ShareIcons';
-import StoreSubmitModal from './store/StoreSubmitModal';
 import DnsHelpModal from './DnsHelpModal';
 import SignOutConfirmModal from './SignOutConfirmModal';
 import CustomDomainStatus from './CustomDomainStatus';
@@ -29,17 +28,6 @@ import useDomainStatus from '../hooks/useDomainStatus';
 import { isCoarsePointer } from '../lib/config';
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
-
-// Shown on the manage and done steps once the project has an address.
-function StoreSubmitLink({ onClick, disabled = false }) {
-  return (
-    <p className="flex items-center gap-1.5 text-xs leading-snug text-slate-600">
-      <Sparkles size={13} className="shrink-0 text-indigo-600" aria-hidden="true" />
-      Proud of it?{' '}
-      <button type="button" onClick={onClick} disabled={disabled} className={LINK_CLASS}>Submit it to the App Store</button>
-    </p>
-  );
-}
 
 const ICON_TYPES = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,.ico';
 
@@ -271,9 +259,6 @@ function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, re
 // site, unpublish it, or publish to a different address.
 // `connectOnly` (Settings → Extensions) is the same window with nothing to
 // publish: it signs in or out of Surge and stops at 'account'.
-// Once a project is online, "Submit to the App Store" opens the submission form
-// with its address filled in; `studioMode` pre-picks app or game. The App
-// Store lists only apps and games, so websites don't get the link.
 export default function PublishDialog({ projectId, projectName, buildFiles, buildSite = null, galleryFiles, extraFiles, onClose, connectOnly = false, studioMode = '', singleFile = false }) {
   // loading | signin | account | manage | unpublish | removed | ready | publishing | done
   const [step, setStep] = useState('loading');
@@ -299,9 +284,6 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
   const wasLocked = useRef(locked).current;
   const [sitePassword, setSitePassword] = useState('');
   const [siteConfirm, setSiteConfirm] = useState('');
-  const canSubmitToStore = studioMode !== 'website';
-  // The address the App Store submission form is open for, or ''.
-  const [submitUrl, setSubmitUrl] = useState('');
   // Whether the DNS provider guides (DnsHelpModal) are open over this window.
   const [dnsHelp, setDnsHelp] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
@@ -331,14 +313,14 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      // The App Store form and DNS help above this dialog close themselves on Escape.
-      if (event.key !== 'Escape' || busy || submitUrl || dnsHelp) return;
+      // The DNS help above this dialog closes itself on Escape.
+      if (event.key !== 'Escape' || busy || dnsHelp) return;
       event.stopPropagation();
       onClose();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose, busy, submitUrl, dnsHelp]);
+  }, [onClose, busy, dnsHelp]);
 
   const signIn = async (event) => {
     event.preventDefault();
@@ -716,7 +698,6 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             </div>
             <PublishOptions {...optionProps} />
             {errorLine}
-            {reachable && canSubmitToStore && <StoreSubmitLink onClick={() => setSubmitUrl(publishedUrl)} disabled={busy} />}
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-slate-200/80 pt-4 text-xs text-slate-600">
               <button type="button" onClick={() => { setError(''); setStep('ready'); }} disabled={busy} className={LINK_CLASS}>
                 Publish to a different address
@@ -936,7 +917,6 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
                 It can take a minute to appear everywhere. After you make changes, click Publish again to update it.
               </p>
             )}
-            {reachable && canSubmitToStore && <StoreSubmitLink onClick={() => setSubmitUrl(url)} />}
           </div>
           <div className="shrink-0 bg-slate-50 px-6 py-4 flex flex-wrap justify-end gap-3">
             {/* Until the domain is connected the link can't open the site yet,
@@ -965,15 +945,6 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
           contain the dialog's fixed-position scrim. */}
       {dnsHelp && createPortal(
         <DnsHelpModal host={publishedHost} records={dnsRecordsFor(publishedHost, { provider: domainCheck.snapshot?.provider })} onClose={() => setDnsHelp(false)} />,
-        document.body,
-      )}
-      {submitUrl && createPortal(
-        <StoreSubmitModal
-          initialUrl={submitUrl}
-          initialProjectName={projectName}
-          initialKind={studioMode}
-          onClose={() => setSubmitUrl('')}
-        />,
         document.body,
       )}
       <SignOutConfirmModal

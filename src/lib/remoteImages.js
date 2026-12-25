@@ -1,6 +1,7 @@
-// Stock photos the AI wrote from memory. The website prompt points it at
-// images.unsplash.com, but it can't look photos up, so some addresses it
-// writes don't exist and show as broken images. After a build, each new one
+// Stock photos that don't load. The AI is told to use only photo addresses it
+// was given, or on a self-hosted server without an Unsplash key only ones it
+// remembers exactly (prompts.js), but a model can still get one wrong, which
+// shows as a broken image. After a build, each new one
 // is loaded once here and the reply says how many failed (llm.js).
 // Framework-free; `load` can be replaced so it runs under plain node.
 

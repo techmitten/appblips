@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, Check, Compass, Download, FolderOpen, History, LayoutGrid, Menu, MessageSquarePlus, MonitorSmartphone,
-  MousePointerClick, PartyPopper, Play, Plug, Plus, Repeat2, Settings, Share2, Sparkles, Store, X,
+  MousePointerClick, PartyPopper, Play, Plug, Plus, Repeat2, Settings, Share2, Sparkles, X,
 } from 'lucide-react';
 import { buildHomeTourSteps, buildTourSteps, setTourState, shouldOfferBuildTour } from '../lib/tourSteps';
 import useTourGeometry from '../hooks/useTourGeometry';
@@ -12,7 +12,7 @@ import useTourGeometry from '../hooks/useTourGeometry';
 const STEP_ICONS = {
   idea: Sparkles, modes: Repeat2, preview: Play, devices: MonitorSmartphone, edit: MousePointerClick,
   history: History, download: Download, share: Share2, chats: MessageSquarePlus, apps: FolderOpen, finish: PartyPopper, menu: Menu,
-  studios: LayoutGrid, start: Plus, explore: Store, extensions: Plug, settings: Settings,
+  studios: LayoutGrid, start: Plus, extensions: Plug, settings: Settings,
 };
 
 function useMediaQuery(query) {

@@ -1,54 +1,21 @@
-// The App Store's apps (apps-worker/index.js): each approved app on its own
-// subdomain of apps.appblips.com, installable as a PWA. Separate from the
-// app-blips Worker on purpose: apps are generated code and must never share
-// an origin with web.appblips.com.
+// The drafts host (apps-worker/index.js): drafts made through the connector
+// for Claude, on preview.appblips.com. Separate from the app-blips Worker on
+// purpose: drafts are generated code and must never share an origin with
+// web.appblips.com.
 //
-// Deploy: npx wrangler deploy -c wrangler.apps.jsonc (the build step runs
-// scripts/buildStore.js). To try the apps locally, use npm run store:preview
-// (wrangler dev replaces every request's host with the route's, so the
-// app's subdomain would be lost).
-//
-// Every app is a Workers Custom Domain, so Cloudflare creates its DNS record
-// and its own certificate on deploy (Universal SSL only covers one level of
-// subdomain, so a *.apps.appblips.com wildcard would have no certificate).
-// scripts/storeAdd.js adds an app's domain above the marker line; the
-// store tests check every approved app has one.
-//
-// One-time setup in the dashboard: Workers Builds connected to this repo,
-// with the deploy command above.
+// Deploy: npx wrangler deploy -c wrangler.apps.jsonc
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Fixed id: renaming the Worker would create a new one.
   "name": "aicodezero-apps",
   "main": "apps-worker/index.js",
   "compatibility_date": "2025-11-01",
-  "build": {
-    "command": "node scripts/buildStore.js"
-  },
-  "assets": {
-    "directory": "./store/dist",
-    "binding": "ASSETS",
-    // Every request goes through the Worker: it maps the host to the app's
-    // folder and adds the PWA parts. Paths are served exactly as named.
-    "run_worker_first": true,
-    "html_handling": "none",
-    "not_found_handling": "none"
-  },
-  // Drafts made through the connector for Claude, served on
-  // preview.appblips.com (read-only; the app-blips Worker writes them).
+  // Read-only here; the app-blips Worker writes the drafts.
   "d1_databases": [
     { "binding": "DB", "database_name": "appblips", "database_id": "c910bde3-a443-453a-b4cf-6dca0c7408a4" }
   ],
   "routes": [
-    { "pattern": "apps.appblips.com", "custom_domain": true },
-    { "pattern": "preview.appblips.com", "custom_domain": true },
-    { "pattern": "pinball-hero.apps.appblips.com", "custom_domain": true },
-    { "pattern": "paperglide.apps.appblips.com", "custom_domain": true },
-    { "pattern": "operation.apps.appblips.com", "custom_domain": true },
-    { "pattern": "shooter.apps.appblips.com", "custom_domain": true },
-    { "pattern": "retro-tape-deck.apps.appblips.com", "custom_domain": true },
-    { "pattern": "webp-press.apps.appblips.com", "custom_domain": true },
-    { "pattern": "neon-oldies-jukebox.apps.appblips.com", "custom_domain": true },
-    // store:add inserts app domains above this line
+    { "pattern": "preview.appblips.com", "custom_domain": true }
   ],
   "workers_dev": false,
   "observability": { "enabled": true }

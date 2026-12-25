@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createAppUnsplashApi, createUnsplashApi, photoLibraryUrl, toPhoto } from '../electron/server/unsplashApi.js';
 import {
-  FIND_PHOTOS_TOOL, executeFindPhotos, formatPhotoPicks, photoThumbnail, reportPhotoUsed, searchPhotoLibrary, startPhotoSearch, trackUsedPhotos,
+  FIND_PHOTOS_TOOL, executeFindPhotos, formatPhotoPicks, photoLibraryAvailable, photoThumbnail, refreshPhotoLibrary, rememberedPhotosAllowed, reportPhotoUsed, searchPhotoLibrary, startPhotoSearch, trackUsedPhotos,
 } from '../src/lib/unsplash.js';
 import { PHOTO_LIBRARY_PROMPT, buildHtmlSystemPrompt } from '../src/lib/prompts.js';
 
@@ -130,6 +130,47 @@ test('the system prompt gets the photo library rules except in games', () => {
   assert.ok(buildHtmlSystemPrompt('app', [], [], true).includes(PHOTO_LIBRARY_PROMPT));
   assert.ok(!buildHtmlSystemPrompt('game', [], [], true).includes(PHOTO_LIBRARY_PROMPT));
   assert.ok(!buildHtmlSystemPrompt('website', [], [], false).includes(PHOTO_LIBRARY_PROMPT));
+});
+
+test('only a self-hosted website without a key may use remembered photos', () => {
+  for (const mode of ['website', 'app', 'game']) {
+    for (const photos of [true, false]) {
+      const prompt = buildHtmlSystemPrompt(mode, [], [], photos, false, true, false);
+      assert.doesNotMatch(prompt, /https:\/\/images\.unsplash\.com|photo-<id>|photo ids? you/, `${mode}, library ${photos}`);
+    }
+  }
+  const given = /Never write a photo address from memory/;
+  const remembered = /use only photo ids you remember exactly/;
+  assert.match(buildHtmlSystemPrompt('website', [], [], false, false, false, false), given);
+  const keyless = buildHtmlSystemPrompt('website', [], [], false, false, false, true);
+  assert.match(keyless, remembered);
+  assert.doesNotMatch(keyless, given);
+  // The library wins, and apps and games never had the rule.
+  assert.doesNotMatch(buildHtmlSystemPrompt('website', [], [], true, false, false, true), remembered);
+  for (const mode of ['app', 'game']) assert.doesNotMatch(buildHtmlSystemPrompt(mode, [], [], false, false, false, true), remembered);
+});
+
+test('a missing key is only reported by a self-hosted server, and a failed check is not one', async () => {
+  const selfHosted = createUnsplashApi({ selfHosted: true });
+  assert.deepEqual(await (await selfHosted(request('/api/unsplash/status'), {})).json(), { available: false, noKey: true });
+  assert.deepEqual(await (await selfHosted(request('/api/unsplash/status'), ENV)).json(), { available: true });
+
+  const realFetch = globalThis.fetch;
+  const check = async (answer) => {
+    globalThis.fetch = answer;
+    await refreshPhotoLibrary();
+    return [photoLibraryAvailable(), rememberedPhotosAllowed()];
+  };
+  try {
+    assert.deepEqual(await check(async () => ok({ available: false, noKey: true })), [false, true]);
+    assert.match(buildHtmlSystemPrompt('website', [], []), /photo ids you remember exactly/);
+    assert.deepEqual(await check(async () => ok({ available: true })), [true, false]);
+    assert.deepEqual(await check(async () => ok({ available: false })), [false, false]);
+    assert.deepEqual(await check(async () => { throw new TypeError('offline'); }), [false, false]);
+    assert.match(buildHtmlSystemPrompt('website', [], []), /Never write a photo address from memory/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test('the desktop and Android apps forward to the hosted server unless they have a key', async () => {

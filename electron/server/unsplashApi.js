@@ -17,7 +17,7 @@
 // everyone on this server, so searches are cached for an hour and each
 // visitor gets a share (`perVisitor`, server.js).
 //
-//   POST /api/unsplash/status               -> { available }
+//   POST /api/unsplash/status               -> { available, noKey? }
 //   POST /api/unsplash/search { query, orientation? } -> { query, results: [...] } | { error, stop? }
 //   POST /api/unsplash/track  { ids: [...] } -> { tracked }
 // Fetch primitives only, like the other handlers.
@@ -122,7 +122,11 @@ async function apiGet(key, path, request, fetchImpl) {
 // it. `perVisitor`: searches each visitor may make an hour (0 = no limit).
 // `allowVisitor(visitor)` (may return a promise) replaces the in-memory count,
 // for a host whose memory isn't shared between requests (the Cloudflare Worker).
-export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = Date.now, perVisitor = DEFAULT_SEARCHES_PER_VISITOR_HOUR, allowVisitor: allowVisitorOverride = null } = {}) {
+// `selfHosted`: a copy someone runs themselves (server.js, the dev server).
+// Without a key its status says so (`noKey`), and websites may then use
+// Unsplash photos the AI remembers (prompts.js). The hosted site and the apps
+// never say it: there a missing library is a fault, not a choice.
+export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = Date.now, perVisitor = DEFAULT_SEARCHES_PER_VISITOR_HOUR, allowVisitor: allowVisitorOverride = null, selfHosted = false } = {}) {
   const cache = new Map();
   const visitors = new Map();
 
@@ -162,7 +166,7 @@ export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = D
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) payload = {};
 
     const key = unsplashKey(env);
-    if (path === '/api/unsplash/status') return json(200, { available: Boolean(key) });
+    if (path === '/api/unsplash/status') return json(200, { available: Boolean(key), ...(!key && selfHosted ? { noKey: true } : {}) });
     if (!key) return json(409, { error: 'The photo library isn’t set up on this server.', stop: true });
 
     if (path === '/api/unsplash/track') {

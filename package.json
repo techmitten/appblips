@@ -31,10 +31,7 @@
     "android:sync": "vite build --mode desktop && cap sync android",
     "android:release": "vite build --mode desktop && cap sync android && cd android && ./gradlew bundleRelease",
     "android:apk": "vite build --mode desktop && cap sync android && cd android && ./gradlew assembleRelease",
-    "release": "bash scripts/release.sh",
-    "store:add": "node scripts/storeAdd.js",
-    "store:build": "node scripts/buildStore.js",
-    "store:preview": "node scripts/storePreview.js"
+    "release": "bash scripts/release.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",

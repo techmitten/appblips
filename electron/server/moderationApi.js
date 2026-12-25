@@ -155,7 +155,7 @@ async function moderate(key, input, fetchImpl) {
 }
 
 // One text check under the same policy, for other handlers on the server
-// that holds the key (App Store reviews, storeApi.js): -> { allowed,
+// that holds the key (the connector's drafts, mcpApi.js): -> { allowed,
 // categories }. Throws when the check can't run, so callers fail closed.
 export async function checkTextWithKey(key, text, { fetch: fetchImpl = globalThis.fetch } = {}) {
   const results = await moderate(key, textPieces(text), fetchImpl);

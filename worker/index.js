@@ -9,8 +9,6 @@
 //   (worker/unsplashLimitsObject.js), since a Worker's memory doesn't last
 //   between requests; the moderation check counts in another
 //   (worker/moderationLimitsObject.js).
-// - It answers App Store votes from its D1 database (storeApi.js); every
-//   other host forwards them here.
 // - It holds AppBlips's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
 //   secret), and the desktop and Android apps send their checks here.
 // - No Host allow-list: Cloudflare only routes this Worker's own addresses.
@@ -33,13 +31,10 @@ import { passSecretFor, verifyAgentModerationPass, verifyModerationPass } from '
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
-import { createStoreApi } from '../electron/server/storeApi.js';
-import { appUrl, publishedEntries } from '../src/lib/store/catalog.js';
 import { MAX_MCP_BODY_BYTES, createDraftLoadApi, createMcpApi } from '../electron/server/mcpApi.js';
 import { DEFAULT_PREVIEW_ORIGIN, createD1DraftStore } from '../electron/server/mcpDrafts.js';
 import { checkTextWithKey } from '../electron/server/moderationApi.js';
 import pkg from '../package.json';
-import storeCatalog from '../store/catalog.json';
 import { withSavedProvider } from '../electron/server/savedProvider.js';
 import { SECURITY_HEADERS } from '../electron/server/staticFiles.js';
 import { MAX_CHAT_BODY_BYTES, MAX_BODY_BYTES } from '../electron/server/nodeHttp.js';
@@ -148,11 +143,6 @@ const agentAbuseLimiterFor = (env) => {
   return agentAbuseLimiters.get(env.AGENT_ABUSE_LIMITS);
 };
 
-// App Store votes in the D1 database, for the apps published in
-// store/catalog.json (deployed with this Worker on every push).
-const storeEntries = publishedEntries(storeCatalog);
-const handleStoreApi = createStoreApi({ slugs: storeEntries.map((entry) => entry.slug) });
-
 // The AppBlips connector for Claude (mcpApi.js): drafts in the D1
 // database, checked with the moderation key (no key, no drafts), previewed
 // by the apps Worker on MCP_PREVIEW_ORIGIN.
@@ -163,8 +153,6 @@ const mcpFor = (request, env) => createMcpApi({
     if (!key) throw new Error('OPENAI_MODERATION_API_KEY is not set');
     return checkTextWithKey(key, text);
   },
-  storeEntries,
-  appUrl: (slug) => appUrl(slug),
   previewOrigin: env.MCP_PREVIEW_ORIGIN || DEFAULT_PREVIEW_ORIGIN,
   editorOrigin: new URL(request.url).origin,
   version: pkg.version,
@@ -225,7 +213,6 @@ async function handleApi(request, env, path) {
   if (path === '/api/moderation') return moderationApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
   if (path === '/api/remix') return handleRemixApi(request);
-  if (startsWithPath(path, '/api/store')) return handleStoreApi(request, env, { db: env.DB, visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   return null;
 }
 

@@ -156,11 +156,17 @@ export default `  // -----------------------------------------------------------
         var liveKids = scrolledEl.children;
         var cloneKids = cloneEls[i].children;
         for (var ki = 0; ki < liveKids.length && ki < cloneKids.length; ki++) {
-          var kidPosition = window.getComputedStyle(liveKids[ki]).position;
+          var kidComputed = window.getComputedStyle(liveKids[ki]);
+          var kidPosition = kidComputed.position;
           if (kidPosition === 'fixed' || kidPosition === 'sticky') continue;
+          // The child may already use translate (Tailwind v4's translate-*
+          // utilities do), so the offset is added to its own value.
+          var kidTranslate = kidComputed.translate && kidComputed.translate !== 'none'
+            ? kidComputed.translate.match(/calc\\([^)]*\\)|[^ ]+/g) : [];
           var kidStyle = cloneKids[ki].getAttribute('style');
           cloneKids[ki].setAttribute('style', (kidStyle ? kidStyle + ';' : '') +
-            'translate:' + -scrolledEl.scrollLeft + 'px ' + -scrolledEl.scrollTop + 'px !important;');
+            'translate:calc(' + (kidTranslate[0] || '0px') + ' - ' + scrolledEl.scrollLeft + 'px) ' +
+            'calc(' + (kidTranslate[1] || '0px') + ' - ' + scrolledEl.scrollTop + 'px) !important;');
         }
       }
 

@@ -305,6 +305,16 @@ export default `  // -----------------------------------------------------------
     return withOriginalStyleAttrs(el, function () { return buildElementDescriptionRaw(el); });
   }
 
+  // Computed colors as rgb()/rgba(), the only form the parent's color pickers
+  // read. Tailwind v4's palette is oklch(), which browsers report unchanged.
+  function rgbColor(value) {
+    if (!value || /^(rgba?\\(|transparent$)/.test(value)) return value;
+    var c = parseCssColor(value);
+    if (!c) return value;
+    var rgb = c.r + ', ' + c.g + ', ' + c.b;
+    return c.a >= 1 ? 'rgb(' + rgb + ')' : 'rgba(' + rgb + ', ' + Math.round(c.a * 1000) / 1000 + ')';
+  }
+
   // Current text formatting, for the parent's text toolbar. Computed values:
   // what the user actually sees, whatever mix of classes and inline style got
   // it there.
@@ -324,7 +334,7 @@ export default `  // -----------------------------------------------------------
       underline: String(cs.textDecorationLine || '').indexOf('underline') !== -1,
       textAlign: align,
       textTransform: cs.textTransform,
-      color: capString(cs.color, 100),
+      color: capString(rgbColor(cs.color), 100),
       display: cs.display
     };
   }
@@ -549,11 +559,11 @@ export default `  // -----------------------------------------------------------
       rawText: rawTextOf(el),
       textTruncated: fullText.length > 600,
       attributes: attributes,
-      backgroundColor: computed ? capString(computed.backgroundColor, 100) : null,
+      backgroundColor: computed ? capString(rgbColor(computed.backgroundColor), 100) : null,
       backgroundImage: computed && computed.backgroundImage && computed.backgroundImage !== 'none'
         ? capString(computed.backgroundImage, 500)
         : null,
-      color: computed ? capString(computed.color, 100) : null,
+      color: computed ? capString(rgbColor(computed.color), 100) : null,
       outerHTML: capString(outerFull, 4000),
       outerHTMLTruncated: outerFull.length > 4000,
       parentTag: parentTag,

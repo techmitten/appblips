@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Palette, PanelLeft, Paperclip, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Palette, PanelLeft, Paperclip, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Users, Video, Wand2 } from 'lucide-react';
 import '../styles/app/whats-new.css';
 import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 
@@ -86,16 +86,6 @@ const UPDATES = [
     label: 'Read editing docs',
   },
   {
-    id: 'store-votes',
-    category: 'App Store',
-    Icon: Store,
-    title: 'Vote on App Store apps. No account needed.',
-    description: 'Give any app in the App Store a thumbs up or down. Votes show right away, with no sign-in, comments or approval.',
-    highlights: ['Thumbs up or down', 'No sign-in needed', 'Shows right away'],
-    href: `${DOCS_URL}introduction`,
-    label: 'Learn more',
-  },
-  {
     id: 'agent-attachments',
     category: 'Agent studio',
     Icon: Paperclip,
@@ -144,14 +134,6 @@ const UPDATES = [
     highlights: ['Private Linux sandbox', 'Multi-file uploads & .zip downloads', 'Live preview & automatic linting'],
     href: `${DOCS_URL}features/agent`,
     label: 'Explore Agent mode',
-  },
-  {
-    id: 'app-store',
-    category: 'App Store',
-    Icon: Store,
-    title: 'Browse, install and review apps in the App Store.',
-    description: 'Open App Store from the side rail to discover apps and games built with AppBlips. Filter by category, read and leave star ratings and reviews, install apps directly to your device, or submit your own published project to be featured.',
-    highlights: ['Filter & search community apps', 'Ratings & reviews', 'One-click install & project submissions'],
   },
   {
     id: 'smart-studio',

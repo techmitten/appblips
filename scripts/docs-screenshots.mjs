@@ -85,13 +85,6 @@ async function openSettings(page, tab) {
   return dialog;
 }
 
-async function openStore(page) {
-  await page.locator('.hero-rail [data-tour="explore"]').click();
-  await page.getByRole('dialog', { name: /App Store/ }).waitFor();
-  await page.waitForLoadState('networkidle');
-  await settle(page, 2500);
-}
-
 // A clip around several elements, padded and kept inside the viewport.
 async function around(page, locators, pad = 16) {
   const boxes = (await Promise.all(locators.map((l) => l.boundingBox()))).filter(Boolean);
@@ -199,24 +192,6 @@ const shots = {
     await page.locator('.hero-rail').getByRole('button', { name: 'Extensions', exact: true }).click();
     await settle(page, 1000);
     await save(page, 'extensions', await around(page, [page.getByRole('dialog').last()], 24));
-    return page;
-  },
-
-  async showcase(browser) {
-    const page = await openPage(browser);
-    await openStore(page);
-    await save(page, 'showcase');
-    return page;
-  },
-
-  async 'app-store-detail'(browser) {
-    const page = await openPage(browser);
-    await openStore(page);
-    const dialog = page.getByRole('dialog').last();
-    await dialog.locator('ul li button, [role="list"] button, .store-card, article button').first().click();
-    await page.waitForLoadState('networkidle');
-    await settle(page, 2000);
-    await save(page, 'app-store-detail');
     return page;
   },
 

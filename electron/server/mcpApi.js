@@ -9,14 +9,12 @@ import {
   DRAFT_ID_RE, DRAFT_STUDIOS, DRAFT_TTL_DAYS, DRAFT_TTL_MS, MAX_DRAFT_BYTES, MAX_TITLE_LENGTH,
   draftText, editorUrl, hashEditKey, newDraftId, newEditKey, previewUrl,
 } from './mcpDrafts.js';
-import { filterEntries } from '../../src/lib/store/catalog.js';
 
 export const MCP_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 // All drafts made or changed in the last hour, across everyone: requests
 // come from Claude's servers, so a visitor's address means nothing here.
 export const DEFAULT_WRITES_PER_HOUR = 300;
 export const MAX_MCP_BODY_BYTES = MAX_DRAFT_BYTES + 64 * 1024;
-const MAX_SEARCH_RESULTS = 20;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -86,20 +84,6 @@ export const TOOLS = [
     },
     annotations: { title: 'Get project', readOnlyHint: true, openWorldHint: false },
   },
-  {
-    name: 'search_store',
-    title: 'Search App Store',
-    description: 'Searches the published apps and games in the AppBlips App Store by words in their name, author, category or description. Returns each one\'s name, kind, description and link.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        query: { type: 'string', description: 'Words to look for; empty lists everything.' },
-        kind: { type: 'string', enum: ['all', 'app', 'game'], description: 'Only apps or only games. Default all.' },
-      },
-      additionalProperties: false,
-    },
-    annotations: { title: 'Search App Store', readOnlyHint: true, openWorldHint: false },
-  },
 ];
 
 class ToolError extends Error {}
@@ -144,8 +128,6 @@ const readDraftId = (args) => {
  * @param {object} options
  * @param {ReturnType<typeof import('./mcpDrafts.js').createD1DraftStore>} options.store
  * @param {(text: string) => Promise<{ allowed: boolean }>} options.moderate  throws when the check can't run
- * @param {object[]} [options.storeEntries]  the published App Store entries
- * @param {(slug: string) => string} [options.appUrl]
  * @param {string} options.previewOrigin
  * @param {string} options.editorOrigin
  * @param {string} [options.version]
@@ -153,7 +135,7 @@ const readDraftId = (args) => {
  * @param {() => number} [options.now]
  */
 export function createMcpApi({
-  store, moderate, storeEntries = [], appUrl = (slug) => slug, previewOrigin, editorOrigin,
+  store, moderate, previewOrigin, editorOrigin,
   version = '1.0.0', writesPerHour = DEFAULT_WRITES_PER_HOUR, now = Date.now,
 }) {
   const links = (id) => ({ preview_url: previewUrl(previewOrigin, id), editor_url: editorUrl(editorOrigin, id) });
@@ -219,16 +201,6 @@ export function createMcpApi({
         project_id: id, title: draft.title, studio: draft.studio, html: draft.html, ...links(id),
         expires_at: new Date(draft.expiresAt).toISOString(),
       });
-    },
-
-    async search_store(args) {
-      const query = readString(args, 'query', { required: false, max: 200 });
-      const kind = readString(args, 'kind', { required: false }) || 'all';
-      if (!['all', 'app', 'game'].includes(kind)) throw new ToolError('kind must be all, app or game.');
-      const apps = filterEntries(storeEntries, { kind, query }).slice(0, MAX_SEARCH_RESULTS).map((entry) => ({
-        name: entry.name, kind: entry.kind, category: entry.category, author: entry.author, description: entry.description, url: appUrl(entry.slug),
-      }));
-      return toolResult({ apps }, apps.length ? undefined : 'No apps in the AppBlips App Store match that search.');
     },
   };
 

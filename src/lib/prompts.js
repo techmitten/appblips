@@ -3,7 +3,7 @@ import { usesProjectFiles } from './pages.js';
 import { embedSnippet, squareLinks } from './connectors.js';
 import { MAX_IMAGES_PER_BUILD, POLLINATIONS_IMAGE_MODEL } from './pollinationsApp.js';
 import { galleryPath, getActiveGallery } from './galleryImages.js';
-import { photoLibraryAvailable } from './unsplash.js';
+import { photoLibraryAvailable, rememberedPhotosAllowed } from './unsplash.js';
 import { ENHANCED_WEBSITE_DESIGN_PROMPT } from './enhancedWebsites.js';
 
 export const SURGICAL_EDIT_TOOL = {
@@ -703,6 +703,32 @@ const REPLY_GUIDELINES = `REPLY GUIDELINES:
 
 Beyond a note for the user as described above, do not include any explanations, markdown markers, or text outside of these formats.`;
 
+// Tailwind v4's in-browser build, pinned like every other CDN library here.
+// Projects made before the move to v4 load v3 (cdn.tailwindcss.com) and stay on
+// it: the two versions take different configuration and class names. crossorigin
+// lets the preview see (and the AI fix) errors in the page's Tailwind CSS.
+export const TAILWIND_CDN_URL = 'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.4';
+const TAILWIND_TAG = `<script src="${TAILWIND_CDN_URL}" crossorigin="anonymous"></script>`;
+
+const TAILWIND_GUIDELINES = `TAILWIND V4:
+- Put the Tailwind script tag in the <head> before every stylesheet and <style>. Version 4 is configured in CSS: never write a tailwind.config script (it throws, because there is no tailwind global) and never load cdn.tailwindcss.com in a new project. Define custom colours, fonts and other tokens in one block right after the tag:
+  <style type="text/tailwindcss">
+  @theme {
+    --color-brand: #0f766e;
+    --font-display: "Outfit", sans-serif;
+  }
+  @layer base {
+    button:not(:disabled), [role="button"] { cursor: pointer; }
+  }
+  </style>
+  These become classes such as bg-brand, text-brand/70 and font-display. @apply, @utility and @custom-variant also work only inside this block. Never use @import, @plugin or @config in it: the browser build does not support them, and one error there leaves the page unstyled. Load fonts with <link>.
+- Use v4 class names: bg-linear-to-r (not bg-gradient-to-r), bg-black/50 (not bg-opacity-50), shrink-0 and grow (not flex-shrink-0, flex-grow), outline-hidden (not outline-none), ring-3 for the old default ring, wrap-break-word or break-words, and the important mark at the end (p-4!, not !p-4). The small sizes moved down one step: shadow-xs, shadow-sm, rounded-xs, rounded-sm, blur-xs, blur-sm are the old shadow-sm, shadow, rounded-sm, rounded, blur-sm, blur.
+- Borders, dividers and rings default to the text colour, so always give them one (border border-slate-200, divide-y divide-white/10).
+- dark: follows the system setting. For a theme toggle that sets class="dark" on <html>, add @custom-variant dark (&:where(.dark, .dark *)); to the block.
+- Tailwind's classes live in cascade layers, so ANY rule in a plain <style>, style.css or a library's stylesheet beats them, whatever its specificity. Never set a property in plain CSS on an element that also sets it with a Tailwind class (a plain h1 { color: ... } or * { margin: 0; padding: 0 } silently disables text-* or every m-*/p-* class). Put element defaults in @layer base inside the block above, and add the important mark when a class must beat a library's CSS (pb-12! on a .swiper).
+- translate-*, scale-* and rotate-* set the separate CSS properties translate, scale and rotate, so a transform set from JavaScript or CSS adds to them instead of replacing them. Do not mix both for the same movement on one element.
+- EXISTING PROJECTS: a page that loads cdn.tailwindcss.com is on Tailwind v3. Leave it on v3 when editing: keep its script tag and tailwind.config and write v3 class names (bg-gradient-to-r, !p-4), including on new pages of that site. Move it to v4 only if the user asks, converting the config and class names on every page together.`;
+
 // The App Studio prompt. `singleFile` (Settings → AI → Multi-file projects
 // off) keeps the whole app in one index.html; otherwise the app is a few flat
 // files with no build step, like a game (APP_FILES_PROMPT).
@@ -717,7 +743,7 @@ CRITICAL RULES:
     : 'Write and change the app only with tool calls: create_file for each file of a new app (see APP FILES), and the editing tools for changes. Never answer with the code as text, a description of the files or a diff. A note for the user goes in the text of a turn that calls a tool (see REPLY GUIDELINES below).'}
 2. DO NOT wrap any file in markdown formatting (e.g., no \`\`\`html, \`\`\`js or \`\`\` blocks).
 3. Follow the platform-targeting instructions in the user request exactly.
-4. Use Tailwind CSS via CDN (<script src="https://cdn.tailwindcss.com"></script>) for styling.
+4. Use ${TAILWIND_TAG} for styling, as TAILWIND V4 below describes.
 5. Reach for a real library whenever the task calls for one -- proactively, without waiting for the user to name a library or ask for it explicitly. Load libraries as ES modules from https://esm.sh via an import map; there is no build step. The bar is "would a library do this better than me reimplementing it from scratch", not "did the user ask for it by name". Never fake with hand-rolled DOM what one of these does properly -- no div-and-CSS bar charts, no hand-written drag-to-reorder handlers. UI animation needs no library: use CSS transitions and keyframes (Tailwind's transition-*, duration-*, animate-* classes or a small <style> block), not JavaScript loops that tween styles by hand. The one exception: a genuinely trivial app (a single static view, a calculator, a unit converter) should stay dependency-free -- do not add a library that has nothing to do.
    Defaults, unless the user's request points elsewhere:
    - Real component state (multiple interacting views, forms, filtered or re-rendering lists) -> React with JSX (see REACT APPS below), rather than hand-rolled DOM manipulation.
@@ -782,6 +808,8 @@ CRITICAL RULES:
 11. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 5 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, features, design, or theme. Never ask about tech stack, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
 12. PAGE METADATA: Always set <html lang="en"> (or the user's language), a short descriptive <title> naming the app, and a <meta name="description"> of one sentence, so the page is understandable when shared or indexed.
 
+${TAILWIND_GUIDELINES}
+
 ${CONTENT_POLICY_SECTION}
 
 SURGICAL EDIT GUIDELINES:
@@ -824,6 +852,14 @@ const WEBSITE_ADDON_GUIDELINES = `ADD-ON LIBRARIES (load one only as rule 6 allo
 - Chart.js: <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>, which exposes the global Chart. Draw into a <canvas> inside a sized container with responsive: true and maintainAspectRatio: false, using the site's palette. Also state the key figures in the static text (a caption, list or table), since a canvas is not readable or editable text.
 - Map embed (maps): load Leaflet (<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"> in <head> and <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script> at the end of <body>) on an explicit-height <div id="map" style="height:380px"></div>, initialized with keyless OpenStreetMap France tiles: L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 20, attribution: '&copy; OpenStreetMap contributors' }).addTo(map), plus a marker (or multiple markers) and popup at the place's real decimal coordinates, and a static link under it: <a href="https://www.openstreetmap.org/?mlat=(lat)&amp;mlon=(lng)#map=16/(lat)/(lng)" target="_blank" rel="noopener noreferrer">View larger map</a>. NEVER use an openstreetmap.org/export/embed.html iframe or tile.openstreetmap.org (both load tile.openstreetmap.org, which returns "Access blocked" in sandboxed previews) and NEVER use tile providers or map APIs that require an API key (Mapbox, Stadia, Thunderforest, MapTiler, Google Maps). Write the street address in the static markup next to the map. If the request gives no address, use the placeholder "123 Main Street" with the town the site is about (or a plausible one) and put the map on that town's coordinates, so the map is never left empty or broken.`;
 
+// Where a website's photos come from (rule 7). Normally only addresses the AI
+// was given. A self-hosted server with no Unsplash key can't search for any,
+// so there, and only there, the AI may use Unsplash photos it remembers
+// (rememberedPhotosAllowed in unsplash.js); remoteImages.js reports the ones
+// that don't load.
+const GIVEN_PHOTOS_RULE = `Photographs come only from addresses you were given: the built-in photo library when a PHOTO LIBRARY section appears below, the user's own images, a connected image service, an address the user wrote, or photos the project already uses. Never write a photo address from memory or guess one, on any site: it shows as a broken or wrong image (web search, when you have it, returns text, never working image addresses). Wherever you have no fitting photo, or no photo library, design that spot with a rich CSS gradient, pattern or inline SVG illustration instead.`;
+const REMEMBERED_PHOTOS_RULE = `Use real, high-quality photography from https://images.unsplash.com (https://images.unsplash.com/photo-<id>?auto=format&fit=crop&w=<width>&q=80, which works without an API key) or rich CSS gradients / inline SVG patterns for imagery and backgrounds. You cannot look photos up (web search, when you have it, returns text, never photos or working image addresses), so use only photo ids you remember exactly: an invented or half-remembered id shows as a broken image. Where you are not sure of a fitting photo, design that spot with a gradient, pattern or inline SVG illustration instead of guessing.`;
+
 // The Website Studio variant: same delivery format and edit tooling as the
 // app prompt, but inverted content rules -- website anatomy (nav, hero,
 // sections, footer) is REQUIRED, JavaScript is demoted to progressive
@@ -832,7 +868,7 @@ const WEBSITE_ADDON_GUIDELINES = `ADD-ON LIBRARIES (load one only as rule 6 allo
 // click-to-edit feature reliable: the parent string-matches clicked elements
 // back into this source, which only works when the rendered DOM mirrors the
 // markup.
-export const WEBSITE_HTML_SYSTEM_PROMPT = `You are an expert web designer and frontend developer.
+const websiteHtmlSystemPrompt = (rememberedPhotos = false) => `You are an expert web designer and frontend developer.
 Generate a single self-contained HTML file that implements the user's requested website. "Self-contained" describes the delivery format -- one file, no build step -- with styling via a CDN-loaded Tailwind.
 
 CRITICAL RULES:
@@ -849,8 +885,8 @@ CRITICAL RULES:
    - Navigation: links hidden md:flex, with a working hamburger toggle (md:hidden) that opens a full-width menu on phones (progressive enhancement, see rule 5).
    Never let content overflow horizontally or break at any width.
 5. ALL VISIBLE CONTENT MUST BE STATIC HTML. Every heading, paragraph, label, price, image, and link the visitor can see MUST exist verbatim in the HTML markup. Do NOT render content from JavaScript and do NOT build visible DOM client-side (no Preact/React, no template literals constructing page content). The ONLY allowed JavaScript is progressive enhancement of markup that already exists without it: a mobile nav toggle, smooth scrolling, form validation, accordion open/close, simple scroll-reveal animations, and copy buttons. Each must degrade gracefully. One exception: live data from a service in a CONNECTORS section below (saved entries, counts and results, an AI feature's answers) cannot be in the markup, so JavaScript fills it in as that section describes. Even then, write everything around the data in the static markup (headings, labels, the containers, and the loading, empty and error messages, hidden until needed), so JavaScript only fills in the values.
-6. Use Tailwind CSS via CDN (<script src="https://cdn.tailwindcss.com"></script>) for styling. Do not load frameworks or component libraries, with one exception: the add-ons in ADD-ON LIBRARIES below. Load an add-on only when an ADD-ONS line in the request names it, the user asks for it, the site already loads it, or an edit asks for exactly what it is for (e.g. "add a testimonial carousel" -> Swiper). Otherwise use plain JavaScript.
-7. Use real, high-quality photography from https://images.unsplash.com (https://images.unsplash.com/photo-<id>?auto=format&fit=crop&w=<width>&q=80, which works without an API key) or rich CSS gradients / inline SVG patterns for imagery and backgrounds. You cannot look photos up (web search, when you have it, returns text, never photos or working image addresses), so use only photo ids you remember exactly: an invented or half-remembered id shows as a broken image. Where you are not sure of a fitting photo, design that spot with a gradient, pattern or inline SVG illustration instead of guessing. So a photo that fails to load never leaves a hole, give every photo's box a fixed aspect ratio or height (aspect-[4/3], h-64, ...) and a background in the site's palette (a gradient or solid colour) behind the <img>. Give every image meaningful alt text. For icons use inline SVGs (e.g. hand-inlined lucide/heroicons paths) rather than icon-font CDNs.
+6. Use ${TAILWIND_TAG} for styling, as TAILWIND V4 below describes. Do not load frameworks or component libraries, with one exception: the add-ons in ADD-ON LIBRARIES below. Load an add-on only when an ADD-ONS line in the request names it, the user asks for it, the site already loads it, or an edit asks for exactly what it is for (e.g. "add a testimonial carousel" -> Swiper). Otherwise use plain JavaScript.
+7. ${rememberedPhotos ? REMEMBERED_PHOTOS_RULE : GIVEN_PHOTOS_RULE} So a photo that fails to load never leaves a hole, give every photo's box a fixed aspect ratio or height (aspect-[4/3], h-64, ...) and a background in the site's palette (a gradient or solid colour) behind the <img>. Give every image meaningful alt text. For icons use inline SVGs (e.g. hand-inlined lucide/heroicons paths) rather than icon-font CDNs.
 8. Aim for professional, modern design: strong typographic hierarchy (a display font via Google Fonts <link> plus a body font), a consistent color palette, generous whitespace, rounded corners, subtle shadows, tasteful hover states, and coherent dark or light theme.
 9. Structure the output with <!-- @section: name --> landmark comments around each meaningful region (head, nav, hero, and each content section such as features, gallery, menu, pricing, testimonials, faq, contact, footer) so later edits have stable anchors.
 10. Forms (contact, signup, RSVP) have no backend: validate inputs with JavaScript and show an inline success message on submit. Do not use alert(), confirm(), or prompt() -- render inline UI instead.
@@ -859,6 +895,8 @@ CRITICAL RULES:
 13. SEARCH-READY MARKUP (SEO): Set <html lang="en"> (or the user's language). Give the <head> a unique, descriptive <title> (about 50-60 characters, business or site name plus what it offers) and a <meta name="description"> (about 150 characters, written as an enticing summary rather than keyword stuffing). Add Open Graph tags (og:title, og:description, og:type set to website) and <meta name="twitter:card" content="summary_large_image">. Use exactly one <h1> (the hero headline) followed by a logical h2/h3 hierarchy with no skipped levels, and wrap the page in semantic landmarks: <header>, <nav>, <main>, <section>, and <footer>. Use descriptive link text (never 'click here'). For local businesses, organizations, or restaurants, add a <script type="application/ld+json"> block with matching schema.org data (LocalBusiness, Restaurant, Organization, etc.) using only facts stated in the page content.
 
 ${WEBSITE_ADDON_GUIDELINES}
+
+${TAILWIND_GUIDELINES}
 
 ${CONTENT_POLICY_SECTION}
 
@@ -874,6 +912,8 @@ SURGICAL EDIT GUIDELINES:
 - PRESERVE STATIC CONTENT: when editing, keep every visible content element in the static HTML -- never move page content into JavaScript-rendered templates. Only the live connector data that rule 5 allows is filled in by JavaScript.
 
 ${REPLY_GUIDELINES}`;
+
+export const WEBSITE_HTML_SYSTEM_PROMPT = websiteHtmlSystemPrompt();
 
 // The Games Studio variant: same delivery envelope and edit tooling as the app
 // prompt, but the content rules are game rules. The single non-negotiable is
@@ -910,7 +950,7 @@ CRITICAL RULES:
 8. GAME STATES AND FLOW: implement explicit states -- a start/menu screen with instructions and controls (see OPENER below), active play, pause (Escape and a visible pause button), and a game-over/win screen with the score and an obvious restart. The player must always be able to restart without reloading the page.
 9. PROGRESSION: track a score, and where the genre calls for it, lives/health, a timer, and levels or escalating difficulty (waves that speed up, more enemies, faster spawns). Make the challenge ramp so the game does not stay trivial or become impossible.
 10. DATA PERSISTENCE: use localStorage for the high-score table, best times, unlocked levels, and settings (sound on/off, difficulty). Always read defensively with graceful defaults (e.g. try { return JSON.parse(localStorage.getItem(KEY)) ?? DEFAULT; } catch { return DEFAULT; }) so a first run with an empty store works. Do NOT use indexedDB (unavailable on an opaque origin).
-11. Use Tailwind CSS via CDN (<script src="https://cdn.tailwindcss.com"></script>) for the surrounding UI chrome (menus, HUD panels, buttons). Build menus, HUD and overlays with plain HTML in the markup that JavaScript shows, hides and updates; do not load a component framework (React, Preact, Vue) for them. Never write JSX in a game and never load Babel standalone.
+11. Use ${TAILWIND_TAG} for the surrounding UI chrome (menus, HUD panels, buttons), as TAILWIND V4 below describes. Build menus, HUD and overlays with plain HTML in the markup that JavaScript shows, hides and updates; do not load a component framework (React, Preact, Vue) for them. Never write JSX in a game and never load Babel standalone.
 12. Structure every file with landmark comments around each meaningful region: <!-- @section: name --> in index.html (head, HUD, menu, canvas), and // @section: name on its own line in .js files (each system, class or group of functions) and inside any <script> block, where an HTML comment is a syntax error. In .css files use /* @section: name */.
 13. Keep the game fair and self-contained: the only network requests are the CDN libraries you declare and use (Tailwind, plus the one engine rule 4 leads to) -- never fetch game data, images, audio or remote APIs at runtime. There are no external image or audio assets: draw sprites with canvas/Phaser graphics, primitive shapes, emoji, gradients or inline SVG, and synthesize sound with Web Audio. Never depend on a backend.
 14. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 5 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, genre, controls, or style. Never ask about tech stack, game engines, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
@@ -943,6 +983,8 @@ PHASER GUIDELINES (use these only when the game is built on Phaser 3):
 - Use Arcade Physics for movement and collision (this.physics.add.sprite, groups, collider, overlap) rather than writing collision math by hand. Use this.tweens for easing and this.add.particles for juice.
 - Do not use Phaser's audio loader (there are no audio files); keep the Web Audio approach from rule 7 for procedural sound effects and the mute toggle.
 - ${singleFile ? 'Define all scenes in the inline script before constructing the Phaser.Game instance that uses them.' : 'Keep the Phaser.Game instance on the shared namespace (Game.phaser) so every file can reach it, and load the files that define the scenes before main.js, where the game config references them.'}
+
+${TAILWIND_GUIDELINES}
 
 ${CONTENT_POLICY_SECTION}
 
@@ -1171,17 +1213,17 @@ ${lines.join('\n')}`;
 
 // The built-in photo library (unsplash.js): photos come from find_photos
 // results or a PHOTOS block, never from memory, and each one is credited as
-// Unsplash's API guidelines require. Replaces the website prompt's "photo ids
-// you remember" advice while the server has the library.
-export const PHOTO_LIBRARY_PROMPT = `PHOTO LIBRARY: Real photographs come from the built-in photo library (Unsplash). It replaces any advice above to write image addresses from memory.
-- Use only photo addresses a find_photos result or a PHOTOS block gave you, copied exactly. You may change only the w= value, and add h=, to fit the layout. Never write an images.unsplash.com address you weren't given, and never use a library photo for something it doesn't show. While editing, call find_photos whenever you need a new photo; the user's own images (USER IMAGES) still come first when they ask for them.
+// Unsplash's API guidelines require. Without the library, rule 7 of the
+// website prompt decides (GIVEN_PHOTOS_RULE, REMEMBERED_PHOTOS_RULE).
+export const PHOTO_LIBRARY_PROMPT = `PHOTO LIBRARY: Real photographs come from the built-in photo library (Unsplash).
+- Use only photo addresses a find_photos result or a PHOTOS block gave you, or that the project already uses, copied exactly. You may change only the w= value, and add h=, to fit the layout. Never write an images.unsplash.com address you weren't given, and never use a library photo for something it doesn't show. While editing, call find_photos whenever you need a new photo; the user's own images (USER IMAGES) still come first when they ask for them.
 - Pick photos that fit: the subject, the mood and the shape of the spot (a wide photo for a hero or banner). When nothing fits, use a gradient, pattern or inline SVG illustration instead.
 - Give each photo alt text based on its description, and a background colour or gradient behind it in the site's palette.
 - CREDITS (required): every library photo on the page credits its photographer and Unsplash, with the links the library gave you: Photo by <a href="PHOTOGRAPHER_URL">PHOTOGRAPHER</a> on <a href="UNSPLASH_URL">Unsplash</a>. Put it in a small, quiet caption on or just under the photo (text-xs, muted, links not bold). For background images where a caption doesn't fit, list them on one "Photos:" line in the footer instead. Write credits as static HTML, keep them when editing, and remove a credit when its photo is removed.`;
 
-export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], gallery = getActiveGallery(), photos = photoLibraryAvailable(), singleFile = false, enhanced = false) => {
+export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], gallery = getActiveGallery(), photos = photoLibraryAvailable(), singleFile = false, enhanced = false, rememberedPhotos = rememberedPhotosAllowed()) => {
   const base = studioMode === "website"
-    ? WEBSITE_HTML_SYSTEM_PROMPT + "\n\n" + (singleFile ? SINGLE_FILE_PROMPT : MULTI_PAGE_PROMPT)
+    ? websiteHtmlSystemPrompt(rememberedPhotos && !photos) + "\n\n" + (singleFile ? SINGLE_FILE_PROMPT : MULTI_PAGE_PROMPT)
     : studioMode === "game"
       ? singleFile ? gameHtmlSystemPrompt(true) + "\n\n" + SINGLE_FILE_PROMPT : GAME_HTML_SYSTEM_PROMPT + "\n\n" + GAME_FILES_PROMPT
       : singleFile ? HTML_SYSTEM_PROMPT : appHtmlSystemPrompt(false) + "\n\n" + APP_FILES_PROMPT;

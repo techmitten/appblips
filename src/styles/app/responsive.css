@@ -573,10 +573,6 @@
   .build-panel-stage { margin-top: 0; }
   .preview-tools-menu,
   .preview-page-menu { max-height: max(100px, calc(var(--app-viewport-height, 100dvh) - 110px)); }
-  .store-modal-header { padding-top: 10px; padding-bottom: 10px; }
-  .store-modal-subtitle { display: none; }
-  .store-modal-toolbar { padding-bottom: 10px; }
-  .store-detail-screenshot { max-height: 48dvh; width: auto; }
   .projects-modal-footer { display: none; }
   .agent-composer-disclaimer { display: none; }
 }
@@ -584,13 +580,11 @@
   .modal-card { height: auto; }
   .modal-card > * { flex-shrink: 0; }
   .modal-card > .flex-1 { flex: none; min-height: 200px; }
-  /* The App Store, Settings & Projects list hold scrolling bodies or live frames
+  /* Settings & Projects list hold scrolling bodies or live frames
      that collapse if sized to content. Keep them filling the window under a
      fixed header, with their inner scroller taking the rest. */
-  .modal-card.store-modal-card,
   .modal-card.settings-modal-card,
   .modal-card.projects-modal-card { height: 100%; overflow: clip; }
-  .modal-card.store-modal-card > .flex-1,
   .modal-card.settings-modal-card > .flex-1,
   .modal-card.projects-modal-card > .flex-1 { flex: 1 1 0%; min-height: 0; }
 }

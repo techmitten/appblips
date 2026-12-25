@@ -44,8 +44,9 @@
       "binding": "DB",
       "database_name": "appblips",
       "database_id": "c910bde3-a443-453a-b4cf-6dca0c7408a4",
-      // App Store votes (0004_store_votes.sql) and the connector for Claude's
-      // drafts (0005_mcp_drafts.sql, also read by the apps Worker). Apply before deploying:
+      // The connector for Claude's drafts (0005_mcp_drafts.sql, also read by the
+      // apps Worker). 0002-0004 belonged to the removed App Store: they stay
+      // because they are already applied, and so does their data. Apply before deploying:
       // npx wrangler d1 migrations apply appblips --remote
       "migrations_dir": "worker/migrations"
     }

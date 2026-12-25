@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { candidateClasses, findTailwind, inlineTailwind, rewritePage } from '../src/lib/tailwindBuild.js';
+import { GAME_HTML_SYSTEM_PROMPT, HTML_SYSTEM_PROMPT, TAILWIND_CDN_URL, WEBSITE_HTML_SYSTEM_PROMPT } from '../src/lib/prompts.js';
 
 const CONFIG = `<script>
     tailwind.config = { theme: { extend: { colors: { brand: '#ff6600' } } } };
@@ -72,6 +73,25 @@ test('rewritePage removes the CDN setup and inlines the CSS at the end of <head>
   assert.match(out, /<style>body \{ margin: 0; \}<\/style>\s*<style data-aicodezero-tailwind>\n\.bg-brand\{color:#f60\}\n<\/style>\n<\/head>/);
   // The page's own scripts stay.
   assert.ok(out.includes("classList.toggle('bg-brand')"));
+});
+
+test('rewritePage puts v4 CSS where the script was, before the page styles', () => {
+  const page = `<html><head><script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.4"></script>
+<style type="text/tailwindcss">@theme { --color-brand: #f60; }</style><style>@layer base { h1 { margin: 1rem; } }</style></head><body></body></html>`;
+  const css = "@layer theme, base, components, utilities;.x::after{content:'$&'}";
+  const out = rewritePage(page, css);
+  assert.ok(!out.includes('@tailwindcss/browser'));
+  assert.ok(!out.includes('text/tailwindcss'));
+  assert.ok(out.includes(css), 'CSS is inserted literally');
+  assert.ok(out.indexOf('@layer theme') < out.indexOf('@layer base {'));
+});
+
+test('new projects are told to load Tailwind v4, which the publish build recognises', () => {
+  for (const prompt of [HTML_SYSTEM_PROMPT, WEBSITE_HTML_SYSTEM_PROMPT, GAME_HTML_SYSTEM_PROMPT]) {
+    assert.equal(findTailwind(prompt)?.src, TAILWIND_CDN_URL);
+    assert.ok(!prompt.includes('<script src="https://cdn.tailwindcss.com'));
+    assert.match(prompt, /@theme \{/);
+  }
 });
 
 test('rewritePage keeps a stray </style in the CSS from closing the tag', () => {

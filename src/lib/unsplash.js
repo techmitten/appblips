@@ -40,11 +40,18 @@ async function call(path, body, { signal = null } = {}) {
 
 let available = false;
 export const photoLibraryAvailable = () => available;
+// True only on a self-hosted server that answered that it has no Unsplash key.
+// A failed check leaves it false.
+let selfHostedWithoutKey = false;
+export const rememberedPhotosAllowed = () => selfHostedWithoutKey;
 export async function refreshPhotoLibrary() {
   try {
-    available = (await call('/api/unsplash/status', {}))?.available === true;
+    const status = await call('/api/unsplash/status', {});
+    available = status?.available === true;
+    selfHostedWithoutKey = !available && status?.noKey === true;
   } catch {
     available = false;
+    selfHostedWithoutKey = false;
   }
   return available;
 }

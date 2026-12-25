@@ -17,10 +17,23 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.2.10/swiper-bundle.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config={theme:{extend:{colors:{ink:'#141414',paper:'#FFF6EC',peach:'#FFE8D6',peri:'#5B6CF0',sunny:'#FFC83D',muted:'#5f5a55'},fontFamily:{display:['"Bricolage Grotesque"','sans-serif'],script:['Caveat','cursive'],sans:['"DM Sans"','sans-serif']}}}}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.4" crossorigin="anonymous"></script>
+<style type="text/tailwindcss">
+@theme {
+  --color-ink: #141414;
+  --color-paper: #FFF6EC;
+  --color-peach: #FFE8D6;
+  --color-peri: #5B6CF0;
+  --color-sunny: #FFC83D;
+  --color-muted: #5f5a55;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-script: Caveat, cursive;
+  --font-sans: "DM Sans", sans-serif;
+}
+@layer base {
+  button:not(:disabled) { cursor: pointer; }
+}
+</style>
 <style>
 .chunky{border:2px solid #141414;box-shadow:6px 6px 0 #141414;transition:transform .15s,box-shadow .15s}
 .chunky:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 #141414}
@@ -34,7 +47,7 @@ tailwind.config={theme:{extend:{colors:{ink:'#141414',paper:'#FFF6EC',peach:'#FF
 <body class="bg-paper text-ink font-sans antialiased overflow-x-clip">
 
 <!-- @section: nav -->
-<header class="sticky top-0 z-50 bg-paper/90 backdrop-blur border-b-2 border-ink">
+<header class="sticky top-0 z-50 bg-paper/90 backdrop-blur-sm border-b-2 border-ink">
   <nav class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-16 md:h-20 flex items-center justify-between" aria-label="Main">
     <a href="#top" class="flex items-center gap-2 font-display font-extrabold text-lg md:text-xl tracking-[-0.03em]">
       <span class="h-9 w-9 rounded-full bg-peri border-2 border-ink grid place-items-center">
@@ -90,10 +103,10 @@ tailwind.config={theme:{extend:{colors:{ink:'#141414',paper:'#FFF6EC',peach:'#FF
       </div>
       <div class="mt-10 flex flex-wrap items-center gap-4">
         <div class="flex -space-x-2">
-          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-gradient-to-br from-sunny to-orange-300 grid place-items-center text-xs font-bold text-ink">JM</span>
-          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-gradient-to-br from-pink-300 to-rose-400 grid place-items-center text-xs font-bold text-ink">AR</span>
-          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-gradient-to-br from-emerald-200 to-teal-300 grid place-items-center text-xs font-bold text-ink">KT</span>
-          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-gradient-to-br from-peach to-amber-200 grid place-items-center text-xs font-bold text-ink">DL</span>
+          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-linear-to-br from-sunny to-orange-300 grid place-items-center text-xs font-bold text-ink">JM</span>
+          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-linear-to-br from-pink-300 to-rose-400 grid place-items-center text-xs font-bold text-ink">AR</span>
+          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-linear-to-br from-emerald-200 to-teal-300 grid place-items-center text-xs font-bold text-ink">KT</span>
+          <span class="h-9 w-9 rounded-full ring-2 ring-peri bg-linear-to-br from-peach to-amber-200 grid place-items-center text-xs font-bold text-ink">DL</span>
         </div>
         <div>
           <div class="flex items-center gap-1 text-sunny">
@@ -107,7 +120,7 @@ tailwind.config={theme:{extend:{colors:{ink:'#141414',paper:'#FFF6EC',peach:'#FF
 
     <div class="relative mx-auto w-full max-w-md lg:max-w-lg" data-aos="zoom-in" data-aos-delay="100">
       <div class="absolute inset-4 rounded-full bg-[radial-gradient(circle,#FFE8D6_0%,#FFC83D_55%,transparent_72%)] opacity-70"></div>
-      <div class="relative aspect-square rounded-full border-2 border-ink shadow-[8px_8px_0_#141414] overflow-hidden bg-gradient-to-br from-peach to-sunny">
+      <div class="relative aspect-square rounded-full border-2 border-ink shadow-[8px_8px_0_#141414] overflow-hidden bg-linear-to-br from-peach to-sunny">
         <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=900&q=80" alt="Fluffy freshly groomed golden puppy smiling at the camera" class="w-full h-full object-cover">
       </div>
       <span class="absolute -top-2 left-0 sm:-left-4 rotate-[-8deg] chunky rounded-full bg-white text-ink px-4 py-2 font-display font-extrabold">From $45</span>
@@ -230,12 +243,12 @@ tailwind.config={theme:{extend:{colors:{ink:'#141414',paper:'#FFF6EC',peach:'#FF
       <p class="text-muted">@pawfectgroomingstudio</p>
     </div>
     <div class="mt-10 grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5">
-      <a href="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-gradient-to-br from-peach to-sunny" data-gallery="pups" data-aos="fade-up"><img src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=700&q=80" alt="Happy dog with a fresh clean coat" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
-      <a href="https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-gradient-to-br from-peri to-peach" data-gallery="pups" data-aos="fade-up" data-aos-delay="60"><img src="https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=700&q=80" alt="Pug looking up after a gentle face clean" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
-      <a href="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-gradient-to-br from-sunny to-peach" data-gallery="pups" data-aos="fade-up" data-aos-delay="120"><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=700&q=80" alt="Golden retriever with a brushed, shiny coat" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
-      <a href="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-gradient-to-br from-peach to-peri" data-gallery="pups" data-aos="fade-up"><img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=700&q=80" alt="Two freshly groomed dogs playing outside" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
-      <a href="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-gradient-to-br from-sunny to-peri" data-gallery="pups" data-aos="fade-up" data-aos-delay="60"><img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=700&q=80" alt="Small dog posing after a tidy haircut" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
-      <a href="https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-gradient-to-br from-peri to-sunny" data-gallery="pups" data-aos="fade-up" data-aos-delay="120"><img src="https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=700&q=80" alt="Relaxed dog resting after a spa groom" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
+      <a href="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-linear-to-br from-peach to-sunny" data-gallery="pups" data-aos="fade-up"><img src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=700&q=80" alt="Happy dog with a fresh clean coat" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
+      <a href="https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-linear-to-br from-peri to-peach" data-gallery="pups" data-aos="fade-up" data-aos-delay="60"><img src="https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=700&q=80" alt="Pug looking up after a gentle face clean" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
+      <a href="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-linear-to-br from-sunny to-peach" data-gallery="pups" data-aos="fade-up" data-aos-delay="120"><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=700&q=80" alt="Golden retriever with a brushed, shiny coat" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
+      <a href="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-linear-to-br from-peach to-peri" data-gallery="pups" data-aos="fade-up"><img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=700&q=80" alt="Two freshly groomed dogs playing outside" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
+      <a href="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-linear-to-br from-sunny to-peri" data-gallery="pups" data-aos="fade-up" data-aos-delay="60"><img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=700&q=80" alt="Small dog posing after a tidy haircut" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
+      <a href="https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=1600&q=80" class="glightbox group block aspect-square rounded-[24px] md:rounded-[32px] overflow-hidden border-2 border-ink bg-linear-to-br from-peri to-sunny" data-gallery="pups" data-aos="fade-up" data-aos-delay="120"><img src="https://images.unsplash.com/photo-1537151625747-768eb6cf92b2?auto=format&fit=crop&w=700&q=80" alt="Relaxed dog resting after a spa groom" class="w-full h-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"></a>
     </div>
   </div>
 </section>
@@ -253,12 +266,12 @@ tailwind.config={theme:{extend:{colors:{ink:'#141414',paper:'#FFF6EC',peach:'#FF
         <button class="rev-next chunky h-12 w-12 rounded-full bg-ink text-sunny grid place-items-center" aria-label="Next review"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
     </div>
-    <div class="swiper reviews-swiper mt-10 !pb-12 !px-1 !pt-1">
+    <div class="swiper reviews-swiper mt-10 pb-12! px-1! pt-1!">
       <div class="swiper-wrapper">
-        <figure class="swiper-slide !h-auto"><div class="chunky h-full rounded-[32px] bg-white p-6 md:p-8 flex flex-col"><p class="text-peri text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"Our doodle used to shake at groomers. Here she trots in wagging. The teddy cut was exactly what I showed them."</blockquote><figcaption class="mt-auto pt-6 font-bold">Jenna M. <span class="font-normal text-muted">· Maple, goldendoodle</span></figcaption></div></figure>
-        <figure class="swiper-slide !h-auto"><div class="chunky h-full rounded-[32px] bg-peri text-white p-6 md:p-8 flex flex-col"><p class="text-sunny text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"Booking took thirty seconds and I got a photo text the minute he was done. He smelled amazing for a week."</blockquote><figcaption class="mt-auto pt-6 font-bold">Andre R. <span class="font-normal text-white/75">· Biscuit, corgi</span></figcaption></div></figure>
-        <figure class="swiper-slide !h-auto"><div class="chunky h-full rounded-[32px] bg-peach p-6 md:p-8 flex flex-col"><p class="text-peri text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"The Puppy Intro was perfect. Patient, lots of treats, and Luna now actually likes the dryer."</blockquote><figcaption class="mt-auto pt-6 font-bold">Kira T. <span class="font-normal text-muted">· Luna, shih tzu</span></figcaption></div></figure>
-        <figure class="swiper-slide !h-auto"><div class="chunky h-full rounded-[32px] bg-white p-6 md:p-8 flex flex-col"><p class="text-peri text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"The de-shed treatment is magic. Half the fur on my couch is gone. Worth every penny."</blockquote><figcaption class="mt-auto pt-6 font-bold">Dan L. <span class="font-normal text-muted">· Koda, husky</span></figcaption></div></figure>
+        <figure class="swiper-slide h-auto!"><div class="chunky h-full rounded-[32px] bg-white p-6 md:p-8 flex flex-col"><p class="text-peri text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"Our doodle used to shake at groomers. Here she trots in wagging. The teddy cut was exactly what I showed them."</blockquote><figcaption class="mt-auto pt-6 font-bold">Jenna M. <span class="font-normal text-muted">· Maple, goldendoodle</span></figcaption></div></figure>
+        <figure class="swiper-slide h-auto!"><div class="chunky h-full rounded-[32px] bg-peri text-white p-6 md:p-8 flex flex-col"><p class="text-sunny text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"Booking took thirty seconds and I got a photo text the minute he was done. He smelled amazing for a week."</blockquote><figcaption class="mt-auto pt-6 font-bold">Andre R. <span class="font-normal text-white/75">· Biscuit, corgi</span></figcaption></div></figure>
+        <figure class="swiper-slide h-auto!"><div class="chunky h-full rounded-[32px] bg-peach p-6 md:p-8 flex flex-col"><p class="text-peri text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"The Puppy Intro was perfect. Patient, lots of treats, and Luna now actually likes the dryer."</blockquote><figcaption class="mt-auto pt-6 font-bold">Kira T. <span class="font-normal text-muted">· Luna, shih tzu</span></figcaption></div></figure>
+        <figure class="swiper-slide h-auto!"><div class="chunky h-full rounded-[32px] bg-white p-6 md:p-8 flex flex-col"><p class="text-peri text-lg">★★★★★</p><blockquote class="mt-4 text-lg leading-relaxed">"The de-shed treatment is magic. Half the fur on my couch is gone. Worth every penny."</blockquote><figcaption class="mt-auto pt-6 font-bold">Dan L. <span class="font-normal text-muted">· Koda, husky</span></figcaption></div></figure>
       </div>
       <div class="swiper-pagination"></div>
     </div>
@@ -279,9 +292,9 @@ tailwind.config={theme:{extend:{colors:{ink:'#141414',paper:'#FFF6EC',peach:'#FF
       </ul>
     </div>
     <form id="bookForm" class="lg:col-span-3 chunky rounded-[32px] bg-white p-6 md:p-10 grid grid-cols-1 sm:grid-cols-2 gap-5" novalidate data-aos="fade-up" data-aos-delay="100">
-      <label class="block"><span class="text-sm font-bold">Your name</span><input name="owner" type="text" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 focus:outline-none focus:ring-4 focus:ring-peri/30"><span class="err hidden text-sm text-red-600 mt-1">Please enter your name.</span></label>
-      <label class="block"><span class="text-sm font-bold">Email</span><input name="email" type="email" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 focus:outline-none focus:ring-4 focus:ring-peri/30"><span class="err hidden text-sm text-red-600 mt-1">Please enter a valid email.</span></label>
-      <label class="block"><span class="text-sm font-bold">Dog's name &amp; breed</span><input name="dog" type="text" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 focus:outline-none focus:ring-4 focus:ring-peri/30"><span class="err hidden text-sm text-red-600 mt-1">Tell us about your pup.</span></label>
+      <label class="block"><span class="text-sm font-bold">Your name</span><input name="owner" type="text" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 focus:outline-hidden focus:ring-4 focus:ring-peri/30"><span class="err hidden text-sm text-red-600 mt-1">Please enter your name.</span></label>
+      <label class="block"><span class="text-sm font-bold">Email</span><input name="email" type="email" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 focus:outline-hidden focus:ring-4 focus:ring-peri/30"><span class="err hidden text-sm text-red-600 mt-1">Please enter a valid email.</span></label>
+      <label class="block"><span class="text-sm font-bold">Dog's name &amp; breed</span><input name="dog" type="text" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 focus:outline-hidden focus:ring-4 focus:ring-peri/30"><span class="err hidden text-sm text-red-600 mt-1">Tell us about your pup.</span></label>
       <label class="block"><span class="text-sm font-bold">Service</span><select name="service" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 bg-white"><option value="">Choose a service</option><option>Bath &amp; Tidy – $45</option><option>Full Groom – $75</option><option>Puppy Intro – $35</option><option>Spa Deluxe – $95</option></select><span class="err hidden text-sm text-red-600 mt-1">Please choose a service.</span></label>
       <label class="block"><span class="text-sm font-bold">Preferred date</span><input name="date" type="date" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4"><span class="err hidden text-sm text-red-600 mt-1">Please pick a date.</span></label>
       <label class="block"><span class="text-sm font-bold">Dog size</span><select name="size" class="mt-2 w-full h-12 rounded-2xl border-2 border-ink px-4 bg-white"><option>Small (under 25 lb)</option><option>Medium (25–60 lb, +$15)</option><option>Large (60 lb+, +$30)</option></select></label>

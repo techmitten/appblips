@@ -20,6 +20,8 @@ Settings start with `APPBLIPS_`. The older `AICODEZERO_` names (from when the ap
 
 <ParamField body="UNSPLASH_ACCESS_KEY" type="string">
   The Access Key of an Unsplash app you register at [unsplash.com/developers](https://unsplash.com/developers). With it, the AI uses real, credited Unsplash photos in websites and apps, and you can add or replace pictures with Unsplash photos from the [right-click menu](/features/editing-apps#photos-from-unsplash). Nobody needs an Unsplash account, and games don't use it. Everyone on your server shares the key's hourly limit: 50 requests for a new app, 1,000 once Unsplash approves it for production. To make that go further, each search is cached for an hour and each visitor can make 50 searches an hour. You don't need the Secret Key.
+
+  Without a key on a server you run yourself, the AI can't search for photos. New websites then use Unsplash photos the AI remembers, without credits, and some may not load. AppBlips tells you when one doesn't.
 </ParamField>
 
 <ParamField body="APPBLIPS_PHOTO_LIBRARY_URL" type="string" default="https://web.appblips.com">

@@ -97,13 +97,6 @@ export function buildHomeTourSteps({ wideScreen }) {
         tips: ['Settings → Data backs them all up to a file.'],
       },
       {
-        id: 'explore',
-        icon: 'explore',
-        target: ['explore', 'start'],
-        title: 'Get inspired',
-        body: 'The App Store has apps, websites and games built with AppBlips. Try one, or install it on your device.',
-      },
-      {
         id: 'extensions',
         icon: 'extensions',
         target: ['extensions'],
@@ -139,7 +132,6 @@ export function buildHomeTourSteps({ wideScreen }) {
       title: 'Everything else is in the menu',
       body: 'Start a new project, import an AppBlips export, or reopen your saved projects.',
       tips: [
-        'The App Store has apps built with AppBlips to try and install.',
         'Settings, Extensions, Help, What’s New and this tour live here too.',
         'Once you have a build, a second tour walks through the workspace.',
       ],

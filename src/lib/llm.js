@@ -2198,8 +2198,8 @@ const generateAppCodeWithSummary = async (...args) => {
   const isBuildResult = result?.editMode === 'full-generation' || result?.editMode === 'surgical';
   const checkedFiles = result?.files;
   const galleryNote = isBuildResult ? fixGalleryRefs(result, onChunk) : '';
-  // Stock photos new in this build that don't load (the AI writes their
-  // addresses from memory). Checked alongside the Pollinations images.
+  // Stock photos new in this build that don't load (an address the AI
+  // made up or miscopied). Checked alongside the Pollinations images.
   const checkStockPhotos = async () => {
     if (!isBuildResult || isAutoFix) return '';
     const before = currentFiles && Object.keys(currentFiles).length ? currentFiles : currentCode ? makeFiles(currentCode) : {};

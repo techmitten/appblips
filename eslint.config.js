@@ -6,9 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  // store/apps are published App Store apps (and store/dist* their builds):
-  // users' own code, which may share globals across script files, not AppBlips source.
-  globalIgnores(['dist', 'dist-desktop', 'dist-electron', 'dist-server', 'android', 'pinokio', '.wrangler', 'store/apps', 'store/dist', 'store/dist-preview']),
+  globalIgnores(['dist', 'dist-desktop', 'dist-electron', 'dist-server', 'android', 'pinokio', '.wrangler']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

@@ -11,10 +11,23 @@
 <meta property="og:description" content="Celebrate John and Jane Doe under the palms in Miami, Florida on May 6, 2027.">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config={theme:{extend:{colors:{paper:'#FAF7F3',bone:'#EDECE6',ink:'#26221D',muted:'#8A877F',accent:'#174B5A',coral:'#D98C74',band:'#2B2620'},fontFamily:{serif:['"Instrument Serif"','serif'],sans:['Inter','sans-serif']}}}}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.4" crossorigin="anonymous"></script>
+<style type="text/tailwindcss">
+@theme {
+  --color-paper: #FAF7F3;
+  --color-bone: #EDECE6;
+  --color-ink: #26221D;
+  --color-muted: #8A877F;
+  --color-accent: #174B5A;
+  --color-coral: #D98C74;
+  --color-band: #2B2620;
+  --font-serif: "Instrument Serif", serif;
+  --font-sans: Inter, sans-serif;
+}
+@layer base {
+  button:not(:disabled) { cursor: pointer; }
+}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&display=swap" rel="stylesheet">
@@ -63,7 +76,7 @@ html{scroll-behavior:smooth}
 <!-- @section: hero -->
 <section class="relative min-h-[78svh] md:min-h-[82svh] flex items-end bg-band">
   <img src="https://images.unsplash.com/photo-1543940781-6469edddf4d6?ixid=M3wxMTMyOTcyfDB8MXxzZWFyY2h8NXx8TWlhbWklMjBiZWFjaCUyMHBhbG0lMjB0cmVlcyUyMHN1bnNldHxlbnwxfDB8fHwxNzk3NzI2NTEyfDA&ixlib=rb-4.1.0&auto=format&fit=crop&w=2000&q=80" alt="Palm trees glowing in golden-hour light" class="absolute inset-0 w-full h-full object-cover object-[center_80%]">
-  <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/30"></div>
+  <div class="absolute inset-0 bg-linear-to-t from-black/75 via-black/25 to-black/30"></div>
   <div class="relative w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 pb-12 md:pb-20 pt-32 text-paper">
     <div class="hidden lg:block absolute right-10 bottom-20 w-64 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 p-5 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.5)]">
       <p class="eyebrow text-paper/70">Save the date</p>

@@ -16,16 +16,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css">
 <noscript><style>[data-aos]{opacity:1!important;transform:none!important}#menu-btn{display:none!important}</style></noscript>
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  theme: { extend: {
-    colors: { paper:'#F1F2EF', ink:'#111111', muted:'#565852', ghost:'#8F918C', accent:'#E4F56A', deep:'#0F0F0F' },
-    fontFamily: { sans:['"Inter Tight"','system-ui','sans-serif'], mono:['"JetBrains Mono"','monospace'] },
-    letterSpacing: { display:'-0.04em' }
-  } }
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.4" crossorigin="anonymous"></script>
+<style type="text/tailwindcss">
+@theme {
+  --color-paper: #F1F2EF;
+  --color-ink: #111111;
+  --color-muted: #565852;
+  --color-ghost: #8F918C;
+  --color-accent: #E4F56A;
+  --color-deep: #0F0F0F;
+  --font-sans: "Inter Tight", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --tracking-display: -0.04em;
 }
-</script>
+@layer base {
+  button:not(:disabled) { cursor: pointer; }
+}
+</style>
 <style>
   @media (prefers-reduced-motion: no-preference){ html{ scroll-behavior:smooth } }
   :focus-visible{ outline:2px solid #111; outline-offset:3px }
@@ -176,7 +183,7 @@ tailwind.config = {
 <section id="process" class="scroll-mt-16 py-16 md:py-24 lg:py-32">
   <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
     <div class="lg:col-span-5" data-aos="fade-up">
-      <div class="aspect-[4/3] lg:aspect-[4/5] rounded-lg overflow-hidden bg-gradient-to-br from-[#2D2E2B] to-[#8F918C]">
+      <div class="aspect-[4/3] lg:aspect-[4/5] rounded-lg overflow-hidden bg-linear-to-br from-[#2D2E2B] to-[#8F918C]">
         <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1100&q=80" alt="Close-up of a computer circuit board with chips and fine copper traces" loading="lazy" class="w-full h-full object-cover grayscale">
       </div>
     </div>
@@ -213,7 +220,7 @@ tailwind.config = {
       </ul>
     </div>
     <div class="lg:col-span-7" data-aos="fade-up">
-      <div class="aspect-[4/3] rounded-lg overflow-hidden bg-gradient-to-br from-[#DCDDD8] to-[#8F918C]">
+      <div class="aspect-[4/3] rounded-lg overflow-hidden bg-linear-to-br from-[#DCDDD8] to-[#8F918C]">
         <img src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1400&q=80" alt="Open laptop sitting on a desk" loading="lazy" class="w-full h-full object-cover grayscale">
       </div>
     </div>

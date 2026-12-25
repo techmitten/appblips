@@ -11,8 +11,13 @@
 // word in the page (markup and scripts), standing in for Tailwind's content
 // scan so classes that scripts add later are covered too. The page's own
 // scripts never run there. Any failure leaves the page on the CDN as before.
+//
+// New pages load Tailwind v4 (@tailwindcss/browser), configured in CSS with
+// `@theme`; pages made earlier load v3 (cdn.tailwindcss.com) with a
+// `tailwind.config` script. Each is built with the version it loads.
 
 const CDN_SCRIPT_RE = /<script\b[^>]*\bsrc\s*=\s*["']?([^"'\s>]*(?:cdn\.tailwindcss\.com|@tailwindcss\/browser)[^"'\s>]*)["']?[^>]*>\s*<\/script\s*>/gi;
+const V4_SRC_RE = /@tailwindcss\/browser/i;
 const INLINE_SCRIPT_RE = /<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi;
 const CONFIG_RE = /\btailwind\.config\s*=/;
 const TAILWIND_STYLE_RE = /<style\b[^>]*\btype\s*=\s*["']?text\/tailwindcss["']?[^>]*>[\s\S]*?<\/style\s*>/gi;
@@ -56,17 +61,27 @@ export function candidateClasses(html) {
 
 /**
  * The page without the CDN, its config scripts and `text/tailwindcss` blocks,
- * with `css` at the end of <head>, where the CDN puts its own style.
+ * with `css` where the CDN puts its own style: at the end of <head> for v3, in
+ * place of the script for v4. The place matters for v4 because the first
+ * stylesheet to name the cascade layers sets their order, and a page's own
+ * `@layer base` rules must come after Tailwind's.
  * @param {string} html
  * @param {string} css
  */
 export function rewritePage(html, css) {
   const safe = String(css).replace(/<\/style/gi, '<\\/style');
   const tag = `<style data-aicodezero-tailwind>\n${safe}\n</style>`;
-  let out = html
-    .replace(CDN_SCRIPT_RE, '')
+  const isV4 = V4_SRC_RE.test(findTailwind(html)?.src || '');
+  let placed = false;
+  const out = html
     .replace(TAILWIND_STYLE_RE, '')
-    .replace(INLINE_SCRIPT_RE, (whole, body) => (CONFIG_RE.test(body) ? '' : whole));
+    .replace(INLINE_SCRIPT_RE, (whole, body) => (CONFIG_RE.test(body) ? '' : whole))
+    .replace(CDN_SCRIPT_RE, () => {
+      if (!isV4 || placed) return '';
+      placed = true;
+      return tag;
+    });
+  if (placed) return out;
   const headEnd = /<\/head\s*>/i.exec(out);
   if (headEnd) return out.slice(0, headEnd.index) + tag + '\n' + out.slice(headEnd.index);
   const body = /<body\b/i.exec(out);
@@ -86,8 +101,10 @@ export function compileTailwind({ src, configScripts, styleBlocks, classes, time
   // getRandomValues, unlike randomUUID, also works outside secure contexts.
   const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   // First in <head>: a script that fails to load or a config script that
-  // throws marks the build as failed (capture also sees resource errors).
-  const guard = `<script>window.__aicodezeroTwFailed=false;window.addEventListener('error',function(){window.__aicodezeroTwFailed=true;},true);</script>`;
+  // throws marks the build as failed (capture also sees resource errors). v4
+  // compiles in a promise, so its CSS errors arrive as unhandled rejections,
+  // which browsers only report for a cross-origin script loaded with CORS.
+  const guard = `<script>window.__aicodezeroTwFailed=false;window.addEventListener('error',function(){window.__aicodezeroTwFailed=true;},true);window.addEventListener('unhandledrejection',function(){window.__aicodezeroTwFailed=true;});</script>`;
   // Last in <body>: sets the candidate classes, then reports the generated
   // CSS once it has stopped changing.
   const reporter = `<script>(function(){
@@ -102,7 +119,7 @@ var css=read();if(css&&css===last){same++;}else{same=0;last=css;}
 if(same>=3){post({css:css});return;}setTimeout(tick,100);};
 tick();});
 })();</script>`;
-  const srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8">${guard}<script src="${src.replace(/"/g, '&quot;')}"></script>${configScripts.join('')}${styleBlocks.join('')}</head><body><div id="aicodezero-tw" hidden></div>${reporter}</body></html>`;
+  const srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8">${guard}<script src="${src.replace(/"/g, '&quot;')}"${V4_SRC_RE.test(src) ? ' crossorigin="anonymous"' : ''}></script>${configScripts.join('')}${styleBlocks.join('')}</head><body><div id="aicodezero-tw" hidden></div>${reporter}</body></html>`;
 
   return new Promise((resolve) => {
     const frame = document.createElement('iframe');

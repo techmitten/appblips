@@ -40,11 +40,6 @@ function setup({ allowed = true, writesPerHour, moderateThrows = false } = {}) {
       if (moderateThrows) throw new Error('down');
       return { allowed };
     },
-    storeEntries: [
-      { slug: 'pinball-hero', name: 'Pinball Hero', author: 'AppBlips', kind: 'game', category: 'Arcade game', description: 'Neon pinball' },
-      { slug: 'notes', name: 'Notes', author: 'Someone', kind: 'app', category: 'Productivity', description: 'Take notes' },
-    ],
-    appUrl: (slug) => `https://${slug}.apps.appblips.com/`,
     previewOrigin: 'https://preview.appblips.com',
     editorOrigin: 'https://web.appblips.com',
     writesPerHour,
@@ -73,7 +68,7 @@ test('initialize negotiates the protocol version and lists tools with annotation
   assert.equal(unknown.result.protocolVersion, '2025-11-25');
 
   const { result } = await rpc('tools/list');
-  assert.deepEqual(result.tools.map((tool) => tool.name), ['create_project', 'update_project', 'get_project', 'search_store']);
+  assert.deepEqual(result.tools.map((tool) => tool.name), ['create_project', 'update_project', 'get_project']);
   // Directory rules: every tool has a title and readOnlyHint or destructiveHint.
   for (const tool of TOOLS) {
     assert.ok(tool.title && tool.annotations.title, tool.name);
@@ -167,16 +162,6 @@ test('content policy, failed checks and the hourly cap refuse to save', async ()
   assert.equal(result.isError, undefined);
 });
 
-test('search_store', async () => {
-  const { call } = setup();
-  let result = await call('search_store', { query: 'pinball' });
-  assert.deepEqual(result.structuredContent.apps.map((app) => app.url), ['https://pinball-hero.apps.appblips.com/']);
-  result = await call('search_store', { kind: 'app' });
-  assert.deepEqual(result.structuredContent.apps.map((app) => app.name), ['Notes']);
-  result = await call('search_store', {});
-  assert.equal(result.structuredContent.apps.length, 2);
-});
-
 test('the editor loads a draft as a project', async () => {
   const { call, store } = setup();
   const { project_id: id } = (await call('create_project', { title: 'Site', studio: 'website', html: PAGE })).structuredContent;
@@ -192,7 +177,7 @@ test('the editor loads a draft as a project', async () => {
 test('the apps Worker serves a draft sandboxed on the preview host only', async () => {
   const { call, db } = setup();
   const { project_id: id } = (await call('create_project', { title: 'A', studio: 'app', html: PAGE })).structuredContent;
-  const env = { DB: db, ASSETS: { fetch: async () => new Response('nf', { status: 404 }) } };
+  const env = { DB: db };
   const response = await appsWorker.fetch(new Request(`https://preview.appblips.com/p/${id}`), env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('content-security-policy'), PREVIEW_CSP);
@@ -202,8 +187,8 @@ test('the apps Worker serves a draft sandboxed on the preview host only', async 
   assert.ok(html.includes(`https://web.appblips.com/?draft=${id}`));
   assert.equal((await appsWorker.fetch(new Request('https://preview.appblips.com/'), env)).status, 404);
   assert.equal((await appsWorker.fetch(new Request(`https://preview.appblips.com/p/${'A'.repeat(22)}`), env)).status, 404);
-  // Not on an app's own host.
-  assert.equal((await appsWorker.fetch(new Request(`https://pinball-hero.apps.appblips.com/p/${id}`), env)).status, 404);
+  // Not on any other host.
+  assert.equal((await appsWorker.fetch(new Request(`https://apps.appblips.com/p/${id}`), env)).status, 404);
 });
 
 test('renderDraftPreview handles pages without head or body', () => {

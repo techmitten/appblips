@@ -29,7 +29,6 @@ const loadSettingsModal = () => import('./components/SettingsModal');
 const SettingsModal = lazy(loadSettingsModal);
 const ProjectsListModal = lazy(() => import('./components/ProjectsListModal'));
 const ImportSiteDialog = lazy(() => import('./components/ImportSiteDialog'));
-const StoreModal = lazy(() => import('./components/store/StoreModal'));
 const TemplatesModal = lazy(() => import('./components/TemplatesModal'));
 const PublishDialog = lazy(() => import('./components/PublishDialog'));
 import { loadTemplateHtml } from './lib/templates';
@@ -330,7 +329,6 @@ export default function App({ coldStart = false }) {
     setChatUsageState(ledger);
   }, []);
   const [isImportSiteOpen, setIsImportSiteOpen] = useState(false);
-  const [isStoreOpen, setIsStoreOpen] = useState(false);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   // Website studio's visual editor state. `selectedElement` is the
@@ -3599,11 +3597,6 @@ export default function App({ coldStart = false }) {
         </Suspense>
       )}
 
-      {isStoreOpen && (
-        <Suspense fallback={null}>
-          <StoreModal onClose={() => setIsStoreOpen(false)} />
-        </Suspense>
-      )}
       {isTemplatesOpen && (
         <Suspense fallback={null}>
           <TemplatesModal
@@ -3820,7 +3813,6 @@ export default function App({ coldStart = false }) {
         // key, offered once a build is open.
         onExport={!showHero && generatedCode ? handleExportHtml : null}
         onExportReactProject={!showHero && canExportReactProject ? handleExportReactProject : null}
-        onOpenStore={() => setIsStoreOpen(true)}
         onOpenApps={() => setIsProjectsListOpen(true)}
         savedAppsCount={myProjects.length}
         recents={myProjects}

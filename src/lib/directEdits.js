@@ -1169,7 +1169,7 @@ const applyTargetChange = (code, element, nextTarget) => {
 // Tailwind bg-* utilities that style a background IMAGE/position/repeat
 // rather than a color -- these must not be treated as the element's
 // background color token.
-const NON_COLOR_BG_TOKEN = /^bg-(?:cover|contain|center|top|bottom|left|right|top-left|top-right|bottom-left|bottom-right|no-repeat|repeat|repeat-x|repeat-y|round|space|fixed|local|scroll|clip-(?:text|border|padding|content)|origin-(?:border|padding|content)|none|gradient(?:-[a-z]+)?)(?:\/[a-z0-9.]+)?$/;
+const NON_COLOR_BG_TOKEN = /^bg-(?:cover|contain|center|top|bottom|left|right|top-left|top-right|bottom-left|bottom-right|no-repeat|repeat|repeat-x|repeat-y|round|space|fixed|local|scroll|clip-(?:text|border|padding|content)|origin-(?:border|padding|content)|none|gradient(?:-[a-z]+)?|linear(?:-.+)?|radial(?:-.+)?|conic(?:-.+)?|(?:blend|size|position)-.+)(?:\/[a-z0-9.]+)?$/;
 
 const hasGradientOnly = (element) => {
   const bg = element.backgroundImage || '';

@@ -439,6 +439,15 @@ check('href swap rewrites the link target', () => {
   assert.match(result.code, /<a href="#order" class="rounded-full/);
 });
 
+{
+  // Tailwind v4 gradient classes are not the background color.
+  const cls = 'bg-linear-to-r bg-blend-multiply bg-red-500';
+  const code = `<html><body><div class="${cls}">Hi</div></body></html>`;
+  const result = applyDirectEdit(code, { tag: 'div', attributes: { class: cls } }, { backgroundColor: '#112233' });
+  assert.ok(result.ok, result.reason);
+  assert.ok(result.code.includes('class="bg-linear-to-r bg-blend-multiply bg-[#112233]"'), result.code);
+}
+
 check('background color swaps the single bg-* color token', () => {
   const element = el({
     tag: 'section',
