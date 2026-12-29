@@ -122,6 +122,10 @@ export async function respond(handle, slot, request) {
     logError(`[browser] ${new URL(request.url).pathname} failed`, err);
     return json({ error: 'Internal error.' }, 500);
   }
+  if (request.signal.aborted) {
+    response?.body?.cancel().catch(() => {});
+    throw request.signal.reason;
+  }
   if (!response || !response.body) return response;
   const { readable, writable } = new TransformStream();
   response.body.pipeTo(writable, { signal: request.signal }).catch(() => {});

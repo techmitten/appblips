@@ -36,5 +36,7 @@ export async function withSavedProvider(request, { keyFor, active = () => null }
       ...(messageId ? { 'x-aicodezero-message': messageId } : {}),
     },
     body: body ? JSON.stringify(body) : text,
+    // Stop, or a closed tab, cancels the provider's request too.
+    signal: request.signal,
   });
 }

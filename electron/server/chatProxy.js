@@ -229,7 +229,7 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs, 
   // point; the connect timer only runs until the provider's headers arrive.
   // (The Anthropic SDK has its own timeout, anthropic.js.)
   const send = async (body) => {
-    if (provider.id === 'anthropic') return callAnthropic(body, provider, { deliverable, oneToolCall });
+    if (provider.id === 'anthropic') return callAnthropic(body, provider, { deliverable, oneToolCall, signal: request.signal });
     const control = new AbortController();
     const timer = setTimeout(() => control.abort(new Error(`${providerLabel(provider.id)} did not answer within ${Math.round(connectTimeoutMs / 1000)} s.`)), connectTimeoutMs);
     const onClientGone = () => control.abort(request.signal?.reason);

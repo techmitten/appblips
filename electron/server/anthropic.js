@@ -432,7 +432,7 @@ const streamAsChatChunks = (stream, firstEvent) => {
 // upstream Response. `fetchImpl` is a seam for tests.
 // `deliverable`: the reply is one whole document (addLongDeliverableNote).
 // `oneToolCall`: at most one tool call per turn (limitToOneToolCall).
-export async function callAnthropic(body, provider, { fetchImpl = globalThis.fetch, deliverable = false, oneToolCall = false } = {}) {
+export async function callAnthropic(body, provider, { fetchImpl = globalThis.fetch, deliverable = false, oneToolCall = false, signal = null } = {}) {
   const client = new Anthropic({
     apiKey: provider.apiKey,
     // Only the key from Settings / .env is used; never ambient Anthropic
@@ -457,7 +457,7 @@ export async function callAnthropic(body, provider, { fetchImpl = globalThis.fet
     const noted = (deliverable && addLongDeliverableNote(params))
       || ((oneToolCall || Boolean(params.thinking)) && addToolDeliverableNote(params));
     console.info(`[anthropic] request: ${describeParams(params, noted)}${body.stream ? ' (streaming)' : ''}`);
-    source = client.beta.messages.stream(params);
+    source = client.beta.messages.stream(params, signal ? { signal } : undefined);
     if (!body.stream) {
       const message = await source.finalMessage();
       logResult(message);
@@ -474,6 +474,8 @@ export async function callAnthropic(body, provider, { fetchImpl = globalThis.fet
     });
   } catch (err) {
     source?.abort();
+    // The client cancelled: nobody is waiting for an answer.
+    if (signal?.aborted) return new Response(null, { status: 499 });
     return sdkErrorResponse(err);
   }
 }

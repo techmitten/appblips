@@ -196,3 +196,28 @@ test('Stop part-way through a reply ends the read and the provider request', asy
   assert.equal(await Promise.race([providerStopped, late]), true, 'the provider stops writing, and billing, the rest');
   clearTimeout(timer);
 });
+
+test('Stop before the provider answers cancels its request', async () => {
+  for (const [id, key, model] of [['openai', OPENAI_KEY, 'gpt-4o'], ['anthropic', 'sk-ant-test-0123456789', 'claude-opus-5-5']]) {
+    saveProviderKey(id, key);
+    let arrived;
+    const asked = new Promise((resolve) => { arrived = resolve; });
+    let cancelled = false;
+    providerReply = (request) => new Promise((resolve, reject) => {
+      request.signal.addEventListener('abort', () => { cancelled = true; reject(request.signal.reason); });
+      arrived();
+    });
+    const stop = new AbortController();
+    const pending = fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ stream: true, messages: [{ role: 'user', content: 'hi' }], user_provider: { id, model } }),
+      signal: stop.signal,
+    });
+    await asked;
+    stop.abort();
+    const late = AbortSignal.timeout(2000);
+    await assert.rejects(Promise.race([pending, new Promise((_, reject) => { late.addEventListener('abort', () => reject(new Error('still waiting'))); })]), { name: 'AbortError' }, id);
+    assert.equal(cancelled, true, `${id} stops working on it`);
+  }
+});
