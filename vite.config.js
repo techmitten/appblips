@@ -216,6 +216,9 @@ const packageOf = (id) => {
   return match ? match[1] : ''
 }
 
+// The Document studio's PDF and Word libraries, and what they bring along.
+const DOCUMENT_PACKAGES = new Set(['@embedpdf/pdfium', '@cantoo/pdf-lib', 'fontkit', 'docx'])
+
 // Packages bundled into the app and its voice-input worker, for Settings →
 // Licenses. The worker is a separate build that finishes before the app's, so
 // both feed one collection and the app's plugin checks it (scripts/licenses.js).
@@ -250,6 +253,11 @@ export default defineConfig(({ mode }) => {
       'acorn-jsx',
       'sucrase',
       'fflate',
+      // The Document studio, in its worker and its exports.
+      '@embedpdf/pdfium',
+      '@cantoo/pdf-lib',
+      'fontkit',
+      'docx',
     ],
     exclude: ['@huggingface/transformers'],
   },
@@ -302,6 +310,8 @@ export default defineConfig(({ mode }) => {
             // self-contained bundle, so keeping that package out of the eager
             // vendor chunk leaves it in its own lazy chunk.
             if (pkg === 'javascript-obfuscator') return undefined;
+            // Only the Document studio loads these, in its worker and on a Word export.
+            if (DOCUMENT_PACKAGES.has(pkg)) return undefined;
             // Only imports and exports use the zip library, through dynamic
             // import(), so keep it out of the eager vendor chunk.
             if (id.includes('fflate')) return 'vendor_zip';

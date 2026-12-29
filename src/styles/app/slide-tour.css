@@ -266,7 +266,7 @@ html.dark .slide-tour-wordmark.is-dark { display: block; }
 
 .mk-composer { border: 1px solid var(--mk-line); border-radius: 18px; background: var(--mk-card); }
 .mk-composer.is-home { width: 510px; padding: 5px; background: var(--mk-bg); box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.35); }
-.mk-studios { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 5px; }
+.mk-studios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 5px; }
 .mk-studio { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 0; border-radius: 12px; color: var(--mk-dim); transition: background-color 0.3s ease, color 0.3s ease; }
 .mk-studio.is-on { color: var(--mk-ink); background: var(--mk-raised); }
 .mk-studio.is-on svg { color: var(--st-accent); }

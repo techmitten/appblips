@@ -188,6 +188,8 @@ const CREATIONS = {
   game: <><b>02450</b><i /><i /><i /><u /></>,
   agent: <><p><i /></p><p className="is-reply"><i /><i /></p><p><i /></p></>,
 };
+// The finale has room for four cards.
+const MADE = STUDIOS.filter(([id]) => CREATIONS[id]);
 const CONFETTI = Array.from({ length: 18 }, (_, i) => i);
 
 export function Finale({ shown = 4, big = null, ask = false, help = false }) {
@@ -195,7 +197,7 @@ export function Finale({ shown = 4, big = null, ask = false, help = false }) {
   return (
     <div className="mk-finale">
       <div className="mk-creations">
-        {STUDIOS.map(([id, Icon, label], i) => (
+        {MADE.map(([id, Icon, label], i) => (
           <div key={id} className={`mk-creation${on(shown > i)}${on(big === i, 'is-big')}`}>
             <div className={`mk-made is-${id}`}>{CREATIONS[id]}</div>
             <p><Icon size={15} /><b>{label}</b><span><Check size={11} strokeWidth={3} /></span></p>

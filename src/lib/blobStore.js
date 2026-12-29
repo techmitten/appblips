@@ -1,4 +1,5 @@
-// Content-addressed file store for My images (keyed by sha256). The desktop
+// Content-addressed file store for My images and the Document studio's PDFs
+// (keyed by sha256). The desktop
 // app keeps blobs on disk in each project's blobs/ folder
 // (electron/projectStore.js, over IPC); the browser uses IndexedDB. Reads are
 // served from an in-memory cache that load paths fill first (ensure), so
@@ -89,6 +90,15 @@ async function idbPut(entries) {
   });
 }
 
+async function idbDelete(hashes) {
+  const tx = await blobTransaction('readwrite');
+  await new Promise((resolve, reject) => {
+    for (const hash of hashes) tx.objectStore('blobs').delete(hash);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 async function idbGet(hashes) {
   const tx = await blobTransaction('readonly');
   return new Promise((resolve, reject) => {
@@ -166,6 +176,23 @@ export async function ensureBlobs(projectId, hashes) {
     remember(hash, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
     known.add(hash);
   }
+}
+
+// Deletes files no project needs any more. The browser and Android keep every
+// project's files in one place, so the caller leaves out what others still
+// use. The desktop app deletes them itself, with the project's folder or in
+// its cleanup (electron/projectStore.js).
+export async function deleteBlobs(hashes) {
+  const gone = [...hashes].filter((hash) => HASH_RE.test(hash));
+  if (!gone.length) return;
+  for (const hash of gone) {
+    bytesCache.delete(hash);
+    textCache.delete(hash);
+    for (const known of stored.values()) known.delete(hash);
+  }
+  if (isDesktop) return;
+  if (androidBlobs) await androidBlobs.delete(gone);
+  else await idbDelete(gone);
 }
 
 export function blobBytes(hash) {

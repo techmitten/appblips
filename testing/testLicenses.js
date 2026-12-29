@@ -24,7 +24,7 @@ for (const entry of [...data.packages, ...data.extras]) {
   assert.ok(entry.homepage === '' || /^https?:\/\//.test(entry.homepage), `${entry.name}: ${entry.homepage}`);
 }
 assert.ok(data.packages.some(({ name }) => name === 'react'));
-assert.ok(data.extras.every(({ text }) => text.includes('Apache License')));
+assert.ok(data.extras.every(({ license, text }) => text.includes(license === 'OFL-1.1' ? 'SIL OPEN FONT LICENSE' : 'Apache License')));
 
 const findPackageDir = (key) => {
   const at = key.lastIndexOf('@');

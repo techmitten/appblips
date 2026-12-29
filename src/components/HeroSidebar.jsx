@@ -21,6 +21,7 @@ const STUDIO_SUBTITLES = {
   website: 'Website Studio',
   game: 'Game Studio',
   agent: 'Live Agent',
+  document: 'Document Studio',
 };
 
 // Saved projects shown in the mobile menu; All projects opens the Saved
@@ -154,7 +155,7 @@ export default function HeroSidebar({
     });
   };
 
-  const showHistory = workspaceActive && studioMode !== 'agent';
+  const showHistory = workspaceActive && studioMode !== 'agent' && studioMode !== 'document';
   const groups = showHistory ? historyGroups(versions, chatSessions) : [];
   const showGroupLabels = groups.length > 1;
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);

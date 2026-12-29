@@ -35,6 +35,13 @@ const EXTRAS = [
     homepage: 'https://huggingface.co/openai/whisper-base',
     textFrom: '@huggingface/transformers/LICENSE',
   },
+  {
+    name: 'Liberation Fonts (PDF text in Document studio)',
+    author: 'Google Corporation; Red Hat, Inc.',
+    license: 'OFL-1.1',
+    homepage: 'https://github.com/liberationfonts/liberation-fonts',
+    textFrom: '../public/fonts/pdf/LICENSE.txt',
+  },
 ];
 
 // The package a bundled module belongs to: the last node_modules/<name>

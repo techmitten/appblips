@@ -46,7 +46,7 @@ function Home({ studio = 'app', sending = false, ready = false, children }) {
     <>
       <Rail />
       <div className="mk-main mk-home" data-spot="main">
-        <h2>{studio === 'agent' ? 'Live ' : 'Let’s build '}<em key={noun}>{noun}</em></h2>
+        <h2>{studio === 'agent' ? 'Live ' : studio === 'document' ? 'Edit ' : 'Let’s build '}<em key={noun}>{noun}</em></h2>
         <p>Describe it. Build it. Publish it.</p>
         <div className="mk-composer is-home" data-spot="composer">
           <div className={`mk-studios${on(studio === NO_PICK, 'is-waiting')}`}>
@@ -65,7 +65,7 @@ function Home({ studio = 'app', sending = false, ready = false, children }) {
             </div>
           </div>
         </div>
-        <p className={`mk-home-hint${on(studio === NO_PICK)}`}>Choose App, Website, Game or Agent above to start.</p>
+        <p className={`mk-home-hint${on(studio === NO_PICK)}`}>Choose App, Website, Game, Agent or Document above to start.</p>
       </div>
     </>
   );
@@ -123,11 +123,11 @@ function Workspace({ editing = null, chat, composer = null, ask = false, device 
 // Nothing is picked or typed yet. Each studio gets a turn, then it settles on
 // App, where DescribeScene picks up.
 function StudiosScene() {
-  const { beat, loop } = useBeats([1000, 1900, 1500, 1500, 1500, 1500, 1000, 2600]);
-  const studio = [NO_PICK, NO_PICK, 'app', 'website', 'game', 'agent', 'agent', 'app'][beat];
-  const next = ['app', 'app', 'app', 'website', 'game', 'agent', 'app', 'app'][beat];
+  const { beat, loop } = useBeats([1000, 1900, 1500, 1500, 1500, 1500, 1500, 1000, 2600]);
+  const studio = [NO_PICK, NO_PICK, 'app', 'website', 'game', 'agent', 'document', 'document', 'app'][beat];
+  const next = ['app', 'app', 'app', 'website', 'game', 'agent', 'document', 'app', 'app'][beat];
   return (
-    <Mock key={loop} point={beat < 1 ? null : `studio-${next}`} click={beat >= 2 && beat !== 6} zoom={beat >= 1 ? 'composer' : null} scale={1.25}>
+    <Mock key={loop} point={beat < 1 ? null : `studio-${next}`} click={beat >= 2 && beat !== 7} zoom={beat >= 1 ? 'composer' : null} scale={1.25}>
       <Home studio={studio} />
     </Mock>
   );

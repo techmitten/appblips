@@ -39,6 +39,7 @@
               "features/publishing",
               "features/importing-sites",
               "features/agent",
+              "features/documents",
               "features/cancel-or-delete"
             ]
           },

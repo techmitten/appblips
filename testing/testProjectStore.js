@@ -388,3 +388,15 @@ test('deleting a project uses the trash, and deletes the folder where there is n
     assert.equal(existsSync(folder), works, 'the trash took it, or it was deleted');
   }
 }));
+
+test('blob GC keeps the PDFs of a Document project, also ones only undo needs', () => withStore(async (store) => {
+  const [pdf, undone, gone] = ['pdf part', 'undone merge', 'gone'];
+  const row = { id: '77', name: 'Doc', updatedAt: '2026-01-01T00:00:00.000Z', data: { studioMode: 'document', versions: [], document: { sources: [{ id: 's1', parts: [sha(pdf)] }], pages: [], ops: [], files: [sha(pdf), sha(undone)] } } };
+  await store.save(row);
+  await store.putBlobs('77', [blob(pdf), blob(undone), blob(gone)]);
+  const blobs = join(store.root, 'Doc', 'blobs');
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  for (const text of [pdf, undone, gone]) await utimes(join(blobs, sha(text)), twoHoursAgo, twoHoursAgo);
+  await createProjectStore({ root: store.root, orphanDir: join(store.root, '..', 'app-data') }).save(row);
+  assert.deepEqual([pdf, undone, gone].map((text) => existsSync(join(blobs, sha(text)))), [true, true, false]);
+}));

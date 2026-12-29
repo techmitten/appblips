@@ -46,7 +46,7 @@ import {
   WEBSITE_CLARIFYING_QUESTIONS_SYSTEM_PROMPT,
   GAME_CLARIFYING_QUESTIONS_SYSTEM_PROMPT,
   GAME_ENGINE_ROUTER_SYSTEM_PROMPT,
-  BUILD_INTENT_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT, POLICY_MESSAGE, parsePolicyCheck,
+  BUILD_INTENT_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT, POLICY_MESSAGE, DOCUMENT_POLICY_NOTE, parsePolicyCheck,
   GALLERY_MATCH_SYSTEM_PROMPT,
   SCREENSHOT_ACK_NOTE,
   IMAGE_DESCRIPTION_SYSTEM_PROMPT,
@@ -283,7 +283,7 @@ const POLICY_TAG_RE = /<(\/?)\s*(conversation|request)\b/gi;
 const policyQuoted = (text) => String(text).replace(POLICY_TAG_RE, '<$1 $2');
 const POLICY_CHECK_ATTEMPTS = 2;
 
-export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = null }) => {
+export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = null, studioMode = null }) => {
   const recent = chatHistory
     .filter((m) => typeof m.content === 'string' && m.content.trim())
     .slice(-6)
@@ -293,7 +293,7 @@ export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = nu
   for (let attempt = 0; attempt < POLICY_CHECK_ATTEMPTS; attempt++) {
     const message = await requestModelText({
       messages: [
-        { role: 'system', content: POLICY_CHECK_SYSTEM_PROMPT },
+        { role: 'system', content: studioMode === 'document' ? `${POLICY_CHECK_SYSTEM_PROMPT}\n\n${DOCUMENT_POLICY_NOTE}` : POLICY_CHECK_SYSTEM_PROMPT },
         { role: 'user', content }
       ],
       reasoningEffort: CHAT_REASONING_EFFORT,
@@ -526,7 +526,7 @@ const mergeReasoningDetails = (acc, items) => {
 
 // The assistant message to append to a tool-calling conversation, carrying
 // any provider reasoning that has to be sent back.
-const assistantTurn = (message) => {
+export const assistantTurn = (message) => {
   const turn = { role: 'assistant', content: message.content || null };
   for (const field of REASONING_ECHO_FIELDS) {
     if (message[field] != null) turn[field] = message[field];

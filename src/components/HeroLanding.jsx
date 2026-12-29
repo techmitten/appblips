@@ -2,7 +2,7 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, RotateCcw, X, Github, Box, Monitor, Gamepad2, Layers } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Github, Box, Monitor, Gamepad2, Layers, FileText, FilePlus2, FolderOpen } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL, NO_STUDIO } from '../lib/constants';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -25,6 +25,7 @@ const AURORA_COLORS = {
   website: ['#5ea8ff', '#7dd3fc', '#8b8cff'],
   game: ['#a78bfa', '#f472b6', '#5eead4'],
   agent: ['#34d399', '#22d3ee', '#a3e635'],
+  document: ['#fbbf24', '#fb7185', '#60a5fa'],
 };
 
 // The light theme's moving backdrop: React Bits' Aurora drawn as soft pastel
@@ -54,6 +55,8 @@ const STUDIO_SWITCH = [
   { key: 'game', label: 'Game studio', shortLabel: 'Game', Icon: Gamepad2 },
   // Runs on the user's own Pollinations sign-in (AgentWorkspace.jsx).
   { key: 'agent', label: 'Agent (its own computer)', shortLabel: 'Agent', Icon: Layers },
+  // A PDF editor (components/document/).
+  { key: 'document', label: 'Document studio', shortLabel: 'Document', Icon: FileText },
 ];
 
 // Switching studio fades the aurora from one studio's colours to the next
@@ -147,6 +150,12 @@ const COPY = {
     titleNoun: 'Agent',
     subtitle: 'Runs code, installs packages, edits files.',
   },
+  document: {
+    eyebrow: 'Document Studio',
+    titleLead: 'Edit ',
+    titleNoun: 'a PDF',
+    subtitle: 'Edit, sign, redact and export. Or describe a new document.',
+  },
 };
 
 // The studio shell and the app's home page: a side rail plus a rounded,
@@ -189,6 +198,7 @@ export default function HeroLanding({
   workspace = null,
   isResuming = false,
   onAgentCheck,
+  onStartDocument,
   ...sidebarProps
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
@@ -198,7 +208,12 @@ export default function HeroLanding({
   const needsStudio = studioKey === NO_STUDIO;
   const copy = COPY[studioKey];
   const isAgent = studioKey === 'agent';
-  const isAsk = !isAgent && chatMode === 'ask';
+  const isDocument = studioKey === 'document';
+  const isAsk = !isAgent && !isDocument && chatMode === 'ask';
+  const pdfInputRef = useRef(null);
+  const [isDropping, setIsDropping] = useState(false);
+  // What is typed already goes along as a draft for the editor's AI.
+  const openPdf = (file) => onStartDocument?.({ file, draft: prompt });
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
   const [titleStudio, setTitleStudio] = useState(studioKey);
@@ -290,7 +305,18 @@ export default function HeroLanding({
             {workspace}
           </div>
         ) : (
-        <main className="hero-stage hero-stage-first flex-1 min-w-0 overflow-y-auto chat-scrollbar animate-fade-in">
+        <main
+          className={`hero-stage hero-stage-first flex-1 min-w-0 overflow-y-auto chat-scrollbar animate-fade-in${isDropping ? ' is-dropping' : ''}`}
+          {...(isDocument ? {
+            onDragOver: (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setIsDropping(true); } },
+            onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setIsDropping(false); },
+            onDrop: (e) => {
+              setIsDropping(false);
+              const file = [...e.dataTransfer.files].find((item) => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
+              if (file) { e.preventDefault(); openPdf(file); }
+            },
+          } : {})}
+        >
           {/* Aurora light behind the composer (light theme, wide desktop layout only; hero-landing.css). */}
           {theme === 'light' && isWideLayout && (
             <div className="hero-aurora" aria-hidden="true">
@@ -349,7 +375,7 @@ export default function HeroLanding({
                   isChatActive={false}
                   hasCode={false}
                   chatMode={isAsk ? 'ask' : 'build'}
-                  onChatModeChange={isAgent ? undefined : onChatModeChange}
+                  onChatModeChange={isAgent || isDocument ? undefined : onChatModeChange}
                   compactModeOnPhone
                   isClarifying={false}
                   studioMode={studioMode}
@@ -358,16 +384,25 @@ export default function HeroLanding({
                   attachmentError={attachmentError}
                   isCapturingScreenshot={isCapturingScreenshot}
                   onAttachScreenshot={onAttachScreenshot}
-                  onAttachFile={onAttachFile}
+                  onAttachFile={isDocument ? undefined : onAttachFile}
                   onRemoveAttachment={onRemoveAttachment}
                   fileAttachments={isAgent ? agentAttachments : null}
-                  webSearchAvailable={webSearchAvailable}
+                  webSearchAvailable={webSearchAvailable && !isDocument}
                   webSearchProvider={webSearchProvider}
                   webSearch={webSearch}
                   onWebSearchChange={onWebSearchChange}
                   voiceInput
                 />
               </div>
+
+              {isDocument && (
+                <div className="hero-document-start animate-stagger-3">
+                  <button type="button" onClick={() => pdfInputRef.current?.click()}><FolderOpen size={17} aria-hidden="true" /> Open PDF</button>
+                  <button type="button" onClick={() => onStartDocument?.({ draft: prompt })}><FilePlus2 size={17} aria-hidden="true" /> Blank page</button>
+                  <input ref={pdfInputRef} type="file" accept="application/pdf,.pdf" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) openPdf(file); }} />
+                  <p>You can also drop a PDF here. It stays on this device unless you use the AI.</p>
+                </div>
+              )}
 
               {interruptedJob && (
                 <div role="alert" className="w-full rounded-2xl border border-amber-300 bg-amber-50/90 dark:border-amber-300/30 dark:bg-amber-500/15 p-3.5 backdrop-blur-sm animate-fade-in">
@@ -415,11 +450,11 @@ export default function HeroLanding({
 
               {needsStudio ? (
                 <p id="hero-studio-hint" className="hero-studio-hint animate-stagger-3">
-                  Choose App, Website, Game or Agent above to start.
+                  Choose App, Website, Game, Agent or Document above to start.
                 </p>
               ) : (
                 <p className="hero-kbd-hint animate-stagger-3" aria-hidden="true">
-                  <span>Press <kbd>Enter</kbd> to {isAsk ? 'send' : 'build'}</span>
+                  <span>Press <kbd>Enter</kbd> to {isAsk ? 'send' : isDocument ? 'write a document' : 'build'}</span>
                   <span className="hero-kbd-sep" />
                   <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
                 </p>

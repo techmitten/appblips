@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Box, Gamepad2, Layers, Lock, Monitor, Search, Smartphone, Sparkles } from 'lucide-react';
+import { Box, FileText, Gamepad2, Layers, Lock, Monitor, Search, Smartphone, Sparkles } from 'lucide-react';
 import useMediaQuery from '../../hooks/useMediaQuery';
 
 // A scene is a list of beats. useBeats walks through them, holds the last one,
@@ -27,7 +27,7 @@ export const on = (condition, name = 'is-on') => (condition ? ` ${name}` : '');
 
 export const STUDIOS = [
   ['app', Box, 'App', 'an app'], ['website', Monitor, 'Website', 'a website'],
-  ['game', Gamepad2, 'Game', 'a game'], ['agent', Layers, 'Agent', 'Agent'],
+  ['game', Gamepad2, 'Game', 'a game'], ['agent', Layers, 'Agent', 'Agent'], ['document', FileText, 'Document', 'a PDF'],
 ];
 
 // Before a studio is picked: the page asks for one and Send stays off.

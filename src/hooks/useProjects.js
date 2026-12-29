@@ -8,7 +8,8 @@ import { migrateChatSessions } from '../lib/chatSessions';
 import { clearStartFresh, isStartFresh, safeStorage } from '../lib/config';
 import { LANDING_PAGE, versionFiles } from '../lib/pages';
 import { isRetiredProject, normalizeStudioMode } from '../lib/constants';
-import { blobBytes, putBlobs } from '../lib/blobStore';
+import { blobBytes, deleteBlobs, putBlobs } from '../lib/blobStore';
+import { orphanedDocumentHashes } from '../lib/document/cleanup';
 import { normalizeGallery } from '../lib/galleryImages';
 import { normalizeSeoProfile } from '../lib/seo';
 import { normalizeChatUsage } from '../lib/tokenUsage';
@@ -29,7 +30,7 @@ export default function useProjects({ workspace }) {
     versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, singleFileProject, galleryImages, seoProfile, chatUsageRef,
     setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setGalleryImages, setSeoProfile, setChatUsage,
     setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt,
-    setIsResumingProject, clearStreamingState, setAgentSession,
+    setIsResumingProject, clearStreamingState, setAgentSession, setDocumentSession,
   } = workspace;
 
   // Agent chats (studioMode 'agent', components/AgentWorkspace.jsx) have no
@@ -38,6 +39,14 @@ export default function useProjects({ workspace }) {
   const openAgentChat = useCallback((projectId, agent) => {
     setAgentSession?.({ key: `${projectId}:${Date.now()}`, projectId, saved: agent || { items: [], messages: [] } });
   }, [setAgentSession]);
+
+  // Document projects (studioMode 'document', components/document/) keep
+  // theirs in `data.document`: the PDFs' hashes and the list of edits.
+  const openSession = useCallback((projectId, data) => {
+    if (data.studioMode === 'agent') openAgentChat(projectId, data.agent);
+    else setAgentSession?.(null);
+    setDocumentSession?.(data.studioMode === 'document' ? { key: `${projectId}:${Date.now()}`, projectId, saved: data.document || null } : null);
+  }, [openAgentChat, setAgentSession, setDocumentSession]);
 
   // Adopting a project (load or save) cancels a pending start-fresh marker:
   // once a project is anchored, the next reload should come back to it.
@@ -91,8 +100,7 @@ export default function useProjects({ workspace }) {
       setCurrentChatSessionId(migrated.currentChatSessionId);
       setStudioMode(normalizeStudioMode(projectData.studioMode));
       setSingleFileProject(projectData.singleFile === true);
-      if (projectData.studioMode === 'agent') openAgentChat(projectId, projectData.agent);
-      else setAgentSession?.(null);
+      openSession(projectId, projectData);
       // The bytes load in the background (useImageGallery); a backup restored
       // elsewhere has the list but not the images.
       setGalleryImages(normalizeGallery(projectData.images));
@@ -109,7 +117,7 @@ export default function useProjects({ workspace }) {
     } catch (err) {
       logError(`Could not load project ${projectId}`, err);
     }
-  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat, setAgentSession]);
+  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openSession]);
 
   const saveProject = useCallback(async (params = {}) => {
     const {
@@ -190,32 +198,37 @@ export default function useProjects({ workspace }) {
     }
   }, [versions, currentVersionIndex, projectName, currentProjectId, studioMode, singleFileProject, chatContextStartIndex, currentChatSessionId, chatUsageRef, loadUserProjects, setCurrentProjectId]);
 
-  // Saves an Agent chat as a project row ({ items, messages } from
-  // AgentWorkspace). -> the project id. Adopts it as the open project, like
-  // saveProject, so a reload comes back to it.
-  const saveAgentChat = useCallback(({ id, name, agent }) => {
+  // Saves an Agent chat ({ agent: { items, messages } } from AgentWorkspace)
+  // or a Document project ({ document } from DocumentWorkspace) as a project
+  // row. -> the project id. Adopts it as the open project, like saveProject,
+  // so a reload comes back to it. `adopt` false: the workspace is closing.
+  const saveSession = useCallback(({ id, name, studioMode: mode, content, adopt = true }) => {
     const projectId = id || Date.now().toString();
     try {
       const rows = readProjectRows();
       const row = {
         id: projectId,
         name,
-        data: { versions: [], currentVersionIndex: -1, studioMode: 'agent', agent },
+        data: { versions: [], currentVersionIndex: -1, studioMode: mode, ...content },
         updatedAt: new Date().toISOString(),
       };
       const index = rows.findIndex((r) => r.id === projectId);
       if (index >= 0) rows[index] = { ...row, name: rows[index].name || name };
+      // Deleted while a last save was on its way: it stays deleted.
+      else if (!adopt) return projectId;
       else rows.push(row);
       writeProjectRows(rows);
-      if (currentProjectId !== projectId) setCurrentProjectId(projectId);
-      rememberProjectId(projectId);
+      if (adopt) {
+        if (currentProjectId !== projectId) setCurrentProjectId(projectId);
+        rememberProjectId(projectId);
+      }
       loadUserProjects();
     } catch (err) {
-      logError(`Could not save Agent chat ${projectId}`, err);
+      logError(`Could not save ${mode} project ${projectId}`, err);
       const full = err?.name === 'QuotaExceededError' || /quota|exceeded/i.test(String(err?.message || ''));
       reportStorageError(full
-        ? 'This chat could not be saved: the browser\'s storage for AppBlips is full. Delete some projects and try again.'
-        : `This chat could not be saved: ${err?.message || err}.`);
+        ? `This ${mode === 'agent' ? 'chat' : 'document'} could not be saved: the browser's storage for AppBlips is full. Delete some projects and try again.`
+        : `This ${mode === 'agent' ? 'chat' : 'document'} could not be saved: ${err?.message || err}.`);
     }
     return projectId;
   }, [currentProjectId, loadUserProjects, setCurrentProjectId]);
@@ -303,8 +316,7 @@ export default function useProjects({ workspace }) {
     setCurrentChatSessionId(migrated.currentChatSessionId);
     setStudioMode(normalizeStudioMode(project.studioMode));
     setSingleFileProject(project.singleFile === true);
-    if (project.studioMode === 'agent') openAgentChat(project.id, project.agent);
-    else setAgentSession?.(null);
+    openSession(project.id, project);
     // As in loadProjectById: the gallery is per project, and the next save
     // writes whatever is loaded here into this project.
     setGalleryImages(normalizeGallery(project.images));
@@ -351,10 +363,20 @@ export default function useProjects({ workspace }) {
     }
   };
 
+  // Images and code stay behind in the browser's store as before, but a
+  // deleted Document project's PDFs are often private, so they go too.
+  const releaseDocuments = (removed, remaining) => {
+    const hashes = orphanedDocumentHashes(removed, remaining);
+    if (hashes.length) deleteBlobs(hashes).catch((err) => logError('Could not delete the files of a deleted document', err));
+  };
+
   const deleteProject = async (project) => {
     try {
       const projectId = project.id;
-      writeProjectRows(readProjectRows().filter(r => r.id !== projectId));
+      const rows = readProjectRows();
+      const remaining = rows.filter(r => r.id !== projectId);
+      writeProjectRows(remaining);
+      releaseDocuments(rows.filter(r => r.id === projectId), remaining);
 
       clearPreviewStorage(projectId);
       setMyProjects(prev => prev.filter((p) => p.id !== projectId));
@@ -381,7 +403,9 @@ export default function useProjects({ workspace }) {
           logError(`Could not clear preview storage of project ${project.id}`, err);
         }
       }
+      const removed = readProjectRows();
       writeProjectRows([]);
+      releaseDocuments(removed, []);
       await loadUserProjects();
       return allOk;
     } catch (err) {
@@ -397,7 +421,7 @@ export default function useProjects({ workspace }) {
     loadUserProjects,
     loadProject,
     saveProject,
-    saveAgentChat,
+    saveSession,
     saveChatUsage,
     renameProject,
     deleteProject,

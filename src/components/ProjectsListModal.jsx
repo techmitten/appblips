@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  FolderOpen, Search, X, Check, Pencil, Trash2, Smartphone, AppWindow, ChevronRight, Layers, Gamepad2, FileCode2, Bot, MessageSquare,
+  FolderOpen, Search, X, Check, Pencil, Trash2, Smartphone, AppWindow, ChevronRight, Layers, Gamepad2, FileCode2, Bot, MessageSquare, FileText,
 } from 'lucide-react';
 import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
@@ -16,6 +16,7 @@ const STUDIO_ICONS = {
   game: { Icon: Gamepad2, label: 'Game', tile: 'bg-violet-100 text-violet-700 ring-violet-200/80 dark:ring-violet-400/25' },
   codebase: { Icon: FileCode2, label: 'React + Vite project (no longer supported)', tile: 'bg-emerald-100 text-emerald-700 ring-emerald-200/80 dark:ring-emerald-400/25' },
   agent: { Icon: Bot, label: 'Agent chat', tile: 'bg-teal-100 text-teal-700 ring-teal-200/80 dark:ring-teal-400/25' },
+  document: { Icon: FileText, label: 'Document', tile: 'bg-amber-100 text-amber-700 ring-amber-200/80 dark:ring-amber-400/25' },
 };
 
 const FILTERS = [
@@ -24,10 +25,11 @@ const FILTERS = [
   { key: 'website', label: 'Websites' },
   { key: 'game', label: 'Games' },
   { key: 'agent', label: 'Agent' },
+  { key: 'document', label: 'Documents' },
 ];
 
 // Filters for studios that only some people use appear once there is one.
-const OPTIONAL_FILTERS = new Set(['agent']);
+const OPTIONAL_FILTERS = new Set(['agent', 'document']);
 
 const studioOf = (project) => (isRetiredProject(project) ? 'codebase' : normalizeStudioMode(project.studioMode));
 
@@ -64,6 +66,7 @@ export default function ProjectsListModal({
     website: projects.filter((p) => studioOf(p) === 'website').length,
     game: projects.filter((p) => studioOf(p) === 'game').length,
     agent: projects.filter((p) => studioOf(p) === 'agent').length,
+    document: projects.filter((p) => studioOf(p) === 'document').length,
   };
   const trimmedQuery = query.trim().toLowerCase();
   const visibleProjects = projects.filter((p) =>
@@ -362,7 +365,12 @@ export default function ProjectsListModal({
                                   {messages} message{messages !== 1 ? 's' : ''}
                                 </span>
                               );
-                            })() : (
+                            })() : studioOf(project) === 'document' ? (
+                              <span className="inline-flex items-center gap-1 max-sm:hidden">
+                                <Layers size={11} aria-hidden="true" />
+                                {project.document?.pages?.length || 0} page{project.document?.pages?.length !== 1 ? 's' : ''}
+                              </span>
+                            ) : (
                               <span className="inline-flex items-center gap-1 max-sm:hidden">
                                 <Layers size={11} aria-hidden="true" />
                                 {versionCount} version{versionCount !== 1 ? 's' : ''}

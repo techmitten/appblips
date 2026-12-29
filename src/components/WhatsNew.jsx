@@ -1,10 +1,24 @@
-import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Palette, PanelLeft, Paperclip, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Users, Video, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, Cloud, Eye, FileText, FolderUp, Gauge, GripHorizontal, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, Palette, PanelLeft, Paperclip, ShieldAlert, ShieldCheck, Smartphone, Sparkles, Users, Video, Wand2 } from 'lucide-react';
 import '../styles/app/whats-new.css';
 import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 
 // Keep announcements here so new entries can be added without changing the layout.
 // A card has one link (href + label) or several (links: [{ href, label }]).
 const UPDATES = [
+  {
+    id: 'document-studio',
+    category: 'Document studio',
+    Icon: FileText,
+    title: 'Edit PDFs in the new Document studio.',
+    description: 'Open a PDF to change its text, fill in and create form fields, sign, redact for good, and move, merge or split pages. The AI can suggest changes that you accept one by one, or write a new document from a description. Export to PDF, Word or pictures.',
+    highlights: [
+      'Edit existing text, add your own, sign and redact',
+      'AI changes wait for your approval',
+      'Export to PDF (with a password if you like), Word, PNG or JPEG',
+    ],
+    href: `${DOCS_URL}features/documents`,
+    label: 'Read the Document studio guide',
+  },
   {
     id: 'android-publishing-removed',
     category: 'Notice',

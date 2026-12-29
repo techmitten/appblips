@@ -21,7 +21,7 @@ function Home({ studio = 'app', sending = false, ready = false, children }) {
     <div className="mp-screen">
       <div className="mp-top"><Logo /><b>{label ? `${label} Studio` : 'New project'}</b><span className="mk-grow" /><MenuKey /></div>
       <div className="mk-main mk-home">
-        <h2>{studio === 'agent' ? 'Live ' : 'Let’s build '}<em key={noun}>{noun || 'the future'}</em></h2>
+        <h2>{studio === 'agent' ? 'Live ' : studio === 'document' ? 'Edit ' : 'Let’s build '}<em key={noun}>{noun || 'the future'}</em></h2>
         <p>Describe it. Build it. Publish it.</p>
         <div className="mk-composer is-home" data-spot="composer">
           <div className={`mk-studios${on(studio === NO_PICK, 'is-waiting')}`}>
@@ -39,7 +39,7 @@ function Home({ studio = 'app', sending = false, ready = false, children }) {
             </div>
           </div>
         </div>
-        <p className={`mk-home-hint${on(studio === NO_PICK)}`}>Choose App, Website, Game or Agent above to start.</p>
+        <p className={`mk-home-hint${on(studio === NO_PICK)}`}>Choose App, Website, Game, Agent or Document above to start.</p>
       </div>
     </div>
   );
@@ -161,11 +161,11 @@ function Drawer({ open, history = null, version, end = false, lit = null }) {
 }
 
 function StudiosScene() {
-  const { beat, loop } = useBeats([1200, 1000, 1500, 1400, 1400, 1400, 900, 2600]);
-  const studio = [NO_PICK, NO_PICK, 'app', 'website', 'game', 'agent', 'agent', 'app'][beat];
-  const next = ['app', 'app', 'app', 'website', 'game', 'agent', 'app', 'app'][beat];
+  const { beat, loop } = useBeats([1200, 1000, 1500, 1400, 1400, 1400, 1400, 900, 2600]);
+  const studio = [NO_PICK, NO_PICK, 'app', 'website', 'game', 'agent', 'document', 'document', 'app'][beat];
+  const next = ['app', 'app', 'app', 'website', 'game', 'agent', 'document', 'app', 'app'][beat];
   return (
-    <Mock phone key={loop} point={beat < 1 ? null : `studio-${next}`} click={beat >= 2 && beat !== 6}>
+    <Mock phone key={loop} point={beat < 1 ? null : `studio-${next}`} click={beat >= 2 && beat !== 7}>
       <Home studio={studio} />
     </Mock>
   );

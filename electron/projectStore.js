@@ -9,7 +9,8 @@
 //     app-data.json  the generated app's own localStorage (lib/previewStorage.js)
 //     site/*.html    the current version's pages, rewritten on every save. A
 //                    read-only convenience copy: project.json is the source of truth.
-//     blobs/<sha256> My images uploads and the screenshots a code review cites
+//     blobs/<sha256> My images uploads, a Document project's PDFs and pictures,
+//                    and the screenshots a code review cites
 //                    as evidence (qualityReview.problems[].photo,
 //                    lib/reviewPhotos.js), stored once each and referenced by
 //                    hash. React + Vite projects (no longer supported) also kept
@@ -26,6 +27,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve, sep } from 'node:path';
 import { versionFiles, validateFileName, MAX_FILES } from '../src/lib/pages.js';
 import { HASH_RE } from '../src/lib/projectPaths.js';
+import { storedHashes } from '../src/lib/document/model.js';
 
 export const PROJECT_FILE = 'project.json';
 export const APP_DATA_FILE = 'app-data.json';
@@ -92,10 +94,10 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const isCodebaseRow = (row) => row?.data?.studioMode === 'codebase';
 
 // Every blob a row references: its versions (review photos, and the files of
-// a React + Vite project saved before they were retired) and the images
-// uploaded to its gallery ("My images").
+// a React + Vite project saved before they were retired), the images
+// uploaded to its gallery ("My images") and a Document project's PDFs.
 function referencedBlobs(row) {
-  const hashes = new Set();
+  const hashes = storedHashes(row?.data?.document);
   for (const image of Array.isArray(row?.data?.images) ? row.data.images : []) {
     if (typeof image?.hash === 'string' && HASH_RE.test(image.hash)) hashes.add(image.hash);
   }

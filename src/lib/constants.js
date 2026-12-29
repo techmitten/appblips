@@ -54,6 +54,16 @@ export const STUDIO_MODES = {
     defaultPreviewMode: 'fill',
     description: 'An assistant with its own Linux computer — runs code, installs packages and works with files for you.',
   },
+  // A PDF editor (components/document/DocumentWorkspace.jsx). Everything but
+  // the AI happens on the device.
+  document: {
+    key: 'document',
+    label: 'Document',
+    article: 'document',
+    untitledName: 'Untitled Document',
+    defaultPreviewMode: 'fill',
+    description: 'Edit, sign, redact and export PDFs — with an AI that suggests changes or writes new documents.',
+  },
 };
 
 // studioMode on the home page before the user picks a studio tab. Nothing can be

@@ -8,7 +8,8 @@
 //               projects: [{ row, appData, images }] }
 // where `row` is exactly a localStorage['orion-projects'] row, `appData` the
 // generated app's storage map (lib/previewStorage.js), or null, and `images`
-// (when it has any) the bytes of its My images as { sha256: base64 }. The row
+// (when it has any) the bytes of its My images and of a Document project's
+// PDFs as { sha256: base64 }. The row
 // only lists those by hash. Backups made before `images` existed don't have it.
 //
 // An imported file is treated as untrusted input: anything malformed is
@@ -17,6 +18,7 @@ import { validateFileName } from './pages.js';
 import { normalizeGallery } from './galleryImages.js';
 import { sha256Hex } from './hash.js';
 import { base64ToBytes, bytesToBase64 } from './siteImages.js';
+import { documentHashes } from './document/model.js';
 
 export const BACKUP_FORMAT = 'aicodezero-backup';
 // fixed AppBlips id: backups made under the AI Code Zero name still restore.
@@ -49,7 +51,8 @@ export function buildBackup(rows, appDataFor, now = new Date()) {
   };
 }
 
-const imageHashes = (row) => [...new Set(normalizeGallery(row?.data?.images).map((image) => image.hash))];
+// The stored files a project needs: its images, and a Document project's PDFs.
+const imageHashes = (row) => [...new Set([...normalizeGallery(row?.data?.images).map((image) => image.hash), ...documentHashes(row?.data?.document)])];
 
 // Adds the bytes of every project's My images to a backup from buildBackup.
 // loadBlobs(projectId, hashes) and bytesOf(hash) are blobStore.js's

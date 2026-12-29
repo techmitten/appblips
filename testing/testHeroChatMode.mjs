@@ -48,7 +48,7 @@ try {
     const askIcon = hero.getByRole('button', { name: 'Ask mode. Switch to Build' });
     await prompt.fill(question);
     // No studio is picked for the user, and nothing sends until one is.
-    await expect(page.locator('.hero-studio-link')).toHaveText(['App', 'Website', 'Game', 'Agent']);
+    await expect(page.locator('.hero-studio-link')).toHaveText(['App', 'Website', 'Game', 'Agent', 'Document']);
     await expect(page.locator('.hero-studio-link[aria-pressed="true"]')).toHaveCount(0);
     await expect(page.locator('#hero-studio-hint')).toBeVisible();
     await expect(hero.getByRole('button', { name: 'Choose a studio first', exact: true })).toBeDisabled();

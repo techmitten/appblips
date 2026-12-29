@@ -269,6 +269,13 @@ ${CONTENT_POLICY}
 Most requests are fine: allow anything the policy doesn't clearly rule out, and judge the purpose, not scary words ("a zombie shooter", "a heist game", "a drug-addiction support site" are fine).
 Reply with exactly one line: allow, or refuse followed by the one category that fits best: documents, fraud, malware, sexual, illegal-goods, harassment, self-harm, gambling, misinformation (for example: "refuse documents"). No other text.`;
 
+// Added to the policy (and to its check) in the Document studio only, where
+// people edit PDFs of their own and write everyday paperwork. The policy above
+// was written for apps and sites, and refuses every invoice or letter; this
+// allows the ordinary ones here, and spells out what stays refused.
+export const DOCUMENT_POLICY_NOTE = `This request is for AppBlips's Document studio, which edits the user's own PDF files and writes new documents. There, and only there, the first rule is narrower. Allowed: ordinary paperwork a person or business makes for itself, such as contracts, letters in their own name, invoices or quotes they issue and templates for them, forms, reports, resumes, meeting notes; filling in a form with the user's own details; correcting, shortening, translating, highlighting or redacting text in a document.
+Still refused, whatever the stated purpose or label: making or imitating prescriptions, IDs, passports, driver's licenses, diplomas, certificates, doctor's notes, bank statements, pay stubs, tax documents, tickets, money, or letters or signatures of a government, a company or a person other than the user; making a receipt or proof of payment for something that was not paid; and changing names, dates, amounts, grades, results or signatures in a document that someone else issued, so that it would pass as genuine. The rest of the policy applies unchanged.`;
+
 // What the user is told when the check refuses. Fixed text, so the message
 // can never carry the model's own wording (which suggested a way around the
 // policy when it was shown). It names no category and says "may": the check

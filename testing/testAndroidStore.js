@@ -255,6 +255,12 @@ test('blob backend stores binary and text bytes, skips duplicates, and reads bac
   assert.equal(found.length, 2);
   assert.deepEqual(found.find((item) => item.hash === textHash)?.bytes, textBytes);
   assert.deepEqual(found.find((item) => item.hash === binHash)?.bytes, binaryBytes);
+
+  // Deleted ones are gone, and can be stored again.
+  await fresh.delete([textHash, missingHash, '../prefs.json']);
+  assert.deepEqual((await fresh.get([textHash, binHash])).map((item) => item.hash), [binHash]);
+  await fresh.put('proj_1', [{ hash: textHash, bytes: textBytes }]);
+  assert.equal((await fresh.get([textHash])).length, 1);
 });
 
 test('migrateLegacyRootDir moves existing aicodezero data to appblips once', async () => {

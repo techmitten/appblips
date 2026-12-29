@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
+import { orphanedDocumentHashes } from '../src/lib/document/cleanup.js';
 import { addBackupImages, backupImageBytes, buildBackup, backupFileName, parseBackup, mergeBackup, validateBackupRow } from '../src/lib/projectBackup.js';
 
 const row = (id, updatedAt, files = { 'index.html': '<p>hi</p>' }) => ({
@@ -102,6 +103,16 @@ test('a backup carries My images, and says which it could not include', async ()
   assert.deepEqual([...(await backupImageBytes(projects[0]))], [[sha(LOGO), LOGO]]);
   assert.deepEqual([...(await backupImageBytes(projects[1]))], [[sha(LOGO), LOGO]]);
   assert.equal((await backupImageBytes(projects[2])).size, 0);
+});
+
+test('a backup carries a Document project\'s PDFs, and deleting projects frees only files no other uses', async () => {
+  const document = (id, ...parts) => ({ id, name: id, updatedAt: '2026-01-01T00:00:00.000Z', data: { studioMode: 'document', versions: [], document: { sources: [{ id: 's1', parts: parts.map(sha) }], pages: [], ops: [] } } });
+  const backup = buildBackup([document('d', LOGO, PHOTO)], () => null);
+  assert.deepEqual(await addBackupImages(backup, store(LOGO, PHOTO)), { missing: 0 });
+  const { projects } = parseBackup(JSON.stringify(backup));
+  assert.deepEqual([...(await backupImageBytes(projects[0])).keys()], [sha(LOGO), sha(PHOTO)]);
+  assert.deepEqual(orphanedDocumentHashes([document('d', LOGO, PHOTO)], [withImages('a', LOGO)]), [sha(PHOTO)]);
+  assert.deepEqual(orphanedDocumentHashes([withImages('a', LOGO)], []), []);
 });
 
 test('images past the size a backup can hold are counted as left out', async () => {

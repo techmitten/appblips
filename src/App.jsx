@@ -14,6 +14,7 @@ const SlideTour = lazy(loadSlideTour);
 const BuildReadyToast = lazy(() => import('./components/BuildReadyToast'));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
+const DocumentWorkspace = lazy(() => import('./components/document/DocumentWorkspace'));
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 import { createMcpToolRun, runMcp } from './lib/mcp';
@@ -276,7 +277,7 @@ export default function App({ coldStart = false }) {
   // home composer, or reopens from saved projects, and lives in its own
   // workspace outside the build pipeline: { key, prompt?, projectId?, saved? }
   // while one is open. It saves itself as a project (useProjects
-  // saveAgentChat). It runs on the user's own Pollinations sign-in, which is
+  // saveSession). It runs on the user's own Pollinations sign-in, which is
   // asked for here when it's missing or lacks the Machines permission.
   // Direct URL routes for Live Agent (/live-agent, /agent).
   const initialAgentRouteRef = useRef(null);
@@ -286,6 +287,11 @@ export default function App({ coldStart = false }) {
     initialAgentRouteRef.current = ['/live-agent', '/agent', '/live-agent/signin', '/agent/signin'].includes(cleanPath) ? 'agent' : '';
   }
 
+  // The Document studio's open PDF project (components/document/): like the
+  // Agent it has its own workspace and saves itself. { key, projectId, saved }
+  // for a saved one, { key, start } for a new one: start is { file, draft },
+  // { prompt } or {} (see useDocument.js).
+  const [documentSession, setDocumentSession] = useState(null);
   const [agentSession, setAgentSession] = useState(null);
   const [agentSignIn, setAgentSignIn] = useState(null);
   const promptAgentSignInIfNeeded = useCallback(async () => {
@@ -562,13 +568,13 @@ export default function App({ coldStart = false }) {
   // --- Projects (list / persistence) ---
   const {
     myProjects, isProjectsListOpen, setIsProjectsListOpen,
-    loadProject, saveProject, saveAgentChat, saveChatUsage, renameProject, deleteProject, deleteAllProjects,
+    loadProject, saveProject, saveSession, saveChatUsage, renameProject, deleteProject, deleteAllProjects,
   } = useProjects({
     workspace: {
       versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, singleFileProject, galleryImages, seoProfile, chatUsageRef,
       setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setGalleryImages, setSeoProfile, setChatUsage,
       setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt,
-      setIsResumingProject, clearStreamingState, setAgentSession,
+      setIsResumingProject, clearStreamingState, setAgentSession, setDocumentSession,
     },
   });
 
@@ -583,9 +589,22 @@ export default function App({ coldStart = false }) {
       for (let n = 2; isProjectNameTaken(myProjects, name); n += 1) name = `${base} (${n})`;
       setProjectName(name);
     }
-    const id = saveAgentChat({ id: projectId, name, agent });
+    const id = saveSession({ id: projectId, name, studioMode: 'agent', content: { agent } });
     setAgentSession((session) => (session ? { ...session, projectId: id } : session));
     return id;
+  };
+  // A Document project's name can be changed from the moment it opens, so it
+  // is read when saving. `adopt` false: the editor is closing.
+  const documentNameRef = useRef(projectName);
+  useEffect(() => { documentNameRef.current = projectName; }, [projectName]);
+  const handleSaveDocument = (projectId, document, adopt) => saveSession({ id: projectId, name: documentNameRef.current, studioMode: 'document', content: { document }, adopt });
+  const handleRenameDocument = (wanted) => {
+    const others = myProjects.filter((project) => project.id !== currentProjectId);
+    let name = wanted;
+    for (let n = 2; isProjectNameTaken(others, name); n += 1) name = `${wanted} (${n})`;
+    documentNameRef.current = name;
+    setProjectName(name);
+    if (currentProjectId) renameProject({ id: currentProjectId }, name);
   };
   // The import flow resets the workspace and saves in one go; calling through
   // this ref after a flushSync uses the fresh saveProject, not one that still
@@ -1910,7 +1929,7 @@ export default function App({ coldStart = false }) {
   // The studio shell (HeroLanding) shows its centered composer until the first
   // prompt is submitted (which flips isChatActive), then the same shell's stage
   // holds the build/preview workspace for good.
-  const showHero = !isChatActive && !agentSession;
+  const showHero = !isChatActive && !agentSession && !documentSession;
 
   // Opening a saved project mounts the transcript after this effect would have
   // run on an unchanged `versions.length`, so the pane stayed at the top.
@@ -2072,6 +2091,18 @@ export default function App({ coldStart = false }) {
   // `galleryCheckPrompt`: see generateAppCode (llm.js). `typed`: what the
   // user typed, for the content check; by default the chat box text less any
   // click-to-edit or Ask AI request the app put there (chatPrefillsRef).
+  // Opens the Document studio's editor on a new project.
+  const startDocument = (start) => {
+    // Named after the file, or for now untitled, but never like another project.
+    const base = start.file?.name.replace(/\.pdf$/i, '').trim().slice(0, 120) || STUDIO_MODES.document.untitledName;
+    let name = base;
+    for (let n = 2; isProjectNameTaken(myProjects, name); n += 1) name = `${base} (${n})`;
+    documentNameRef.current = name;
+    setProjectName(name);
+    setDocumentSession({ key: Date.now(), start });
+    setPrompt('');
+  };
+
   const handleGenerate = async (e, overridePrompt, isAutoFix = false, autoFixError = null, { galleryCheckPrompt = null, typed = null, resumingJob = false } = {}) => {
     e?.preventDefault();
     const currentPrompt = typeof overridePrompt === 'string' ? overridePrompt : prompt;
@@ -2086,6 +2117,10 @@ export default function App({ coldStart = false }) {
       return;
     }
     if (!currentPrompt.trim()) return;
+    if (studioMode === 'document') {
+      startDocument({ prompt: currentPrompt });
+      return;
+    }
     // The home page asks for a studio before anything can be sent.
     if (!studioMode || studioMode === NO_STUDIO) return;
 
@@ -3083,8 +3118,9 @@ export default function App({ coldStart = false }) {
   // Opening a saved project (Recents, the projects list) leaves the current
   // work too, so it asks under the same conditions.
   const requestOpenProject = (project) => {
-    if (project.id === currentProjectId && isGenerating) {
-      // Already open: nothing to switch to, and reloading would stop the build.
+    if (project.id === currentProjectId && (isGenerating || documentSession)) {
+      // Already open: nothing to switch to, and reloading would stop the build
+      // (or go back to a document's last save).
       setIsProjectsListOpen(false);
       return;
     }
@@ -3175,7 +3211,8 @@ export default function App({ coldStart = false }) {
     onRedo: handleRedo,
     onOpenApps: () => setIsProjectsListOpen(true),
     onOpenHelp: () => confirmExternal({ url: DOCS_URL, site: 'AppBlips Docs', why: 'Help and guides for AppBlips.' }),
-    isBusy: isGenerating,
+    // An open document undoes its own edits (DocumentWorkspace.jsx).
+    isBusy: isGenerating || Boolean(documentSession),
   });
 
   // Code edited by hand in the code view is saved as a normal version (like
@@ -3254,6 +3291,7 @@ export default function App({ coldStart = false }) {
 
   const resetCurrentWorkspace = (nextStudioMode = NO_STUDIO) => {
     setAgentSession(null);
+    setDocumentSession(null);
     setAgentSignIn(null);
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
@@ -3801,6 +3839,7 @@ export default function App({ coldStart = false }) {
         onNewProject={requestLeave}
         onOpenTemplates={() => setIsTemplatesOpen(true)}
         onAgentCheck={promptAgentSignInIfNeeded}
+        onStartDocument={startDocument}
         onImportSite={() => requestLeave('import')}
         // The rail's Export key: the same downloads as the preview toolbar's
         // key, offered once a build is open.
@@ -3825,12 +3864,24 @@ export default function App({ coldStart = false }) {
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}
-        onToggleBuildPane={!agentSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
+        onToggleBuildPane={!agentSession && !documentSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
         mobileView={mobileView}
-        onMobileViewChange={!agentSession && !showHero && !isResumingProject ? setMobileView : null}
+        onMobileViewChange={!agentSession && !documentSession && !showHero && !isResumingProject ? setMobileView : null}
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
-        workspace={agentSession ? (
+        workspace={documentSession ? (
+          <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
+            <DocumentWorkspace
+              key={documentSession.key}
+              projectId={documentSession.projectId || null}
+              saved={documentSession.saved || null}
+              start={documentSession.start || null}
+              name={projectName}
+              onSave={handleSaveDocument}
+              onRename={handleRenameDocument}
+            />
+          </div>
+        ) : agentSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <AgentWorkspace
               key={agentSession.key}

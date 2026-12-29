@@ -8,7 +8,7 @@
 //   appblips/prefs.json            app settings & UI preferences (safeStorage('local'))
 //   appblips/projects/<id>.json    saved project rows ({ id, name, updatedAt, data })
 //   appblips/app-data/<id>.json    each generated app's isolated storage map
-//   appblips/blobs/<sha256>        content-addressed images (My images)
+//   appblips/blobs/<sha256>        content-addressed images (My images) and Document projects' PDFs
 //
 // Factory functions accept injectable filesystem bindings so Node unit tests can
 // verify the full store without an Android device.
@@ -329,6 +329,14 @@ export function createAndroidBlobBackend({ filesystem, directory } = {}) {
         }
       }
       return out;
+    },
+
+    async delete(hashes) {
+      for (const hash of hashes) {
+        if (!HASH_RE.test(hash)) continue;
+        await deleteIfExists(filesystem, directory, `${BLOBS_DIR}/${hash}`);
+        known.delete(hash);
+      }
     },
 
     resetKnown() {

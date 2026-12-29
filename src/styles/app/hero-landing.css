@@ -514,9 +514,10 @@
 }
 
 /* The icons and labels do not fit narrow phones (up to ~479px): keep the labels.
-   The tabs stay equal widths, whatever the label length. */
+   Five equal tabs are too narrow for "Document" here, so they follow their labels. */
 @media (max-width: 479px) {
   .hero-studio-link {
+    flex: 1 1 auto;
     padding-inline: 0.125rem;
   }
 
@@ -527,7 +528,7 @@
 
 @media (max-width: 359px) {
   .hero-studio-link {
-    padding-inline: 0;
+    padding-inline: 0.125rem;
     font-size: 0.75rem;
   }
 }
@@ -1844,3 +1845,10 @@
     0 1px 2px rgb(15 23 42 / 0.12),
     0 12px 28px -14px rgb(15 23 42 / 0.42);
 }
+
+/* --- The home page's Document tab (HeroLanding.jsx) --- */
+.hero-document-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.625rem; }
+.hero-document-start button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.125rem; border: 1px solid var(--color-slate-300); border-radius: 0.875rem; background: var(--color-surface); color: var(--color-slate-900); font-family: var(--font-control); font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+.hero-document-start button:hover { background: var(--color-slate-100); }
+.hero-document-start p { flex-basis: 100%; text-align: center; font-size: 0.8125rem; color: var(--color-slate-600); }
+.hero-stage-first.is-dropping { outline: 3px dashed #2563eb; outline-offset: -10px; }
