@@ -2341,6 +2341,16 @@ export default function App({ coldStart = false }) {
           streamingReplyRef.current = '';
           return;
         }
+        if (kind === 'restart') {
+          // The reply broke off and is being asked for again from the start.
+          // The code on screen stays until the new reply's code replaces it.
+          streamingGeneratedCodeRef.current = '';
+          if (chatMode === 'ask') {
+            streamingReplyRef.current = '';
+            setStreamingReply('');
+          }
+          return;
+        }
         if (kind === 'status') {
           setGenerationStatus(isAutoFix ? automaticRepairStatus(chunk) : chunk);
           return;

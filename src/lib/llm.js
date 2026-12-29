@@ -459,8 +459,9 @@ export const generateChatReply = async ({
     reasoningEffort: CHAT_REASONING_EFFORT,
     signal,
     onChunk: (delta, kind) => {
-      // The model chose to ask: drop any reply text it streamed first.
-      if (kind === 'clear_reply') {
+      // The model chose to ask, or the request is being sent again: drop any
+      // reply text it streamed first.
+      if (kind === 'clear_reply' || kind === 'restart') {
         streamed = '';
         if (onChunk) onChunk('', 'clear_reply');
         return;
@@ -534,6 +535,18 @@ const assistantTurn = (message) => {
   return turn;
 };
 
+// An error the provider reports inside a reply it had already begun:
+// { error: { code, message } } or { error: 'message' }. The codes are HTTP
+// statuses, so the same ones are worth another try as for a whole request.
+const brokenReplyError = (error) => {
+  const message = typeof error === 'string' ? error : error?.message;
+  const err = new Error(typeof message === 'string' && message ? message : 'The AI provider reported an error. Please try again.');
+  const code = Number(error?.code);
+  err.isRateLimit = code === 429;
+  err.isNonRetryable = code >= 400 && code < 500 && code !== 408 && code !== 429;
+  return err;
+};
+
 // --- API Helper with Exponential Backoff ---
 // One console line per AI reply: why it stopped, how much text came back and
 // which tools it called. A reply with neither text nor tool calls is the usual
@@ -577,6 +590,7 @@ export const requestModelText = async ({
   // The provider accepted the request and started answering: if it then
   // fails or is stopped, the part it already did is still billed.
   let accepted = false;
+  let streamedText = false;
   // OpenRouter's id for this request (on every stream chunk), so a request
   // stopped before its usage chunk can still get its final counts.
   let generationId = null;
@@ -714,11 +728,14 @@ export const requestModelText = async ({
     };
 
     let isDone = false;
+    // The provider said the reply is complete ('[DONE]', or a finish_reason).
+    let complete = false;
+    let providerError = null;
     while (!isDone) {
       const { done, value } = await readWithTimeout();
-      if (done) break;
-      
-      buffer += decoder.decode(value, { stream: true });
+      if (done) isDone = true;
+      // The last line may come without a line break.
+      buffer += done ? `${decoder.decode()}\n` : decoder.decode(value, { stream: true });
       const lines = buffer.split('\n');
       buffer = lines.pop();
 
@@ -728,20 +745,30 @@ export const requestModelText = async ({
           const data = trimmedLine.slice(6);
           if (data === '[DONE]') {
             isDone = true;
+            complete = true;
             break;
           }
           try {
             const json = JSON.parse(data);
             if (json.usage) usage = json.usage;
+            if (json.error) {
+              providerError = json.error;
+              isDone = true;
+              break;
+            }
             // Claude's input counts, sent as it starts (anthropic.js).
             if (json.input_usage) usageTracker.reportInput(json.input_usage);
             if (!generationId && typeof json.id === 'string' && GENERATION_ID.test(json.id)) generationId = json.id;
             const delta = json.choices?.[0]?.delta;
-            if (json.choices?.[0]?.finish_reason) finishReason = json.choices[0].finish_reason;
+            if (json.choices?.[0]?.finish_reason) {
+              finishReason = json.choices[0].finish_reason;
+              complete = true;
+            }
             
             if (delta?.content) {
               endThinking();
               text += delta.content;
+              streamedText = true;
               usageTracker.streamed(delta.content.length);
               onChunk(delta.content, 'content');
             }
@@ -816,6 +843,13 @@ export const requestModelText = async ({
       }
     }
 
+    // A reply that broke off is not a short reply: taken as finished, half a
+    // page would be saved as the build.
+    if (providerError || !complete) {
+      reader.cancel().catch(() => {});
+      throw providerError ? brokenReplyError(providerError) : new Error('The AI provider stopped before its reply was finished. Please try again.');
+    }
+
     endThinking();
     usageTracker.finish(usage);
     logModelReply({ content: text, tool_calls: toolCallsBuffer.filter(Boolean) }, finishReason);
@@ -830,6 +864,8 @@ export const requestModelText = async ({
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     logWarn(`AI request failed${willRetry ? `, retrying (${retryCount + 1}/${delays.length})` : ''}`, err);
     if (willRetry) {
+      // The next try starts over, so listeners drop what this one streamed.
+      if (onChunk && streamedText) onChunk('', 'restart');
       // Cancelling during the wait ends the request, not just the next try.
       await new Promise((resolve, reject) => {
         const abort = () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); };
@@ -889,7 +925,15 @@ export const requestFullText = async ({ messages, onChunk = null, ...requestOpti
     // dropped before anything reaches the live view.
     let head = '';
     let headDone = false;
+    const shown = text;
     const forward = onChunk && ((chunk, kind) => {
+      // Only this part is asked for again; the live view keeps the others.
+      if (kind === 'restart') {
+        head = '';
+        headDone = false;
+        onChunk('', 'restart');
+        return onChunk(shown, 'content');
+      }
       if (kind !== 'content' || headDone) return onChunk(chunk, kind);
       head += chunk;
       if (head.length < 16 && !head.includes('\n')) return undefined;
@@ -1090,6 +1134,7 @@ const createMissingPages = async ({ files, targets, request, signal, onChunk, pr
   const forwardLive = onChunk
     ? (chunk, kind) => {
       if (kind === 'content') onChunk(chunk, 'page_stream');
+      else if (kind === 'restart') onChunk('', 'page_stream_reset');
       else if (kind === 'thinking_start' || kind === 'thinking_end' || kind === 'reasoning') onChunk(chunk, kind);
     }
     : null;
