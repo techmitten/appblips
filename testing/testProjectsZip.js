@@ -77,3 +77,16 @@ test('no projects means no zip', async () => {
   assert.equal(projects, 0);
   assert.equal(projectsZipName(NOW), 'aicodezero-projects-2026-11-28');
 });
+
+test('images whose file is gone are named, not dropped in silence', async () => {
+  const gone = { hash: 'd'.repeat(64), name: 'gone.png', type: 'image/png' };
+  const unused = { hash: 'e'.repeat(64), name: 'unused.png', type: 'image/png' };
+  for (const singleFile of [false, true]) {
+    const { missing, projects } = await run([{
+      id: '1', name: 'My Shop',
+      data: { studioMode: 'website', singleFile, versions: [{ files: { 'index.html': '<img src="images/logo.png"><img src="images/gone.png">' } }], images: [{ hash: IMG_HASH, name: 'logo.png', type: 'image/png' }, gone, unused] },
+    }]);
+    assert.equal(projects, 1);
+    assert.deepEqual(missing, [{ project: 'My Shop', path: 'images/gone.png' }]);
+  }
+});

@@ -4,7 +4,7 @@ import { SettingRow, SECONDARY_BUTTON } from './SettingControls';
 import { isDesktop, isAndroid, desktopBridge, ipcErrorMessage, flushProjectStore } from '../lib/desktop';
 import { readProjectRows, writeProjectRows } from '../lib/projectsStorage';
 import { loadPreviewStorage, savePreviewStorage } from '../lib/previewStorage';
-import { buildBackup, backupFileName, parseBackup, mergeBackup, isBackupable } from '../lib/projectBackup';
+import { addBackupImages, backupImageBytes, buildBackup, backupFileName, parseBackup, mergeBackup, isBackupable } from '../lib/projectBackup';
 import { logError, logWarn } from '../lib/errorLog';
 import { saveFile } from '../lib/saveFile';
 
@@ -38,15 +38,21 @@ export default function DataSettings() {
       setStatus({ kind: 'error', text: `There are no saved projects to export.${sitesNote}` });
       return;
     }
+    setStatus({ kind: 'busy', text: 'Exporting…' });
     const backup = buildBackup(rows, loadPreviewStorage);
+    let missing = 0;
     try {
+      const { ensureBlobs, blobBytes } = await import('../lib/blobStore');
+      ({ missing } = await addBackupImages(backup, { loadBlobs: ensureBlobs, bytesOf: blobBytes }));
       await saveFile(new Blob([JSON.stringify(backup)], { type: 'application/json' }), backupFileName());
     } catch (err) {
       logError('Could not save the backup', err);
       setStatus({ kind: 'error', text: err?.message || 'Could not save the backup.' });
       return;
     }
-    setStatus({ kind: 'ok', text: `Exported ${plural(rows.length, 'app')}.${sitesNote}` });
+    if (missing) logWarn(`Export all projects left out ${missing} image(s) that could not be read or did not fit`);
+    const missingNote = missing ? ` ${plural(missing, 'image')} from My images could not be included.` : '';
+    setStatus({ kind: 'ok', text: `Exported ${plural(rows.length, 'app')}.${missingNote}${sitesNote}` });
   };
 
   // Every project's current version as files (lib/projectsZip.js). Not
@@ -90,6 +96,12 @@ export default function DataSettings() {
       if (!result.added && !result.updated) {
         setStatus({ kind: 'ok', text: `Nothing to import: your saved projects are already up to date.${skippedNote}` });
         return;
+      }
+      // Images first: if they can't be stored, nothing has been imported.
+      const { putBlobs } = await import('../lib/blobStore');
+      for (const project of result.changed) {
+        const images = await backupImageBytes(project);
+        if (images.size) await putBlobs(project.row.id, images);
       }
       writeProjectRows(result.rows);
       result.appData.forEach(({ id, map }) => savePreviewStorage(id, map));
@@ -171,9 +183,9 @@ export default function DataSettings() {
       <SettingRow
         id="set-export"
         title="Export all projects"
-        description="Download every saved project, its version history and the data it has saved as one backup file."
+        description="Download every saved project, its version history, its images and the data it has saved as one backup file."
       >
-        <button type="button" onClick={exportAll} className={SECONDARY_BUTTON}>
+        <button type="button" onClick={exportAll} disabled={status?.kind === 'busy'} className={SECONDARY_BUTTON}>
           <Download size={14} aria-hidden="true" /> Export
         </button>
       </SettingRow>

@@ -12,7 +12,7 @@
 import { zipSync } from 'fflate';
 import { LANDING_PAGE, fileNames, isPageFile, pageNames, validateFileName, versionFiles } from './pages.js';
 import { slugifyName } from './helpers.js';
-import { galleryExportFiles, inlineGalleryImages, normalizeGallery } from './galleryImages.js';
+import { galleryExportFiles, galleryPath, inlineGalleryImages, normalizeGallery, referencedGalleryImages } from './galleryImages.js';
 import { isSeoEnabled, normalizeSeoProfile, seoExtraFiles } from './seo.js';
 import { EXPORT_MANIFEST_FILE, buildExportManifest, normalizeExportStudio, stampHtmlExportMarker } from './exportMarker.js';
 
@@ -71,6 +71,10 @@ export async function buildProjectsZip(rows, { loadBlobs, bytesOf, transformPage
     const images = normalizeGallery(data.images);
     if (images.length) await loadBlobs(row.id, images.map((image) => image.hash));
     const uploads = galleryExportFiles(pages, images, bytesOf);
+    const found = new Set(uploads.map((file) => file.name));
+    for (const image of referencedGalleryImages(pages, images)) {
+      if (!found.has(image.name)) missing.push({ project: name, path: galleryPath(image) });
+    }
     const outputPages = compileFiles(data.singleFile ? inlineGalleryImages(pages, uploads) : pages);
     for (const page of names) {
       const rendered = transformPage(outputPages[page]);

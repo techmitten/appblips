@@ -5,13 +5,18 @@
 // can load them in node.
 //
 // File shape: { format: 'aicodezero-backup', version: 1, exportedAt,
-//               projects: [{ row, appData }] }
-// where `row` is exactly a localStorage['orion-projects'] row and `appData`
-// the generated app's storage map (lib/previewStorage.js), or null.
+//               projects: [{ row, appData, images }] }
+// where `row` is exactly a localStorage['orion-projects'] row, `appData` the
+// generated app's storage map (lib/previewStorage.js), or null, and `images`
+// (when it has any) the bytes of its My images as { sha256: base64 }. The row
+// only lists those by hash. Backups made before `images` existed don't have it.
 //
 // An imported file is treated as untrusted input: anything malformed is
 // skipped (and counted), never half-applied.
 import { validateFileName } from './pages.js';
+import { normalizeGallery } from './galleryImages.js';
+import { sha256Hex } from './hash.js';
+import { base64ToBytes, bytesToBase64 } from './siteImages.js';
 
 export const BACKUP_FORMAT = 'aicodezero-backup';
 // fixed AppBlips id: backups made under the AI Code Zero name still restore.
@@ -21,6 +26,9 @@ export const MAX_BACKUP_PROJECTS = 1000;
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const MAX_NAME_LENGTH = 200;
 const MAX_APP_DATA_CHARS = 2 * 1024 * 1024;
+// All images in one backup. The file is one piece of text, which browsers cap
+// at about 512 MB, and base64 adds a third.
+const MAX_BACKUP_IMAGE_BYTES = 200 * 1024 * 1024;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -39,6 +47,44 @@ export function buildBackup(rows, appDataFor, now = new Date()) {
       return { row, appData: appData && Object.keys(appData).length ? appData : null };
     }),
   };
+}
+
+const imageHashes = (row) => [...new Set(normalizeGallery(row?.data?.images).map((image) => image.hash))];
+
+// Adds the bytes of every project's My images to a backup from buildBackup.
+// loadBlobs(projectId, hashes) and bytesOf(hash) are blobStore.js's
+// ensureBlobs and blobBytes. Returns { missing }: how many images could not be
+// found or did not fit, so the user can be told.
+export async function addBackupImages(backup, { loadBlobs, bytesOf }, { maxBytes = MAX_BACKUP_IMAGE_BYTES } = {}) {
+  let total = 0;
+  let missing = 0;
+  for (const entry of backup.projects) {
+    const hashes = imageHashes(entry.row);
+    if (!hashes.length) continue;
+    // One project's unreadable images must not stop the backup of the rest.
+    try { await loadBlobs(entry.row.id, hashes); } catch { /* counted below */ }
+    for (const hash of hashes) {
+      const bytes = bytesOf(hash);
+      if (!bytes || total + bytes.length > maxBytes) { missing += 1; continue; }
+      total += bytes.length;
+      (entry.images ??= {})[hash] = bytesToBase64(bytes);
+    }
+  }
+  return { missing };
+}
+
+// The images of one parsed project, as Map(hash -> bytes) for putBlobs. Only
+// ones its row lists, whose bytes match their hash.
+export async function backupImageBytes({ row, images }) {
+  const found = new Map();
+  if (!isPlainObject(images)) return found;
+  for (const hash of imageHashes(row)) {
+    if (!Object.hasOwn(images, hash) || typeof images[hash] !== 'string') continue;
+    let bytes;
+    try { bytes = base64ToBytes(images[hash]); } catch { continue; }
+    if (await sha256Hex(bytes) === hash) found.set(hash, bytes);
+  }
+  return found;
 }
 
 export const backupFileName = (now = new Date()) => `aicodezero-backup-${now.toISOString().slice(0, 10)}.json`;
@@ -78,7 +124,7 @@ export const cleanAppData = (map) => {
   return clean;
 };
 
-// Returns { projects: [{ row, appData }], skipped } or throws with a
+// Returns { projects: [{ row, appData, images }], skipped } or throws with a
 // user-facing message when the file is not a backup at all.
 export function parseBackup(text) {
   let parsed;
@@ -102,7 +148,7 @@ export function parseBackup(text) {
       skipped += 1;
       continue;
     }
-    projects.push({ row: entry.row, appData: cleanAppData(entry.appData) });
+    projects.push({ row: entry.row, appData: cleanAppData(entry.appData), images: entry.images });
   }
   skipped += Math.max(0, parsed.projects.length - MAX_BACKUP_PROJECTS);
   return { projects, skipped };
@@ -112,15 +158,18 @@ const time = (row) => Date.parse(row?.updatedAt || '') || 0;
 
 // Merges imported projects into the existing rows. A project whose id already
 // exists is replaced only when the imported copy is newer.
-// Returns { rows, added, updated, unchanged, appData: [{ id, map }] }.
+// Returns { rows, added, updated, unchanged, appData: [{ id, map }], changed }
+// where `changed` holds the entries of `projects` that were added or updated.
 export function mergeBackup(existingRows, projects) {
   const rows = existingRows.slice();
   const index = new Map(rows.map((row, i) => [row.id, i]));
   const appData = [];
+  const changed = [];
   let added = 0;
   let updated = 0;
   let unchanged = 0;
-  for (const { row, appData: map } of projects) {
+  for (const project of projects) {
+    const { row, appData: map } = project;
     const at = index.get(row.id);
     if (at === undefined) {
       index.set(row.id, rows.length);
@@ -133,7 +182,8 @@ export function mergeBackup(existingRows, projects) {
       unchanged += 1;
       continue;
     }
+    changed.push(project);
     if (map) appData.push({ id: row.id, map });
   }
-  return { rows, added, updated, unchanged, appData };
+  return { rows, added, updated, unchanged, appData, changed };
 }

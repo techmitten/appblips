@@ -14,7 +14,7 @@
 // verify the full store without an Android device.
 import { HASH_RE } from './projectPaths.js';
 import { logWarn } from './errorLog.js';
-import { bytesToBase64 } from './siteImages.js';
+import { base64ToBytes, bytesToBase64 } from './siteImages.js';
 
 const ROOT_DIR = 'appblips';
 const LEGACY_ROOT_DIR = 'aicodezero';
@@ -23,13 +23,6 @@ const APP_DATA_DIR = `${ROOT_DIR}/app-data`;
 const BLOBS_DIR = `${ROOT_DIR}/blobs`;
 const PREFS_FILE = `${ROOT_DIR}/prefs.json`;
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-
-export function base64ToBytes(base64) {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
 
 const isNotFoundError = (err) => /not\s*exist|enoent|no such file|cannot find|not found/i.test(String(err?.message || err || ''));
 
