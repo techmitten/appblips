@@ -1,7 +1,7 @@
 // Run: node testing/testTourSteps.js
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { buildHomeTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, shouldOfferBuildTour, TOUR_KEY } from '../src/lib/tourSteps.js';
+import { buildHomeTourSteps, buildSlideTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, shouldOfferBuildTour, TOUR_KEY } from '../src/lib/tourSteps.js';
 
 // Every anchor a step names must exist somewhere in the UI, or the step loses
 // its spotlight (it falls back to the next anchor, and the last one is final).
@@ -20,63 +20,64 @@ const text = (step) => [step.title, step.body, ...(step.tips || [])].join(' ');
 assert.equal(TOUR_KEY, 'appblips-tour-v2');
 assert.notEqual(HOME_TOUR_KEY, TOUR_KEY);
 
-// Home tour: the composer and studio switch, then the rail (or, on
-// narrow screens, one step for the whole menu).
-for (const wideScreen of [true, false]) {
-  const steps = buildHomeTourSteps({ wideScreen });
-  const label = `home wide=${wideScreen}`;
-  assert.deepEqual(steps.map((step) => step.id), wideScreen
-    ? ['idea', 'studios', 'start', 'saved', 'extensions', 'settings', 'finish']
-    : ['idea', 'studios', 'finish'], `${label}: steps`);
+// Slide tour (computers and tablets): every slide has a scene, and a
+// touch-only device, which has no preview size switch, skips that one.
+const scenes = readFileSync('src/components/tour/TourScenes.jsx', 'utf8').match(/const SCENES = \{([^}]+)\}/)[1];
+const slideIds = ['describe', 'studios', 'build', 'refine', 'devices', 'versions', 'share', 'yours'];
+assert.deepEqual(buildSlideTourSteps().map((step) => step.id), slideIds);
+assert.deepEqual(buildSlideTourSteps({ isForcedMobile: true }).map((step) => step.id), slideIds.filter((id) => id !== 'devices'));
+for (const step of buildSlideTourSteps()) {
+  assert.match(scenes, new RegExp(`\\b${step.id}:`), `${step.id} has a scene`);
+  assert.ok(step.title && step.body, `${step.id} has words`);
+}
+
+// Phone home tour: the composer and studio switch, then one step for the menu.
+{
+  const steps = buildHomeTourSteps();
+  assert.deepEqual(steps.map((step) => step.id), ['idea', 'studios', 'finish'], 'home: steps');
   for (const step of steps) {
-    for (const target of step.target) assert.ok(anchors.has(target), `${label}: ${step.id} targets missing anchor "${target}"`);
+    for (const target of step.target) assert.ok(anchors.has(target), `home: ${step.id} targets missing anchor "${target}"`);
     // Home steps never switch the workspace's Chat/Preview pane.
-    assert.equal(step.view, undefined, `${label}: ${step.id} has no view`);
-    // The desktop rail no longer expands: its captioned keys are always
-    // visible, so no step asks to hold it open.
-    assert.equal(step.rail, undefined, `${label}: ${step.id} has no rail flag`);
+    assert.equal(step.view, undefined, `home: ${step.id} has no view`);
   }
-  assert.match(steps.map(text).join(' '), /import/i, `${label}: mentions importing`);
-  assert.match(text(steps.at(-1)), /second tour/, `${label}: points to the build tour`);
+  assert.match(steps.map(text).join(' '), /import/i, 'home: mentions importing');
+  assert.match(text(steps.at(-1)), /second tour/, 'home: points to the build tour');
 }
 
 for (const studioMode of ['app', 'website', 'game']) {
-  for (const wideScreen of [true, false]) {
-    for (const hasCode of [true, false]) {
-      for (const isForcedMobile of [false, true]) {
-        const steps = buildTourSteps({ wideScreen, hasCode, showCodeView: true, studioMode, isForcedMobile });
-        const label = `${studioMode} wide=${wideScreen} code=${hasCode} forcedMobile=${isForcedMobile}`;
-        assert.equal(new Set(steps.map((step) => step.id)).size, steps.length, `${label}: unique ids`);
-        // Moved to the home tour.
-        for (const moved of ['idea', 'apps']) assert.ok(!steps.some((step) => step.id === moved), `${label}: no ${moved} step`);
-        assert.equal(steps[0].id, 'refine', `${label}: starts with refining`);
-        // Build/Ask sits in the build pane's header, so the build tour shows it.
-        assert.equal(steps[1].id, 'modes', `${label}: Build/Ask after refining`);
-        assert.equal(steps.some((step) => step.id === 'devices'), !isForcedMobile, `${label}: devices step`);
-        assert.equal(Boolean(steps.find((step) => step.id === 'chats')?.tips?.length), !wideScreen, `${label}: mobile new chat tip`);
-        for (const step of steps) {
-          for (const target of step.target) assert.ok(anchors.has(target), `${label}: ${step.id} targets missing anchor "${target}"`);
-          assert.equal(step.rail, undefined, `${label}: ${step.id} has no rail flag`);
-          // AI mode was removed from the composer; the tour must not offer it.
-          assert.doesNotMatch(text(step), /\bAI builds\b|Build, Ask, or AI/, `${label}: ${step.id} mentions AI mode`);
-        }
-        const share = steps.find((step) => step.id === 'share');
-        const download = steps.find((step) => step.id === 'download');
-        // The download key has its own spotlit step in every studio.
-        assert.ok(download, `${label}: download step`);
-        assert.equal(download.target[0], 'download');
-        assert.equal(share.target[0], 'publish');
-        assert.match(text(share), /Publish/);
-        // Left to right, as in the toolbar: download key, then Publish.
-        assert.equal(steps.indexOf(download) + 1, steps.indexOf(share), `${label}: download before Publish`);
-        assert.equal(/React project/.test(text(download)), studioMode === 'app', `${label}: React project choice`);
-        assert.equal(steps.some((step) => step.id === 'edit'), studioMode === 'website' && hasCode, `${label}: edit step`);
-        if (studioMode === 'website' && hasCode) {
-          assert.equal(steps.find((step) => step.id === 'edit').target[0], 'edit', `${label}: edit targets edit button`);
-        }
-        // The settings tab was renamed Connectors -> Extensions.
-        assert.match(text(steps.at(-1)), /Extensions/, `${label}: finish mentions Extensions`);
+  for (const hasCode of [true, false]) {
+    for (const isForcedMobile of [false, true]) {
+      const steps = buildTourSteps({ hasCode, showCodeView: true, studioMode, isForcedMobile });
+      const label = `${studioMode} code=${hasCode} forcedMobile=${isForcedMobile}`;
+      assert.equal(new Set(steps.map((step) => step.id)).size, steps.length, `${label}: unique ids`);
+      // Moved to the home tour.
+      for (const moved of ['idea', 'apps']) assert.ok(!steps.some((step) => step.id === moved), `${label}: no ${moved} step`);
+      assert.equal(steps[0].id, 'refine', `${label}: starts with refining`);
+      // Build/Ask sits in the build pane's header, so the build tour shows it.
+      assert.equal(steps[1].id, 'modes', `${label}: Build/Ask after refining`);
+      assert.equal(steps.some((step) => step.id === 'devices'), !isForcedMobile, `${label}: devices step`);
+      assert.ok(steps.find((step) => step.id === 'chats')?.tips?.length, `${label}: mobile new chat tip`);
+      for (const step of steps) {
+        for (const target of step.target) assert.ok(anchors.has(target), `${label}: ${step.id} targets missing anchor "${target}"`);
+        // AI mode was removed from the composer; the tour must not offer it.
+        assert.doesNotMatch(text(step), /\bAI builds\b|Build, Ask, or AI/, `${label}: ${step.id} mentions AI mode`);
       }
+      const share = steps.find((step) => step.id === 'share');
+      const download = steps.find((step) => step.id === 'download');
+      // The download key has its own spotlit step in every studio.
+      assert.ok(download, `${label}: download step`);
+      assert.equal(download.target[0], 'download');
+      assert.equal(share.target[0], 'publish');
+      assert.match(text(share), /Publish/);
+      // Left to right, as in the toolbar: download key, then Publish.
+      assert.equal(steps.indexOf(download) + 1, steps.indexOf(share), `${label}: download before Publish`);
+      assert.equal(/React project/.test(text(download)), studioMode === 'app', `${label}: React project choice`);
+      assert.equal(steps.some((step) => step.id === 'edit'), studioMode === 'website' && hasCode, `${label}: edit step`);
+      if (studioMode === 'website' && hasCode) {
+        assert.equal(steps.find((step) => step.id === 'edit').target[0], 'edit', `${label}: edit targets edit button`);
+      }
+      // The settings tab was renamed Connectors -> Extensions.
+      assert.match(text(steps.at(-1)), /Extensions/, `${label}: finish mentions Extensions`);
     }
   }
 }

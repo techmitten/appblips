@@ -1103,6 +1103,17 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                   <ellipse className="cosmos-ring-band" cx="900" cy="300" rx="880" ry="156" />
                   <ellipse className="cosmos-ring-line" cx="900" cy="300" rx="810" ry="140" />
                   <ellipse className="cosmos-ring-line is-inner" cx="900" cy="300" rx="740" ry="126" />
+                  {/* What makes the rings turn on the storage step: dust in the
+                      band and glints on the lines. pathLength makes each
+                      lap 100 units, so the CSS dashes loop without a jump. */}
+                  <g className="cosmos-ring-flow">
+                    <ellipse className="is-dust" pathLength="100" cx="900" cy="300" rx="884" ry="157" />
+                    <ellipse className="is-dust is-fine" pathLength="100" cx="900" cy="300" rx="875" ry="154" />
+                    <ellipse className="is-tail" pathLength="100" cx="900" cy="300" rx="810" ry="140" />
+                    <ellipse className="is-glint" pathLength="100" cx="900" cy="300" rx="810" ry="140" />
+                    <ellipse className="is-tail is-inner" pathLength="100" cx="900" cy="300" rx="740" ry="126" />
+                    <ellipse className="is-glint is-inner" pathLength="100" cx="900" cy="300" rx="740" ry="126" />
+                  </g>
                 </g>
               </svg>
               {step === 'ai' && slide.dir === 'forward' && <span className="cosmos-ping"><i /><i /><i /></span>}

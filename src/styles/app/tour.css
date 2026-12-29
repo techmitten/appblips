@@ -1,4 +1,5 @@
-/* Optional workspace walkthrough, portaled above the app's modal stack.
+/* The phone tour, portaled above the app's modal stack. Larger screens get the
+   slide tour (slide-tour.css).
    Geometry comes from useTourGeometry; everything here is presentation. */
 :root {
   --tour-ring: var(--color-indigo-400);
@@ -20,7 +21,7 @@
   --tour-card-bg: #222;
 }
 /* Unlayered, so this beats the bg-surface utility on the same elements. */
-:is(html.dark, .force-dark) :is(.tour-card, .tour-arrow, .tour-invite, .tour-prompt) { background-color: var(--tour-card-bg); }
+:is(html.dark, .force-dark) :is(.tour-card, .tour-invite, .tour-prompt) { background-color: var(--tour-card-bg); }
 :is(html.dark, .force-dark) .tour-tips { background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.78); }
 
 .tour-layer { position: fixed; inset: 0; z-index: 90; isolation: isolate; }
@@ -60,32 +61,9 @@
   box-shadow: 0 24px 48px -12px rgb(var(--shadow-color) / 0.35), 0 0 0 1px var(--hairline);
   overflow-y: auto;
   overscroll-behavior: contain;
-  transition: left 0.45s var(--tour-ease), top 0.45s var(--tour-ease);
-  animation: tour-card-in 0.35s var(--tour-ease);
 }
 .tour-card:focus { outline: none; }
-/* Desktop and tablet: docked in a corner (useTourGeometry), so it doesn't
-   slide between steps; only the spotlight moves. */
-.tour-card[data-placement='dock'] { transition: none; }
-/* The arrow must poke out of the card, so the card can't clip it -- but it
-   also scrolls if a step is taller than the viewport. Only the floating card
-   gets an arrow, and it only overflows when the viewport is tiny. */
-.tour-card:has(.tour-arrow) { overflow: visible; }
-
-.tour-arrow {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--tour-card-border);
-  transform: translate(-50%, -50%) rotate(45deg);
-  pointer-events: none;
-}
-.tour-card[data-placement='bottom'] .tour-arrow { top: 0; border-right: 0; border-bottom: 0; }
-.tour-card[data-placement='top'] .tour-arrow { top: 100%; border-left: 0; border-top: 0; }
-.tour-card[data-placement='right'] .tour-arrow { left: 0; border-top: 0; border-right: 0; }
-.tour-card[data-placement='left'] .tour-arrow { left: 100%; border-bottom: 0; border-left: 0; }
-
-/* Phones: a bottom sheet. The spotlight still moves; the card stays put. */
+/* A bottom sheet. The spotlight still moves; the card stays put. */
 .tour-card-sheet {
   left: 0; right: 0; bottom: 0; top: auto;
   width: auto;
@@ -94,7 +72,7 @@
   padding-left: max(20px, env(safe-area-inset-left));
   padding-right: max(20px, env(safe-area-inset-right));
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
-  animation-name: tour-sheet-in;
+  animation: tour-sheet-in 0.35s var(--tour-ease);
 }
 .tour-card-sheet .tour-step-body:not(.is-current) { display: none; }
 /* Docked on top when a bottom sheet would cover the anchor (the prompt dock). */
@@ -150,7 +128,6 @@
 @media (hover: none) { .tour-kbd-hint { display: none; } }
 
 
-@keyframes tour-card-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes tour-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes tour-sheet-drop { from { transform: translateY(-100%); } to { transform: none; } }
 /* A plain fade between steps: no sideways slide, which read as a shake. */
@@ -163,7 +140,7 @@
 }
 .tour-prompt::backdrop { background: var(--tour-scrim); }
 
-/* First-build invitation: a floating toast, so it never shifts the layout. */
+/* "Your build is ready": a floating toast, so it never shifts the layout. */
 .tour-invite {
   position: fixed;
   right: 20px;
@@ -207,7 +184,7 @@
 @keyframes tour-invite-out { from { opacity: 1; } to { opacity: 0; transform: translateY(8px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tour-spotlight, .tour-card, .tour-dot-mark, .tour-button { transition: none; }
+  .tour-spotlight, .tour-dot-mark, .tour-button { transition: none; }
   .tour-spotlight::after { animation: none; }
   .tour-card, .tour-card-sheet, .tour-card-sheet[data-placement='sheet-top'], .tour-step-body, .tour-invite { animation: none; }
   .tour-invite.is-leaving { animation: none; opacity: 0; }

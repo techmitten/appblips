@@ -1,19 +1,18 @@
 // Guided-tour content and persistence. Pure, so the step lists can be
 // reasoned about (and tested) without React or the DOM.
 //
-// The tour comes in two parts. The home tour (buildHomeTourSteps) covers the
-// home page: the composer, the studio switch, then the side rail key by key. The build
-// tour (buildTourSteps) covers the workspace once a build exists: Build/Ask,
-// preview, versions, download, share and chats. Each part remembers on its
-// own whether it was seen.
+// Computers and tablets get one slide tour (buildSlideTourSteps) with drawn
+// scenes, so it needs no build and no anchors. Phones get a spotlight tour in
+// two parts: the home tour (buildHomeTourSteps) covers the home page, the
+// build tour (buildTourSteps) the workspace once a build exists. Each part
+// remembers on its own whether it was seen; the slide tour marks both.
 //
-// Each step names one or more `data-tour` anchors, tried in order: several
+// Each phone step names one or more `data-tour` anchors, tried in order: several
 // controls only render after a first build or at wide widths, so a step falls
 // back to a broader anchor rather than losing its spotlight. `view` switches
 // the mobile pane before the step is measured.
 
 import { safeStorage } from './config.js';
-import { SHORTCUT_HINTS } from './shortcuts.js';
 
 // The build tour keeps the key of the single tour it grew out of (bumped
 // from v1 when that was rewritten), so people who already finished or
@@ -50,23 +49,63 @@ export function hasBuildToTour(versions) {
   return Array.isArray(versions) && versions.some((v) => v && v.editMode !== 'clarify' && v.editMode !== 'ask');
 }
 
+// The slide tour. Each id names its scene (components/tour/TourScenes.jsx).
+export function buildSlideTourSteps({ isForcedMobile = false } = {}) {
+  return [
+    {
+      id: 'describe',
+      title: 'Describe what you want',
+      body: 'Say who it’s for and what it should do. Type it, speak it, or attach an image to show what you mean.',
+    },
+    {
+      id: 'studios',
+      title: 'Pick a studio',
+      body: 'Choose App, Website, Game or Agent. It decides how AppBlips builds your idea, and switching keeps what you’ve typed.',
+    },
+    {
+      id: 'build',
+      title: 'Watch it come to life',
+      body: 'AppBlips builds it and runs it right here, so you can click, type and test it straight away.',
+    },
+    {
+      id: 'refine',
+      title: 'Keep refining',
+      body: 'Each message changes your project in place. Switch to Ask for answers without changes. On websites, Edit Mode lets you click any text and rewrite it yourself.',
+    },
+    // Touch-only devices always preview as a phone, with no size switch.
+    ...(isForcedMobile ? [] : [{
+      id: 'devices',
+      title: 'Check every screen size',
+      body: 'Switch the preview between phone, tablet and desktop to see how it looks everywhere.',
+    }]),
+    {
+      id: 'versions',
+      title: 'Every change is a version',
+      body: 'Don’t like a change? Step back, or restore any earlier version from History. Your work saves automatically.',
+    },
+    {
+      id: 'share',
+      title: 'Share it with anyone',
+      body: 'Publish puts it online at a free surge.sh address you can send to anyone. Or download it and host it anywhere.',
+    },
+    {
+      id: 'yours',
+      title: 'Make it yours',
+      body: 'Extensions add services like contact forms, payments and analytics. Settings holds your AI provider and theme. Replay this tour from Help any time.',
+    },
+  ];
+}
+
 // The home page, before anything is built.
-export function buildHomeTourSteps({ wideScreen }) {
-  const steps = [
+export function buildHomeTourSteps() {
+  return [
     {
       id: 'idea',
       icon: 'idea',
       target: ['prompt'],
       title: 'Describe what you want',
       body: 'Say who it is for and what it should do. AppBlips builds it and runs it right here, then you refine it one message at a time.',
-      tips: wideScreen
-        ? [
-          'Attach an image to show what you mean, or use the mic to speak.',
-          'Enter sends, Shift + Enter adds a new line.',
-        ]
-        : [
-          'Attach an image to show what you mean, or use the mic to speak.',
-        ],
+      tips: ['Attach an image to show what you mean, or use the mic to speak.'],
     },
     {
       id: 'studios',
@@ -76,56 +115,9 @@ export function buildHomeTourSteps({ wideScreen }) {
       body: 'Choose App, Website, Game or Agent before you send your first prompt. It decides how AppBlips builds your idea.',
       tips: ['Switching keeps what you have typed.'],
     },
-  ];
-  if (wideScreen) {
-    // The side rail, key by key. Its keys carry their own captions, so the
-    // steps point straight at them.
-    steps.push(
-      {
-        id: 'start',
-        icon: 'start',
-        target: ['start'],
-        title: 'Start something new',
-        body: 'Start a new project here, or import an AppBlips export: an HTML file or a multi-file .zip.',
-      },
-      {
-        id: 'saved',
-        icon: 'apps',
-        target: ['apps'],
-        title: 'Your work, saved',
-        body: `Everything saves automatically. Projects (${SHORTCUT_HINTS.apps}) opens all your saved work, ready to reopen, rename or delete.`,
-        tips: ['Settings → Data backs them all up to a file.'],
-      },
-      {
-        id: 'extensions',
-        icon: 'extensions',
-        target: ['extensions'],
-        title: 'Add real services',
-        body: 'Extensions connect what you build to services like contact forms, payments, analytics, live chat and AI images. Turn one on and AppBlips wires it in for you.',
-      },
-      {
-        id: 'settings',
-        icon: 'settings',
-        target: ['settings'],
-        title: 'Make it yours',
-        body: 'Settings holds your AI provider and key, the model and its reasoning, the theme and chat font, and tools like SEO and My images.',
-        tips: ['Every AI request runs on your own key.'],
-      },
-      {
-        id: 'finish',
-        icon: 'finish',
-        target: ['help'],
-        title: 'Help is always here',
-        body: `The Help menu has the full docs (${SHORTCUT_HINTS.help}), this tour to replay, What’s New for recent updates, Contact and Send feedback to reach the team.`,
-        tips: [
-          'Once you have a build, a second tour walks through the workspace.',
-        ],
-      },
-    );
-  } else {
     // One step for the whole drawer: highlighting the same closed hamburger
     // twice in a row reads as the tour being stuck.
-    steps.push({
+    {
       id: 'finish',
       icon: 'menu',
       target: ['menu'],
@@ -135,12 +127,11 @@ export function buildHomeTourSteps({ wideScreen }) {
         'Settings, Extensions, Help, What’s New and this tour live here too.',
         'Once you have a build, a second tour walks through the workspace.',
       ],
-    });
-  }
-  return steps;
+    },
+  ];
 }
 
-export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
+export function buildTourSteps({ hasCode, showCodeView, studioMode, isForcedMobile = false }) {
   const site = studioMode === 'website';
   const game = studioMode === 'game';
   const noun = site ? 'site' : game ? 'game' : 'app';
@@ -176,7 +167,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     view: 'preview',
     title: `Try it live`,
     body: `Preview runs your ${noun} for real, so you can click, type, and test as you go.${site ? ' Links between pages work, and the page menu jumps between them.' : ''}${showCodeView ? ' The Code tab shows the generated HTML.' : ''}`,
-    tips: wideScreen ? undefined : ['Use Chat and Preview at the top to switch panels.'],
+    tips: ['Use Chat and Preview at the top to switch panels.'],
   });
 
   if (!isForcedMobile) {
@@ -186,9 +177,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
       target: ['devices', 'tools', 'preview'],
       view: 'preview',
       title: 'Check every screen size',
-      body: wideScreen
-        ? 'Switch between phone, tablet, and desktop frames. Beside them, rotate a phone or tablet, use Full size to fill the whole preview area, or reload. Zoom sits on the right.'
-        : 'Preview tools switch between phone, tablet, and desktop frames, and add rotation, Full size, and zoom.',
+      body: 'Preview tools switch between phone, tablet, and desktop frames, and add rotation, Full size, and zoom.',
     });
   }
 
@@ -209,9 +198,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     target: ['versions', 'tools', 'history', 'preview'],
     view: 'preview',
     title: 'Every change is a version',
-    body: wideScreen
-      ? `Step back and forward here (${SHORTCUT_HINTS.undo} / ${SHORTCUT_HINTS.redo}). History in the side panel lists every checkpoint, grouped by chat session.`
-      : 'Preview tools step back and forward through versions. History in the menu lists every checkpoint, grouped by chat session.',
+    body: 'Preview tools step back and forward through versions. History in the menu lists every checkpoint, grouped by chat session.',
   });
 
   // The download key, then Publish: left to right as they sit in the toolbar.
@@ -242,37 +229,22 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     view: 'chat',
     title: 'Fresh chat, same project',
     body: 'Start a new chat when the conversation gets long or you change direction. Your versions stay; the model just starts from the current code with a clean slate.',
-    tips: wideScreen ? undefined : ['Open the menu and tap New chat once you have a build.'],
+    tips: ['Open the menu and tap New chat once you have a build.'],
   });
 
-  if (wideScreen) {
-    steps.push({
-      id: 'finish',
-      icon: 'finish',
-      target: ['history', 'help'],
-      title: 'You are ready',
-      body: `History lists every checkpoint of this ${noun}, grouped by chat; click one to restore it. Exit, at the bottom of the side panel, closes the project and returns to the home page. You can replay this tour from Help any time.`,
-      tips: [
-        'Settings: theme, chat font, Code tab, AI provider and reasoning.',
-        'Settings → Extensions adds services like contact forms, payments, analytics, live chat and AI images; Settings → Tools has SEO and My images.',
-        `Help has the full docs (${SHORTCUT_HINTS.help}), What’s New and Send feedback.`,
-      ],
-    });
-  } else {
-    // One step for the whole drawer: highlighting the same closed hamburger
-    // several times in a row reads as the tour being stuck.
-    steps.push({
-      id: 'finish',
-      icon: 'menu',
-      target: ['menu'],
-      title: 'Everything else is in the menu',
-      body: `History lists every checkpoint of this ${noun}, and Exit closes the project and returns to the home page.`,
-      tips: [
-        'Projects: reopen a recent one, or open All projects to rename or delete.',
-        'Settings (including Extensions and Tools) and Help live here too.',
-        'Take the tour replays this walkthrough.',
-      ],
-    });
-  }
+  // One step for the whole drawer: highlighting the same closed hamburger
+  // several times in a row reads as the tour being stuck.
+  steps.push({
+    id: 'finish',
+    icon: 'menu',
+    target: ['menu'],
+    title: 'Everything else is in the menu',
+    body: `History lists every checkpoint of this ${noun}, and Exit closes the project and returns to the home page.`,
+    tips: [
+      'Projects: reopen a recent one, or open All projects to rename or delete.',
+      'Settings (including Extensions and Tools) and Help live here too.',
+      'Take the tour replays this walkthrough.',
+    ],
+  });
   return steps;
 }

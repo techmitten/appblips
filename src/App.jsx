@@ -11,6 +11,7 @@ const InsertMenu = lazy(() => import('./components/InsertMenu'));
 const GuidedTour = lazy(() => import('./components/GuidedTour'));
 import { getTourState, hasBuildToTour, setTourState } from './lib/tourSteps';
 const HomeTourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.HomeTourInvitation })));
+const SlideTour = lazy(() => import('./components/SlideTour'));
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
@@ -68,7 +69,8 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, NO_STUDIO, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
+import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout, PHONE_QUERY } from './lib/config';
+import useMediaQuery from './hooks/useMediaQuery';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -225,8 +227,9 @@ export default function App({ coldStart = false }) {
     setIsSettingsOpen(false);
     setDesktopOnboarding({ loading: false, info, replay: true });
   };
-  // Which part of the guided tour is open: 'home' (the home page) or 'build'
-  // (the workspace), or null (lib/tourSteps.js).
+  // Which tour is open: 'slides' (computers and tablets), 'home' or 'build'
+  // (phones: the home page, the workspace), or null (lib/tourSteps.js).
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [tourPart, setTourPart] = useState(null);
   const [lastCompletedBuildId, setLastCompletedBuildId] = useState(null);
   const [homeTourSeen, setHomeTourSeen] = useState(() => getTourState('home') != null);
@@ -3354,9 +3357,15 @@ export default function App({ coldStart = false }) {
     window.location.reload();
   };
 
-  // The part for the page you are on: the home tour before a build exists,
-  // the build tour after.
+  // Slides, or on a phone the part for the page you are on: the home tour
+  // before a build exists, the build tour after.
   const startTour = () => {
+    if (!isPhone) {
+      setHomeTourSeen(true);
+      tourLayoutRef.current = null;
+      setTourPart('slides');
+      return;
+    }
     if (showHero) {
       setHomeTourSeen(true);
       tourLayoutRef.current = null;
@@ -3541,13 +3550,24 @@ export default function App({ coldStart = false }) {
     </Suspense>
   );
 
+  // First visit: the slides open by themselves; a phone asks first. Someone
+  // who has already seen either phone part isn't interrupted.
+  const offerHomeTour = showHero && !homeTourSeen && !tourPart && !splashVisible && !legalGate
+    && !isResumingProject && !isGenerating && !isSettingsOpen;
+  if (offerHomeTour && !isPhone) {
+    setHomeTourSeen(true);
+    if (getTourState('build') == null) setTourPart('slides');
+  }
+  // The phone tour points at phone controls, so a window that outgrows them
+  // mid-tour moves on to the slides (which fit any size).
+  if (!isPhone && (tourPart === 'home' || tourPart === 'build')) setTourPart('slides');
+
   return (
     <>
     {splashOverlay}
     <div className="app-shell fixed inset-0 overflow-hidden bg-slate-50 flex flex-col font-sans">
 
-      {showHero && !homeTourSeen && !tourPart && !splashVisible && !legalGate
-        && !isResumingProject && !isGenerating && !isSettingsOpen && (
+      {offerHomeTour && isPhone && (
           <Suspense fallback={null}>
             <HomeTourInvitation onStart={startTour} onDecline={declineHomeTour} />
           </Suspense>
@@ -3555,7 +3575,6 @@ export default function App({ coldStart = false }) {
       {!isResumingProject && !showHero && !agentSession && !tourPart && hasBuildToTour(versions) && (
         <Suspense fallback={null}>
           <TourInvitation
-            onStart={startTour}
             onPreview={() => {
               setActiveTab('preview');
               setMobileView('preview');
@@ -3566,7 +3585,12 @@ export default function App({ coldStart = false }) {
           />
         </Suspense>
       )}
-      {tourPart && (
+      {tourPart === 'slides' && (
+        <Suspense fallback={null}>
+          <SlideTour onClose={closeTour} isForcedMobile={isForcedMobile} />
+        </Suspense>
+      )}
+      {tourPart && tourPart !== 'slides' && (
         <Suspense fallback={null}>
           <GuidedTour key={tourPart} part={tourPart} onClose={closeTour} onViewChange={setMobileView} hasCode={Boolean(generatedCode)} showCodeView={showCodeView} studioMode={studioMode} isForcedMobile={isForcedMobile} />
         </Suspense>
@@ -3819,7 +3843,7 @@ export default function App({ coldStart = false }) {
         chatSessions={chatSessions}
         currentVersionIndex={currentVersionIndex}
         onSwitchVersion={switchVersion}
-        onStartTour={agentSession ? null : startTour}
+        onStartTour={agentSession && isPhone ? null : startTour}
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}

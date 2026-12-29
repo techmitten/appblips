@@ -3,28 +3,18 @@ import '../styles/app/tour.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, ArrowRight, Check, Compass, Download, FolderOpen, History, LayoutGrid, Menu, MessageSquarePlus, MonitorSmartphone,
-  MousePointerClick, PartyPopper, Play, Plug, Plus, Repeat2, Settings, Share2, Sparkles, X,
+  ArrowLeft, ArrowRight, Check, Compass, Download, History, LayoutGrid, Menu, MessageSquarePlus, MonitorSmartphone,
+  MousePointerClick, Play, Repeat2, Share2, Sparkles, X,
 } from 'lucide-react';
 import { buildHomeTourSteps, buildTourSteps, setTourState, shouldOfferBuildTour } from '../lib/tourSteps';
+import useMediaQuery from '../hooks/useMediaQuery';
+import useTourDialog from '../hooks/useTourDialog';
 import useTourGeometry from '../hooks/useTourGeometry';
 
 const STEP_ICONS = {
   idea: Sparkles, modes: Repeat2, preview: Play, devices: MonitorSmartphone, edit: MousePointerClick,
-  history: History, download: Download, share: Share2, chats: MessageSquarePlus, apps: FolderOpen, finish: PartyPopper, menu: Menu,
-  studios: LayoutGrid, start: Plus, extensions: Plug, settings: Settings,
+  history: History, download: Download, share: Share2, chats: MessageSquarePlus, menu: Menu, studios: LayoutGrid,
 };
-
-function useMediaQuery(query) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const list = window.matchMedia(query);
-    const update = () => setMatches(list.matches);
-    list.addEventListener('change', update);
-    return () => list.removeEventListener('change', update);
-  }, [query]);
-  return matches;
-}
 
 export function HomeTourInvitation({ onStart, onDecline }) {
   const dialogRef = useRef(null);
@@ -57,21 +47,18 @@ export function HomeTourInvitation({ onStart, onDecline }) {
   );
 }
 
-// First-build offer. Floats over the workspace instead of pushing it down, and
-// never returns once the tour has been started, finished, or dismissed. If it
-// is ignored it fades away after a while; that counts as dismissed too, so it
-// does not keep reappearing on every visit (Help > Take the tour stays open).
+// "Your build is ready" on phones and tablets, where the preview is on another
+// screen: a toast that opens it. Floats over the workspace instead of pushing
+// it down, and fades away if ignored. The desktop layout shows the preview
+// beside the chat already, so it gets nothing.
 const INVITE_TIMEOUT_MS = 20000;
 // Must match the .tour-invite.is-leaving animation duration in tour.css.
 const INVITE_FADE_MS = 400;
 
-export function TourInvitation({ onStart, onPreview, mobileView = 'chat', building = false, buildReadyKey = null }) {
-  // On a phone/tablet, the toast waits while building or while Preview is
-  // already open, and directs the user straight to the Preview screen instead
-  // of launching the guided tour (Help/menu → Take the tour stays available).
+export function TourInvitation({ onPreview, mobileView = 'chat', building = false, buildReadyKey = null }) {
+  // The toast waits while building or while Preview is already open.
   const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
-  const held = !wideScreen && (building || mobileView === 'preview');
-  const [desktopVisible, setDesktopVisible] = useState(() => shouldOfferBuildTour());
+  const held = wideScreen || building || mobileView === 'preview';
   const [mobileVisible, setMobileVisible] = useState(() => shouldOfferBuildTour());
   const [prevBuildKey, setPrevBuildKey] = useState(null);
   const [dismissedBuildKey, setDismissedBuildKey] = useState(null);
@@ -93,11 +80,7 @@ export function TourInvitation({ onStart, onPreview, mobileView = 'chat', buildi
     }
   }
 
-  const visible = wideScreen
-    ? desktopVisible
-    : buildReadyKey != null
-      ? buildReadyKey !== dismissedBuildKey
-      : mobileVisible;
+  const visible = buildReadyKey != null ? buildReadyKey !== dismissedBuildKey : mobileVisible;
 
   useEffect(() => {
     if (!visible || held || paused || leaving) return;
@@ -112,7 +95,7 @@ export function TourInvitation({ onStart, onPreview, mobileView = 'chat', buildi
   useEffect(() => {
     const aside = asideRef.current;
     if (!aside) return;
-    if (!shown || wideScreen) {
+    if (!shown) {
       aside.style.removeProperty('--tour-invite-bottom');
       return;
     }
@@ -142,17 +125,14 @@ export function TourInvitation({ onStart, onPreview, mobileView = 'chat', buildi
       mutationObserver.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, [shown, wideScreen]);
+  }, [shown]);
 
   // Unmount after the fade. A timer rather than animationend so it still
   // finishes when reduced-motion turns the animation off.
   useEffect(() => {
     if (!leaving) return;
     const timer = setTimeout(() => {
-      if (wideScreen) {
-        setDesktopVisible(false);
-        setTourState('dismissed', 'build');
-      } else if (buildReadyKey != null) {
+      if (buildReadyKey != null) {
         setDismissedBuildKey(buildReadyKey);
       } else {
         setMobileVisible(false);
@@ -160,14 +140,11 @@ export function TourInvitation({ onStart, onPreview, mobileView = 'chat', buildi
       setLeaving(false);
     }, INVITE_FADE_MS);
     return () => clearTimeout(timer);
-  }, [leaving, wideScreen, buildReadyKey]);
+  }, [leaving, buildReadyKey]);
 
   if (!visible || held) return null;
   const dismiss = () => {
-    if (wideScreen) {
-      setDesktopVisible(false);
-      setTourState('dismissed', 'build');
-    } else if (buildReadyKey != null) {
+    if (buildReadyKey != null) {
       setDismissedBuildKey(buildReadyKey);
     } else {
       setMobileVisible(false);
@@ -175,14 +152,13 @@ export function TourInvitation({ onStart, onPreview, mobileView = 'chat', buildi
   };
   const accept = () => {
     dismiss();
-    if (wideScreen) onStart();
-    else onPreview?.();
+    onPreview?.();
   };
   return (
     <aside
       ref={asideRef}
       className={`tour-invite bg-surface text-slate-900${leaving ? ' is-leaving' : ''}`}
-      aria-label={wideScreen ? 'Welcome to AppBlips' : 'Your build is ready'}
+      aria-label="Your build is ready"
       inert={leaving || undefined}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
@@ -190,32 +166,33 @@ export function TourInvitation({ onStart, onPreview, mobileView = 'chat', buildi
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}
     >
       <span className="tour-invite-icon" aria-hidden="true">
-        {wideScreen ? <Compass size={18} /> : <Play size={18} />}
+        <Play size={18} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold leading-tight">Your build is ready</p>
         <p className="text-xs text-slate-600 mt-0.5">
-          {wideScreen ? 'Take a one-minute tour of your workspace.' : 'Tap to view it live.'}
+          Tap to view it live.
         </p>
       </div>
       <button type="button" onClick={accept} className="tour-button tour-button-primary bg-brand brand-fill-text text-white hover:bg-brand-hover">
-        {wideScreen ? 'Start tour' : 'Preview'}
+        Preview
       </button>
-      <button type="button" onClick={dismiss} className="tour-close text-slate-500 hover:bg-slate-100" aria-label={wideScreen ? 'Dismiss tour invitation' : 'Dismiss preview prompt'}><X size={16} /></button>
+      <button type="button" onClick={dismiss} className="tour-close text-slate-500 hover:bg-slate-100" aria-label="Dismiss preview prompt"><X size={16} /></button>
     </aside>
   );
 }
 
+// The phone tour: a spotlight on the real controls, explained on a sheet.
+// Everywhere else gets SlideTour.
 export default function GuidedTour({ part = 'build', onClose, onViewChange, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
-  const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
   const steps = useMemo(
     () => (part === 'home'
-      ? buildHomeTourSteps({ wideScreen })
-      : buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, isForcedMobile })),
-    [part, wideScreen, hasCode, showCodeView, studioMode, isForcedMobile],
+      ? buildHomeTourSteps()
+      : buildTourSteps({ hasCode, showCodeView, studioMode, isForcedMobile })),
+    [part, hasCode, showCodeView, studioMode, isForcedMobile],
   );
   const [index, setIndex] = useState(0);
-  // Crossing the breakpoint changes the step count; never point past the end.
+  // The step count can change under us; never point past the end.
   const safeIndex = Math.min(index, steps.length - 1);
   const step = steps[safeIndex];
   const last = safeIndex === steps.length - 1;
@@ -227,21 +204,7 @@ export default function GuidedTour({ part = 'build', onClose, onViewChange, hasC
 
   const geometry = useTourGeometry({ targets: step.target, cardRef, stepKey: step.id });
 
-  // The workspace goes inert so nothing behind the scrim is reachable; focus
-  // returns to whatever launched the tour (or a sensible header control).
-  useEffect(() => {
-    const root = document.getElementById('root');
-    const previousInert = root?.inert;
-    const previousFocus = document.activeElement;
-    if (root) root.inert = true;
-    return () => {
-      if (root) root.inert = previousInert;
-      const menu = document.querySelector('[data-tour="menu"]');
-      const fallback = menu?.getBoundingClientRect().width ? menu : document.querySelector('[data-tour="help"]');
-      const restore = previousFocus?.isConnected && previousFocus !== document.body && !previousFocus.closest('[inert]') ? previousFocus : fallback;
-      restore?.focus({ preventScroll: true });
-    };
-  }, []);
+  const trapTab = useTourDialog(cardRef);
 
   // The card is visibility:hidden until the first measure, and a hidden
   // element can't take focus -- so focus once geometry exists, not on mount.
@@ -258,16 +221,7 @@ export default function GuidedTour({ part = 'build', onClose, onViewChange, hasC
     if (event.key === 'Escape') { event.preventDefault(); skip(); return; }
     if (event.key === 'ArrowRight') { event.preventDefault(); if (last) finish(); else go(safeIndex + 1); return; }
     if (event.key === 'ArrowLeft') { event.preventDefault(); go(safeIndex - 1); return; }
-    if (event.key === 'Tab') {
-      const buttons = [...cardRef.current.querySelectorAll('button:not(:disabled)')];
-      const first = buttons[0];
-      const lastButton = buttons.at(-1);
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === cardRef.current)) {
-        event.preventDefault(); lastButton.focus();
-      } else if (!event.shiftKey && (document.activeElement === lastButton || document.activeElement === cardRef.current)) {
-        event.preventDefault(); first.focus();
-      }
-    }
+    trapTab(event);
   };
 
   // A stray tap on the scrim does nothing but hand focus back to the card;
@@ -277,13 +231,7 @@ export default function GuidedTour({ part = 'build', onClose, onViewChange, hasC
   const target = geometry?.target;
   const cardStyle = !geometry
     ? { visibility: 'hidden' }
-    : geometry.sheet
-      ? { maxHeight: geometry.maxHeight }
-      : { left: geometry.left, top: geometry.top, width: geometry.width, maxHeight: geometry.maxHeight };
-  const arrowStyle = geometry?.arrow == null ? null
-    : geometry.placement === 'top' || geometry.placement === 'bottom'
-      ? { left: geometry.arrow }
-      : { top: geometry.arrow };
+    : { maxHeight: geometry.maxHeight };
 
   return createPortal(
     <div className="tour-layer" onKeyDown={handleKeyDown}>
@@ -301,10 +249,9 @@ export default function GuidedTour({ part = 'build', onClose, onViewChange, hasC
         aria-labelledby="tour-title"
         aria-describedby="tour-description"
         data-placement={geometry?.placement}
-        className={`tour-card bg-surface text-slate-900 ${geometry?.sheet ? 'tour-card-sheet' : ''}`}
+        className="tour-card tour-card-sheet bg-surface text-slate-900"
         style={cardStyle}
       >
-        {arrowStyle && <span className="tour-arrow bg-surface" style={arrowStyle} aria-hidden="true" />}
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-semibold text-slate-500 tabular-nums" aria-hidden="true">
             {safeIndex + 1} <span className="text-slate-400">/ {steps.length}</span>
