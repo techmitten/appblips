@@ -14,9 +14,9 @@
 //    refuses to run on an opaque origin, and the preview frame has one on
 //    purpose (no allow-same-origin). For now the preview uses it `offline`:
 //    every call shows a notice, drawn in the page, asking the user to test on
-//    the published site. Without `offline` it forwards each call over the
-//    preview bridge to real Puter.js in AppBlips (puterHost.js), which isn't
-//    wired up at the moment.
+//    the published site. Without `offline` it posts each call over the preview
+//    bridge, but nothing in AppBlips answers those (the host that ran them
+//    with real Puter.js was never switched on, and was removed).
 import { BRIDGE_CHANNEL, BRIDGE_PROTOCOL_VERSION } from '../previewBridge/protocol.js';
 
 export const PUTER_SCRIPT_URL = 'https://js.puter.com/v2/';

@@ -163,8 +163,8 @@ const buildTag = (token, initialStorage, touchEnabled, sourceFp) => {
  *   `sheets` is the Google Sheets web app URL the SheetDB helper calls
  *   (lib/sheetsHelper.js, getSheetsScriptUrl in connectors.js).
  *   `puter` adds the stand-in `puter` object to pages that call Puter
- *   (lib/puterHelper.js): it forwards calls to the parent (lib/puterHost.js),
- *   or with `offline` (no parent to answer) fails them with a message.
+ *   (lib/puterHelper.js): with `offline`, as the app uses it, calls fail with
+ *   a message asking the user to test on the published site.
  *   `gallery` turns images/<name> paths of the user's uploaded images into
  *   URLs the opaque-origin frame can load (lib/galleryImages.js).
  * @returns {{ srcDoc: string, token: string }}

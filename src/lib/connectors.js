@@ -621,7 +621,7 @@ export const CONNECTOR_DEFINITIONS = {
       ],
     },
   },
-  // Puter (lib/puterHelper.js, lib/puterHost.js): AI, a key-value database
+  // Puter (lib/puterHelper.js): AI, a key-value database
   // and file storage with no key. Each visitor signs in to their own Puter
   // account and their free allowance pays, so nothing secret is ever in a
   // page; `keyless` connectors are connected as soon as they are on. The AI

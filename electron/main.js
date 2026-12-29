@@ -407,7 +407,7 @@ const STORE_APP_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
 // The same for a snap install, opening AppBlips in Ubuntu's App Center.
 // Matches SNAP_STORE_URL in src/lib/updates.js.
 const SNAP_APP_URL = 'snap://appblips';
-// Puter's sign-in (src/lib/puterHost.js) is a pop-up that reports back to
+// Puter's sign-in is a pop-up that reports back to
 // AppBlips through window.opener, so it opens as a child window here rather
 // than in the system browser. Sandboxed, without Node, and it may move on to
 // other https pages (a "Sign in with Google" step) but never to the app.

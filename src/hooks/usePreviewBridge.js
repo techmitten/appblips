@@ -60,7 +60,7 @@ export default function usePreviewBridge({
   onInsertMenu,
   onNavigatePage,
   // Puter calls from the page's stand-in `puter` (lib/puterHelper.js):
-  // ({ method, args, onChunk }) => Promise of the result (lib/puterHost.js).
+  // ({ method, args, onChunk }) => Promise of the result. Nothing passes one now.
   onPuterCall,
 }) {
   const onRuntimeErrorRef = useRef(onRuntimeError);
@@ -277,8 +277,8 @@ export default function usePreviewBridge({
         if (url) confirmExternal({ url });
       }
       else if (data.type === 'puter-call') {
-        // A Puter call from the page. Untrusted: the host only runs its own
-        // allow-listed methods, inside this project's data (puterHost.js).
+        // A Puter call from the page. Untrusted: a handler must only run
+        // methods it allows, inside this project's data.
         // The answer goes to the document that asked, by its token; it holds
         // only what the page asked for, never Puter's session.
         const id = data.payload?.id;
