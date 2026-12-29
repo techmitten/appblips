@@ -44,7 +44,7 @@ try {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   // The provider panel is at the top of Settings → AI (API tab merged in 4ab2a4e).
   await page.getByRole('tab', { name: 'AI', exact: true }).click();
-  const modelInput = page.locator('.model-combobox input');
+  const modelInput = page.locator('.model-combobox input').first();
   await page.waitForFunction(() => window.localModelRequests.length > 0);
   for (const id of ['Anthropic', 'OpenRouter', 'OpenAI', 'Gemini', 'xAI', 'DeepSeek']) {
     await page.getByRole('combobox', { name: 'Provider', exact: true }).click();
@@ -79,9 +79,9 @@ try {
   failure = true;
   await page.getByRole('button', { name: 'Refresh models', exact: true }).click();
   await page.getByText(/HTTP 503/).waitFor();
-  await page.locator('.model-combobox input').fill('custom-coder');
-  await page.locator('.model-combobox input').press('Enter');
-  assert.equal(await page.locator('.model-combobox input').inputValue(), 'custom-coder');
+  await page.locator('.model-combobox input').first().fill('custom-coder');
+  await page.locator('.model-combobox input').first().press('Enter');
+  assert.equal(await page.locator('.model-combobox input').first().inputValue(), 'custom-coder');
   assert.deepEqual(errors, []);
   failure = false;
   const onboarding = await browser.newPage();

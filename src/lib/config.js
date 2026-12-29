@@ -525,6 +525,53 @@ export const saveAgentCommandMinutes = (value) => {
   } catch { /* storage unavailable */ }
 };
 
+// The model Document studio's AI uses instead of the one in Settings → AI:
+// { id, model }, or null for the same model. `id` is the provider the model
+// belongs to, so it isn't used with another provider
+// (document/aiSettings.js).
+export const DOCUMENT_MODEL_KEY = 'orion-document-model';
+
+export const loadDocumentModel = () => {
+  try {
+    const saved = JSON.parse(safeStorage('local')?.getItem(DOCUMENT_MODEL_KEY) || 'null');
+    return typeof saved?.id === 'string' && saved.id && typeof saved.model === 'string' && saved.model
+      ? { id: saved.id, model: saved.model } : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveDocumentModel = (value) => {
+  try {
+    const storage = safeStorage('local');
+    if (!value) storage?.removeItem(DOCUMENT_MODEL_KEY);
+    else storage?.setItem(DOCUMENT_MODEL_KEY, JSON.stringify({ id: value.id, model: value.model }));
+  } catch { /* storage unavailable */ }
+};
+
+// Document studio's reasoning: a level, SAME_REASONING_AS_MAIN to follow the
+// Reasoning setting, or null (the default) to send no level, which every
+// provider gets as reasoning off, or as little as the model allows.
+export const SAME_REASONING_AS_MAIN = 'main';
+export const DOCUMENT_REASONING_KEY = 'orion-document-reasoning';
+
+export const loadDocumentReasoning = () => {
+  try {
+    const stored = safeStorage('local')?.getItem(DOCUMENT_REASONING_KEY);
+    return stored === SAME_REASONING_AS_MAIN || (stored !== 'none' && EFFORT_SCALE.includes(stored)) ? stored : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveDocumentReasoning = (value) => {
+  try {
+    const storage = safeStorage('local');
+    if (!value) storage?.removeItem(DOCUMENT_REASONING_KEY);
+    else storage?.setItem(DOCUMENT_REASONING_KEY, value);
+  } catch { /* storage unavailable */ }
+};
+
 // 'build' | 'ask'; anything unrecognised falls back to 'build'.
 export const CHAT_MODE_KEY = 'orion-chat-mode';
 

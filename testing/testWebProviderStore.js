@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { loadDocumentModel, saveDocumentModel, saveDocumentReasoning, SAME_REASONING_AS_MAIN, BUILD_REASONING_EFFORT_KEY } from '../src/lib/config.js';
 import { webProviderStore } from '../src/lib/desktop.js';
+import { documentAiSettings } from '../src/lib/document/aiSettings.js';
 import { installBrowserKeyStorage } from '../src/lib/browserKeys.js';
 import { handleChatProxy } from '../electron/server/chatProxy.js';
 import { handleProviderApi } from '../electron/server/providerApi.js';
@@ -163,4 +165,62 @@ test('hosted web.appblips.com rejects local providers even if present in storage
   assert.equal(info.onboardingComplete, true);
   await assert.rejects(webProviderStore.set({ enabled: true, id: 'lmstudio', model: 'm', baseUrl: 'http://localhost:1234/v1' }));
   assert.equal(ctx.values.has(KEY_SLOT), false);
+});
+
+test('Document studio can use another model of the saved provider, with the saved key', async (t) => {
+  const ctx = await setup(t);
+  await webProviderStore.set({ enabled: true, id: 'openrouter', model: 'main-model', apiKey: 'saved-test-key' });
+  assert.equal((await documentAiSettings()).userProvider, undefined);
+
+  saveDocumentModel({ id: 'openrouter', model: 'document-model' });
+  assert.deepEqual((await documentAiSettings()).userProvider, { id: 'openrouter', model: 'document-model' });
+  assert.equal(webProviderStore.forRequest().model, 'main-model');
+  let seen = null;
+  ctx.upstream = async (_url, options) => {
+    seen = { auth: options.headers.Authorization, model: JSON.parse(options.body).model };
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK' } }] }));
+  };
+  assert.equal((await chat((await documentAiSettings()).userProvider)).status, 200);
+  assert.deepEqual(seen, { auth: 'Bearer saved-test-key', model: 'document-model' });
+
+  // A model of one provider is never sent to another.
+  await webProviderStore.set({ enabled: true, id: 'gemini', model: 'g', apiKey: 'other-key' });
+  assert.equal((await documentAiSettings()).userProvider, undefined);
+
+  // A local server keeps its address.
+  await webProviderStore.set({ enabled: true, id: 'ollama', model: 'qwen3', baseUrl: 'http://192.168.1.50:11434/v1' });
+  saveDocumentModel({ id: 'ollama', model: 'small' });
+  assert.deepEqual((await documentAiSettings()).userProvider, { id: 'ollama', model: 'small', baseUrl: 'http://192.168.1.50:11434/v1' });
+
+  saveDocumentModel(null);
+  assert.equal(loadDocumentModel(), null);
+  assert.equal((await documentAiSettings()).userProvider, undefined);
+});
+
+test('Document studio sends no reasoning level until one is chosen, and can follow the main one', async (t) => {
+  const ctx = await setup(t);
+  const effort = async () => (await documentAiSettings()).reasoningEffort;
+  await webProviderStore.set({ enabled: true, id: 'openai', model: 'gpt-5', apiKey: 'k' });
+  assert.equal(await effort(), null);
+  ctx.values.set(BUILD_REASONING_EFFORT_KEY, 'high');
+  assert.equal(await effort(), null, 'the main level is not followed by default');
+
+  saveDocumentReasoning(SAME_REASONING_AS_MAIN);
+  assert.equal(await effort(), 'high');
+  ctx.values.delete(BUILD_REASONING_EFFORT_KEY);
+  assert.equal(await effort(), 'minimal', 'nothing chosen there either: the lowest level, as for building');
+  saveDocumentReasoning('low');
+  assert.equal(await effort(), 'low');
+
+  // The level is fitted to the model Document studio uses, not the main one.
+  saveDocumentReasoning('max');
+  assert.equal(await effort(), 'high');
+  saveDocumentModel({ id: 'openai', model: 'gpt-6' });
+  assert.equal(await effort(), 'max');
+  saveDocumentModel({ id: 'openai', model: 'gpt-4o' });
+  assert.equal(await effort(), 'none', 'a model without reasoning');
+
+  saveDocumentModel(null);
+  saveDocumentReasoning(null);
+  assert.equal(await effort(), null);
 });

@@ -10,6 +10,7 @@ import AboutSettings from './AboutSettings';
 import { UpdateCheckButton, UpdateCheckResult } from './UpdateCheckButton';
 import { useUpdateCheck } from '../hooks/useUpdateCheck';
 import DesktopProviderSettings from './DesktopProviderSettings';
+import DocumentStudioSettings from './DocumentStudioSettings';
 import OutputTokenSettings from './OutputTokenSettings';
 import BuildStepSetting, { AgentCommandSetting } from './BuildStepSetting';
 import { EnhancedWebsitesSetting } from './EnhancedWebsitesSetting';
@@ -22,7 +23,7 @@ import {
   loadCheckUpdates, saveCheckUpdates,
   loadConfirmDragMoves, saveConfirmDragMoves,
 } from '../lib/config';
-import { EFFORT_LABELS, nearestLevel, staticReasoningLevels } from '../../electron/server/reasoning.js';
+import { EFFORT_HINTS, EFFORT_LABELS, nearestLevel, staticReasoningLevels } from '../../electron/server/reasoning.js';
 import { CURRENT_VERSION, isHostedWeb } from '../lib/updates';
 
 // Settings modal, split into tabs: Appearance (theme from useTheme in
@@ -37,15 +38,6 @@ const CHAT_FONT_LABELS = { small: 'Small', default: 'Default', large: 'Large', x
 // The option buttons show an "A" at the size it selects -- the preview IS the label.
 const CHAT_FONT_PREVIEW = { small: 'text-[12px]', default: 'text-sm', large: 'text-base', xlarge: 'text-lg' };
 // One line under each reasoning level in its dropdown.
-const EFFORT_HINTS = {
-  none: 'Fastest and cheapest, no extra thinking',
-  minimal: 'A quick think before answering',
-  low: 'Light thinking, still quick',
-  medium: 'A balance of speed and care',
-  high: 'Thorough, for complex projects',
-  xhigh: 'Very thorough, noticeably slower',
-  max: 'Deepest thinking, slowest and costliest',
-};
 const PROVIDER_NAMES = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini', xai: 'xAI', deepseek: 'DeepSeek', openrouter: 'OpenRouter', ollama: 'Ollama', lmstudio: 'LM Studio' };
 
 // The levels the active provider and model accept (useReasoningLevels in
@@ -457,6 +449,7 @@ export default function SettingsModal({
           {activeTab === 'ai' && (
             <>
               <DesktopProviderSettings guardRef={providerGuardRef} onSavedChange={setProviderInfo} onDraftChange={setProviderDraft} />
+              <DocumentStudioSettings key={providerInfo?.id} provider={providerInfo} mainReasoning={buildReasoningEffort} />
               <OutputTokenSettings provider={tokenProvider} />
               <BuildStepSetting />
               <AgentCommandSetting />

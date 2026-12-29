@@ -351,8 +351,9 @@ const STATUS = {
 };
 
 // One user message. `chat`: the messages before it, [{ role, text, ideas? }].
+// `userProvider`, `reasoningEffort`: as in requestModelText.
 // -> the assistant's reply text. Throws an AbortError when `signal` stops it.
-export async function runDocumentAi({ prompt, chat = [], host, propose, fill, offer = null, onStatus = null, signal = null, request = null }) {
+export async function runDocumentAi({ prompt, chat = [], host, propose, fill, offer = null, onStatus = null, signal = null, userProvider = undefined, reasoningEffort = null, request = null }) {
   const llm = request ? null : await import('../llm.js');
   const ask = request || llm.requestModelText;
   const keep = llm?.assistantTurn || ((message) => ({ role: 'assistant', content: message.content || null, ...(message.tool_calls?.length ? { tool_calls: message.tool_calls } : {}) }));
@@ -368,7 +369,7 @@ export async function runDocumentAi({ prompt, chat = [], host, propose, fill, of
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     onStatus?.(empty && !step ? 'Writing the document…' : 'Thinking…');
     // Streamed, so a long document doesn't run into a gateway's time limit.
-    const message = await ask({ messages, tools: DOCUMENT_TOOLS, tool_choice: 'auto', signal, onChunk: (chunk, kind) => { if (kind === 'tool_start' && STATUS[chunk]) onStatus?.(STATUS[chunk]); } });
+    const message = await ask({ messages, tools: DOCUMENT_TOOLS, tool_choice: 'auto', signal, userProvider, reasoningEffort, onChunk: (chunk, kind) => { if (kind === 'tool_start' && STATUS[chunk]) onStatus?.(STATUS[chunk]); } });
     if (!message.tool_calls?.length) {
       const text = String(message.content || '').trim();
       if (text || nudged) return text || 'The AI gave no answer. Try asking again.';

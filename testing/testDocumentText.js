@@ -275,3 +275,12 @@ test('another font, weight or slant leaves the font of the PDF; a color does not
   assert.equal(restyle(op, { bold: true }).runs, null, 'one look needs no parts');
   assert.deepEqual(restyle(op, { size: 9 }), { size: 9 });
 });
+
+test('the document AI sends its own model and reasoning level', async () => {
+  const { host } = await aiHost();
+  const userProvider = { id: 'openai', model: 'gpt-6' };
+  let sent = null;
+  await runDocumentAi({ prompt: 'Hi', host, propose() {}, fill() {}, userProvider, reasoningEffort: 'high', request: async (options) => { sent = options; return { content: 'Hello.' }; } });
+  assert.equal(sent.userProvider, userProvider);
+  assert.equal(sent.reasoningEffort, 'high');
+});

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { isCoarsePointer, isWideLayout } from '../lib/config';
+import '../styles/app/setting-panel.css';
 
 // Building blocks shared by the settings-style modals (SettingsModal), so
 // their rows, switches and buttons stay identical.
@@ -30,6 +31,23 @@ export function SettingRow({ id, title, description, children, details, headingL
         {children && <div className="shrink-0">{children}</div>}
       </div>
       {details && <div className="mt-3.5">{details}</div>}
+    </div>
+  );
+}
+
+// A group of related fields under one title. The title sits on a raised
+// header (setting-panel.css) joined to the box below it. Children
+// are the box's sections, separated by lines.
+export function SettingPanel({ id, title, description, children }) {
+  return (
+    <div className="py-4 first:pt-0 last:pb-0">
+      <section aria-labelledby={id} className="setting-panel">
+        <div className="setting-panel-header">
+          <h3 id={id}>{title}</h3>
+          {description && <p>{description}</p>}
+        </div>
+        {children && <div className="divide-y divide-slate-200 dark:divide-white/10">{children}</div>}
+      </section>
     </div>
   );
 }

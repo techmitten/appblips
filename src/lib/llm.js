@@ -283,7 +283,7 @@ const POLICY_TAG_RE = /<(\/?)\s*(conversation|request)\b/gi;
 const policyQuoted = (text) => String(text).replace(POLICY_TAG_RE, '<$1 $2');
 const POLICY_CHECK_ATTEMPTS = 2;
 
-export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = null, studioMode = null }) => {
+export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = null, studioMode = null, userProvider = undefined }) => {
   const recent = chatHistory
     .filter((m) => typeof m.content === 'string' && m.content.trim())
     .slice(-6)
@@ -297,7 +297,8 @@ export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = nu
         { role: 'user', content }
       ],
       reasoningEffort: CHAT_REASONING_EFFORT,
-      signal
+      signal,
+      userProvider
     });
     const result = parsePolicyCheck(message);
     if (!result.unclear) return result;
@@ -569,7 +570,8 @@ export const requestModelText = async ({
   signal = null,
   askMode = false,
   // { id, model, apiKey } to use instead of the saved Settings → AI provider
-  // (the settings "Test connection" button); undefined = read the saved one.
+  // (the settings "Test connection" button, or Document studio's own model:
+  // document/aiSettings.js); undefined = read the saved one.
   userProvider = undefined,
   // false = fail fast instead of backing off (a one-shot connection test).
   retry = true,

@@ -10,7 +10,7 @@ import useAnchoredList from '../hooks/useAnchoredList';
 import useCompactLayout from '../hooks/useCompactLayout';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { PROVIDER_LOGOS, ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
-import { SettingRow, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
+import { SettingPanel, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
 import { ipcErrorMessage, providerApi, isDesktop, isAndroid, isSelfHostedWeb } from '../lib/desktop';
 import { isWideLayout } from '../lib/config';
 import { requestModelText, CHAT_REASONING_EFFORT } from '../lib/llm';
@@ -378,155 +378,148 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange, onDra
 
   return (
     <>
-    <SettingRow
-      id="set-desktop-provider"
-      title="AI coding provider"
-      description={summary}
-      details={(
-        // One panel split into sections (provider, key, model, actions) so the
-        // fields read as groups rather than one long stack.
-        <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/6 divide-y divide-slate-200 dark:divide-white/10">
-          <div className="px-4 py-3.5 block text-sm font-medium text-slate-800 space-y-3">
-            <div>
-              Provider
-              <ProviderDropdown
-                value={draft.id}
-                onChange={(id) => update({ id, model: '', baseUrl: '', apiKey: '' })}
-                options={providerOptions}
-              />
-            </div>
-            {local && (
-              <label className="block text-sm font-medium text-slate-800">
-                Server URL
-                <input
-                  value={draft.baseUrl}
-                  onChange={(e) => update({ baseUrl: e.target.value })}
-                  // Shows the tidied address (no /v1, slashes fixed) once the field is left.
-                  onBlur={(e) => { const tidy = serverAddress(e.target.value); if (tidy !== e.target.value) update({ baseUrl: tidy }); }}
-                  placeholder={serverAddress(option.baseUrl)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  className={INPUT_CLASS}
-                />
-              </label>
-            )}
-            {local && (
-              <LocalServerScan
-                key={draft.id}
-                id={draft.id}
-                onFound={(server) => update({
-                  baseUrl: serverAddress(server.baseUrl),
-                  ...(!draft.model.trim() && server.models[0] ? { model: server.models[0] } : {}),
-                })}
-              />
-            )}
-          </div>
-          <div className="px-4 py-3.5 space-y-1.5">
+    {/* Split into sections (provider, key, model, actions) so the fields read
+        as groups rather than one long stack. */}
+    <SettingPanel id="set-desktop-provider" title="AI coding provider" description={summary}>
+      <div className="px-4 py-3.5 block text-sm font-medium text-slate-800 space-y-3">
+        <div>
+          Provider
+          <ProviderDropdown
+            value={draft.id}
+            onChange={(id) => update({ id, model: '', baseUrl: '', apiKey: '' })}
+            options={providerOptions}
+          />
+        </div>
+        {local && (
           <label className="block text-sm font-medium text-slate-800">
-            {local ? `${providerLabel(draft.id)} API key (optional)` : draft.id ? `${providerLabel(draft.id)} API key` : 'API key'}
-            <div className="relative">
-              <input
-                key={draft.id}
-                ref={keyInputRef}
-                type={showKey ? 'text' : 'password'}
-                value={draft.apiKey}
-                onChange={(e) => update({ apiKey: e.target.value })}
-                readOnly={keyLocked}
-                onClick={askToReplace}
-                onPaste={(e) => { if (keyLocked) { e.preventDefault(); askToReplace(); } }}
-                onKeyDown={(e) => {
-                  // Typing, Enter or Space asks; Tab and shortcuts pass through.
-                  if (!keyLocked || e.ctrlKey || e.metaKey || e.altKey) return;
-                  if (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Delete') {
-                    e.preventDefault();
-                    askToReplace();
-                  }
-                }}
-                placeholder={keepsSavedKey ? ((isDesktop && !saved?.weakEncryption) || isAndroid ? 'Saved (encrypted) — type to replace' : 'Saved — type to replace') : local ? 'Optional API key' : draft.id ? `Your ${providerLabel(draft.id)} API key` : 'Your API key'}
-                autoComplete="off"
-                spellCheck={false}
-                className={`${INPUT_CLASS} ${showsSavedKey ? '' : 'pr-11'} ${keyLocked ? 'cursor-pointer' : ''}`}
-              />
-              {/* The saved key never reaches the page, so there is nothing to
-                  reveal: the eye only appears once a new key is typed. */}
-              {!showsSavedKey && (
-                <button
-                  type="button"
-                  onClick={() => setShowKey((v) => !v)}
-                  className="absolute inset-y-0 right-0 mt-1.5 flex items-center px-3.5 text-slate-400 hover:text-slate-700 transition-colors"
-                  aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                >
-                  {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              )}
-            </div>
-          </label>
-          <p className="text-xs text-slate-500 leading-snug">
-            {local
-              ? 'Start your local server and load a model that supports tool calling. Enter the server address (localhost, LAN IP, or hostname). No API key is required unless your server uses authentication.'
-              : isDesktop
-                ? saved?.weakEncryption
-                  ? 'Your key is stored only on this computer, never in your projects. For extra protection, set up a system keyring such as GNOME Keyring or KWallet.'
-                  : 'Your key is encrypted with your system keychain and stored only on this computer, never in your projects.'
-                : isAndroid
-                  ? 'Your key is encrypted with the Android Keystore and stored only on this device, never in your projects.'
-                  : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AppBlips’s server or saved in your projects.'}
-          </p>
-          {['anthropic', 'openai', 'gemini', 'xai', 'deepseek'].includes(draft.id) && <p className="text-xs text-slate-500">
-            <ConfirmedLink why="To sign in to your provider's account and create an API key. AppBlips needs a key to send your prompts to that provider." href={draft.id === 'gemini' ? 'https://aistudio.google.com/apikey' : draft.id === 'openai' ? 'https://platform.openai.com/api-keys' : draft.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : draft.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://platform.deepseek.com/api_keys'} >Create a {providerLabel(draft.id)} API key</ConfirmedLink>.
-          </p>}
-          </div>
-          <div className="px-4 py-3.5 space-y-2">
-          <label className="block text-sm font-medium text-slate-800">
-            Model
-            <ModelCombobox
-              key={draft.id}
-              value={draft.model}
-              onChange={(model) => update({ model })}
-              models={modelList.models}
-              loading={modelList.loading}
-              allowCustom
-              browseWithoutKeyboard={!isWideLayout()}
-              placeholder="Select a model or enter its ID…"
+            Server URL
+            <input
+              value={draft.baseUrl}
+              onChange={(e) => update({ baseUrl: e.target.value })}
+              // Shows the tidied address (no /v1, slashes fixed) once the field is left.
+              onBlur={(e) => { const tidy = serverAddress(e.target.value); if (tidy !== e.target.value) update({ baseUrl: tidy }); }}
+              placeholder={serverAddress(option.baseUrl)}
+              autoComplete="off"
+              spellCheck={false}
+              className={INPUT_CLASS}
             />
           </label>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <button type="button" onClick={modelList.refresh} disabled={modelList.loading || modelList.needsKey} className={SECONDARY_BUTTON}>Refresh models</button>
-            {modelList.needsKey && <span>Enter your API key to load models, or enter a model ID manually.</span>}
-            {modelList.error && <span role="status">{modelList.error} Type a model ID to continue.</span>}
-          </div>
-          {draft.id === 'openai' && <p className="text-xs text-slate-500">
-            Choose an OpenAI model that supports tool calling through Chat Completions.
-          </p>}
-          </div>
-          <div className="px-4 py-3.5 flex flex-wrap items-center gap-2">
+        )}
+        {local && (
+          <LocalServerScan
+            key={draft.id}
+            id={draft.id}
+            onFound={(server) => update({
+              baseUrl: serverAddress(server.baseUrl),
+              ...(!draft.model.trim() && server.models[0] ? { model: server.models[0] } : {}),
+            })}
+          />
+        )}
+      </div>
+      <div className="px-4 py-3.5 space-y-1.5">
+      <label className="block text-sm font-medium text-slate-800">
+        {local ? `${providerLabel(draft.id)} API key (optional)` : draft.id ? `${providerLabel(draft.id)} API key` : 'API key'}
+        <div className="relative">
+          <input
+            key={draft.id}
+            ref={keyInputRef}
+            type={showKey ? 'text' : 'password'}
+            value={draft.apiKey}
+            onChange={(e) => update({ apiKey: e.target.value })}
+            readOnly={keyLocked}
+            onClick={askToReplace}
+            onPaste={(e) => { if (keyLocked) { e.preventDefault(); askToReplace(); } }}
+            onKeyDown={(e) => {
+              // Typing, Enter or Space asks; Tab and shortcuts pass through.
+              if (!keyLocked || e.ctrlKey || e.metaKey || e.altKey) return;
+              if (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                askToReplace();
+              }
+            }}
+            placeholder={keepsSavedKey ? ((isDesktop && !saved?.weakEncryption) || isAndroid ? 'Saved (encrypted) — type to replace' : 'Saved — type to replace') : local ? 'Optional API key' : draft.id ? `Your ${providerLabel(draft.id)} API key` : 'Your API key'}
+            autoComplete="off"
+            spellCheck={false}
+            className={`${INPUT_CLASS} ${showsSavedKey ? '' : 'pr-11'} ${keyLocked ? 'cursor-pointer' : ''}`}
+          />
+          {/* The saved key never reaches the page, so there is nothing to
+              reveal: the eye only appears once a new key is typed. */}
+          {!showsSavedKey && (
             <button
               type="button"
-              onClick={onTest}
-              disabled={!complete || busy || testCooldown.secondsLeft > 0}
-              title={testCooldown.secondsLeft ? 'You can test again in a few seconds.' : undefined}
-              className={SECONDARY_BUTTON}
+              onClick={() => setShowKey((v) => !v)}
+              className="absolute inset-y-0 right-0 mt-1.5 flex items-center px-3.5 text-slate-400 hover:text-slate-700 transition-colors"
+              aria-label={showKey ? 'Hide API key' : 'Show API key'}
             >
-              {testCooldown.secondsLeft ? `Test again in ${testCooldown.secondsLeft}s` : 'Test connection'}
+              {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
-            <button type="button" onClick={() => setConfirmClear(true)} disabled={!saved?.id || busy} className={SECONDARY_BUTTON}>
-              Clear
-            </button>
-            {status && (
-              <span
-                role={status.kind === 'error' ? 'alert' : 'status'}
-                className={`inline-flex items-center gap-1.5 text-xs ${status.kind === 'error' ? 'text-red-600' : status.kind === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}
-              >
-                {status.kind === 'busy' && <Loader2 size={14} className="animate-spin" />}
-                {status.kind === 'ok' && <CircleCheck size={14} />}
-                {status.kind === 'error' && <CircleAlert size={14} />}
-                {status.text}
-              </span>
-            )}
-          </div>
+          )}
         </div>
-      )}
-    />
+      </label>
+      <p className="text-xs text-slate-500 leading-snug">
+        {local
+          ? 'Start your local server and load a model that supports tool calling. Enter the server address (localhost, LAN IP, or hostname). No API key is required unless your server uses authentication.'
+          : isDesktop
+            ? saved?.weakEncryption
+              ? 'Your key is stored only on this computer, never in your projects. For extra protection, set up a system keyring such as GNOME Keyring or KWallet.'
+              : 'Your key is encrypted with your system keychain and stored only on this computer, never in your projects.'
+            : isAndroid
+              ? 'Your key is encrypted with the Android Keystore and stored only on this device, never in your projects.'
+              : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AppBlips’s server or saved in your projects.'}
+      </p>
+      {['anthropic', 'openai', 'gemini', 'xai', 'deepseek'].includes(draft.id) && <p className="text-xs text-slate-500">
+        <ConfirmedLink why="To sign in to your provider's account and create an API key. AppBlips needs a key to send your prompts to that provider." href={draft.id === 'gemini' ? 'https://aistudio.google.com/apikey' : draft.id === 'openai' ? 'https://platform.openai.com/api-keys' : draft.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : draft.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://platform.deepseek.com/api_keys'} >Create a {providerLabel(draft.id)} API key</ConfirmedLink>.
+      </p>}
+      </div>
+      <div className="px-4 py-3.5 space-y-2">
+      <label className="block text-sm font-medium text-slate-800">
+        Model
+        <ModelCombobox
+          key={draft.id}
+          value={draft.model}
+          onChange={(model) => update({ model })}
+          models={modelList.models}
+          loading={modelList.loading}
+          allowCustom
+          browseWithoutKeyboard={!isWideLayout()}
+          placeholder="Select a model or enter its ID…"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <button type="button" onClick={modelList.refresh} disabled={modelList.loading || modelList.needsKey} className={SECONDARY_BUTTON}>Refresh models</button>
+        {modelList.needsKey && <span>Enter your API key to load models, or enter a model ID manually.</span>}
+        {modelList.error && <span role="status">{modelList.error} Type a model ID to continue.</span>}
+      </div>
+      {draft.id === 'openai' && <p className="text-xs text-slate-500">
+        Choose an OpenAI model that supports tool calling through Chat Completions.
+      </p>}
+      </div>
+      <div className="px-4 py-3.5 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onTest}
+          disabled={!complete || busy || testCooldown.secondsLeft > 0}
+          title={testCooldown.secondsLeft ? 'You can test again in a few seconds.' : undefined}
+          className={SECONDARY_BUTTON}
+        >
+          {testCooldown.secondsLeft ? `Test again in ${testCooldown.secondsLeft}s` : 'Test connection'}
+        </button>
+        <button type="button" onClick={() => setConfirmClear(true)} disabled={!saved?.id || busy} className={SECONDARY_BUTTON}>
+          Clear
+        </button>
+        {status && (
+          <span
+            role={status.kind === 'error' ? 'alert' : 'status'}
+            className={`inline-flex items-center gap-1.5 text-xs ${status.kind === 'error' ? 'text-red-600' : status.kind === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}
+          >
+            {status.kind === 'busy' && <Loader2 size={14} className="animate-spin" />}
+            {status.kind === 'ok' && <CircleCheck size={14} />}
+            {status.kind === 'error' && <CircleAlert size={14} />}
+            {status.text}
+          </span>
+        )}
+      </div>
+    </SettingPanel>
     {/* Portaled out of the settings card: a fixed overlay inside it would be
         clipped by the card's overflow. */}
     {confirmReplace && createPortal(

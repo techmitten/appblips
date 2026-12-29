@@ -3,6 +3,7 @@ import { applyCommand } from '../../lib/document/model';
 import { missingLetters } from '../../lib/document/fonts';
 import { pageText } from '../../lib/document/opLayout';
 import { startUserMessage } from '../../lib/messageId';
+import { documentAiSettings } from '../../lib/document/aiSettings';
 import { STUDIO_MODES } from '../../lib/constants';
 
 const isBlank = (doc) => !doc.sources.length && !doc.ops.length;
@@ -36,13 +37,16 @@ export default function useDocumentAi({ session, name, onRename, measure }) {
       const check = await checkContent({ text, signal });
       if (!check.allowed) throw new Error(check.message);
       const chatHistory = before.filter((m) => m.role !== 'error').map((m) => ({ role: m.role, content: m.text }));
-      const policy = await checkRequestPolicy({ prompt: text, chatHistory, signal, studioMode: 'document' });
+      const { userProvider, reasoningEffort } = await documentAiSettings();
+      const policy = await checkRequestPolicy({ prompt: text, chatHistory, signal, studioMode: 'document', userProvider });
       if (!policy.allowed) throw new Error(policy.reason);
       let ideas = [];
       const reply = await runDocumentAi({
         prompt: text,
         chat: before,
         signal,
+        userProvider,
+        reasoningEffort,
         onStatus: (next) => { if (!signal.aborted) setStatus(next); },
         host: {
           doc: () => docRef.current,

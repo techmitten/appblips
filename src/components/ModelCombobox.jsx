@@ -18,7 +18,8 @@ function filterModels(models, query) {
 }
 
 // `canOpen`, when given, is asked before the list opens; returning false keeps
-// it closed (the caller explains why, e.g. no API key yet).
+// it closed (the caller explains why, e.g. no API key yet). A model with an
+// empty id is a "none picked" choice, listed by its label alone.
 export default function ModelCombobox({ value, onChange, models, loading = false, allowCustom = false, placeholder = 'Select a model…', canOpen, browseWithoutKeyboard = false, inputLabel, invalid }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -118,10 +119,11 @@ export default function ModelCombobox({ value, onChange, models, loading = false
     ? 'Loading models…'
     : !compact && open ? (selected?.label || 'Search models…') : placeholder;
   const activeDescendant = open && results[active] ? `${listId}-${active}` : undefined;
+  const modelCount = models.filter((m) => m.id).length;
   const mobileSubtitle = loading
     ? 'Loading models…'
-    : models.length
-      ? (query.trim() ? `${results.length} of ${models.length}` : `${models.length} ${models.length === 1 ? 'model' : 'models'}`)
+    : modelCount
+      ? (query.trim() ? `${results.filter((m) => m.id).length} of ${modelCount}` : `${modelCount} ${modelCount === 1 ? 'model' : 'models'}`)
       : allowCustom ? 'Type a model ID below' : undefined;
 
   const optionItems = results.length === 0 ? (
@@ -141,7 +143,7 @@ export default function ModelCombobox({ value, onChange, models, loading = false
     >
       <span className="model-combobox-text">
         <span className="model-combobox-label">{m.label}</span>
-        <span className="model-combobox-id">{m.id}</span>
+        {m.id && <span className="model-combobox-id">{m.id}</span>}
       </span>
       {m.id === value && <Check size={compact ? 18 : 14} className="model-combobox-check" />}
     </li>

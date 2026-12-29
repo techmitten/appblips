@@ -23,6 +23,15 @@
 // Lowest to highest. 'none' is Off.
 export const EFFORT_SCALE = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 export const EFFORT_LABELS = { none: 'Off', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' };
+export const EFFORT_HINTS = {
+  none: 'Fastest and cheapest, no extra thinking',
+  minimal: 'A quick think before answering',
+  low: 'Light thinking, still quick',
+  medium: 'A balance of speed and care',
+  high: 'Thorough, for complex projects',
+  xhigh: 'Very thorough, noticeably slower',
+  max: 'Deepest thinking, slowest and costliest',
+};
 
 // Claude families with adaptive thinking and output_config.effort (Opus/Sonnet
 // 4.6 and later, Haiku 5 and later, Fable, Mythos). Older models get neither.

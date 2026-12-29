@@ -4,7 +4,8 @@
 // list anyway, so the levels are remembered here instead of fetching the list
 // again just to draw the Reasoning setting. Missing entries fall back to the
 // static table in reasoning.js.
-import { safeStorage } from './config';
+import { safeStorage } from './config.js';
+import { reasoningLevels } from '../../electron/server/reasoning.js';
 
 const CACHE_KEY = 'orion-model-reasoning';
 const listeners = new Set();
@@ -38,6 +39,9 @@ export const rememberModelReasoning = (providerId, models) => {
 };
 
 export const cachedModelReasoning = (providerId, model) => readCache()[providerId]?.[model];
+
+// The levels a model accepts: what discovery learned, else the static table.
+export const modelReasoningLevels = (providerId, model) => reasoningLevels({ providerId, model, info: cachedModelReasoning(providerId, model) });
 
 export const onModelReasoningChange = (listener) => {
   listeners.add(listener);
