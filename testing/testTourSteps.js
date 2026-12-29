@@ -1,7 +1,7 @@
 // Run: node testing/testTourSteps.js
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { buildHomeTourSteps, buildSlideTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, shouldOfferBuildTour, TOUR_KEY } from '../src/lib/tourSteps.js';
+import { buildHomeTourSteps, buildSlideTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, shouldOfferBuildTour, SLIDE_TOUR_INTRO, TOUR_KEY } from '../src/lib/tourSteps.js';
 
 // Every anchor a step names must exist somewhere in the UI, or the step loses
 // its spotlight (it falls back to the next anchor, and the last one is final).
@@ -26,7 +26,7 @@ const scenes = readFileSync('src/components/tour/TourScenes.jsx', 'utf8').match(
 const slideIds = ['describe', 'studios', 'build', 'refine', 'devices', 'versions', 'share', 'yours'];
 assert.deepEqual(buildSlideTourSteps().map((step) => step.id), slideIds);
 assert.deepEqual(buildSlideTourSteps({ isForcedMobile: true }).map((step) => step.id), slideIds.filter((id) => id !== 'devices'));
-for (const step of buildSlideTourSteps()) {
+for (const step of [SLIDE_TOUR_INTRO, ...buildSlideTourSteps()]) {
   assert.match(scenes, new RegExp(`\\b${step.id}:`), `${step.id} has a scene`);
   assert.ok(step.title && step.body, `${step.id} has words`);
 }

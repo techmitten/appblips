@@ -257,6 +257,29 @@ const Working = ({ children }) => <p className="mk-working"><LoaderCircle size={
 const IDEA = 'A tip calculator. I enter the bill, pick a tip and it shows what each person pays.';
 const CHANGE = 'Make the total card dark and the amount bigger.';
 
+// The introduction: idea to finished app in one go, no pointer or zoom.
+function WelcomeScene() {
+  const { beat, loop } = useBeats([900, 3200, 900, 1100, 450, 450, 450, 4200]);
+  return (
+    <Mock key={loop}>
+      {beat < 3 ? (
+        <Home ready={beat >= 1} sending={beat >= 2}>{beat >= 1 && <Typed text={IDEA} />}</Home>
+      ) : (
+        <Workspace
+          chat={(
+            <>
+              <Mine>{IDEA}</Mine>
+              {beat < 7 ? <Working>Building your app…</Working> : <Reply version={1}>Your <b>Tip Splitter</b> is ready.</Reply>}
+            </>
+          )}
+        >
+          <TipApp parts={beat - 3} />
+        </Workspace>
+      )}
+    </Mock>
+  );
+}
+
 function DescribeScene() {
   const { beat, loop } = useBeats([900, 700, 3400, 900, 500, 2400]);
   return (
@@ -419,7 +442,7 @@ function YoursScene() {
 }
 
 const SCENES = {
-  describe: DescribeScene, studios: StudiosScene, build: BuildScene, refine: RefineScene,
+  welcome: WelcomeScene, describe: DescribeScene, studios: StudiosScene, build: BuildScene, refine: RefineScene,
   devices: DevicesScene, versions: VersionsScene, share: ShareScene, yours: YoursScene,
 };
 

@@ -67,7 +67,25 @@ async function testSlides(browser, viewport) {
   // Opens by itself, without the phone's question.
   await tour.waitFor();
   assert.equal(await page.locator('.tour-prompt').count(), 0);
+  // It waits on the introduction until the button is pressed.
+  const start = tour.getByRole('button', { name: 'Start the tour', exact: true });
+  await heading('Welcome to AppBlips').waitFor();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
+  assert.equal(await heading('Welcome to AppBlips').count(), 1, `Arrow keys don't start it ${at}`);
+  assert.equal(await page.locator('.slide-tour-dot').count(), 0);
+  await waitAnimations(page.locator('.slide-tour-words'));
+  const intro = await tour.evaluate((el) => {
+    const copy = el.querySelector('.slide-tour-copy');
+    const bounds = (selector) => { const r = el.querySelector(selector).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+    return { overflow: copy.scrollHeight - copy.clientHeight, button: bounds('.is-start'), stage: bounds('.slide-tour-stage') };
+  });
+  assert.ok(intro.overflow <= 1, `Introduction fits ${at}`);
+  assert.ok(intro.button[0] >= 0 && intro.button[2] <= width && intro.button[3] <= height, `Start button fits ${at}`);
+  if (process.env.TOUR_SHOTS) { await page.waitForTimeout(8500); await page.screenshot({ path: `${process.env.TOUR_SHOTS}/intro-${width}.png` }); }
+  await start.click();
   await heading('Describe what you want').waitFor();
+  assert.deepEqual(await page.locator('.slide-tour-stage').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), intro.stage, `Picture stays put on starting ${at}`);
   assert.equal(await page.locator('#root').evaluate((el) => el.inert), true);
   const total = await page.locator('.slide-tour-dot').count();
   assert.equal(total, hasTouch ? 7 : 8, `Slides ${at}`);
@@ -106,6 +124,8 @@ async function testSlides(browser, viewport) {
   await page.waitForTimeout(1000);
   assert.equal(await page.locator('.tour-invite').count(), 0, `No second tour offer ${at}`);
   await fromMenu(page, narrow, 'tour');
+  await start.focus();
+  await page.keyboard.press('Enter');
   await heading('Describe what you want').waitFor();
 
   // Keyboard: arrows, dots, focus kept inside, Escape.

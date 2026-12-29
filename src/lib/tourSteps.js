@@ -49,6 +49,14 @@ export function hasBuildToTour(versions) {
   return Array.isArray(versions) && versions.some((v) => v && v.editMode !== 'clarify' && v.editMode !== 'ask');
 }
 
+// Shown before the first slide, until the person starts the tour. Not a step:
+// it has no dot and isn't counted.
+export const SLIDE_TOUR_INTRO = {
+  id: 'welcome',
+  title: 'Welcome to AppBlips',
+  body: 'Turn an idea into something you can use and share, just by describing it. This quick tour shows you how, from your first prompt to publishing.',
+};
+
 // The slide tour. Each id names its scene (components/tour/TourScenes.jsx).
 export function buildSlideTourSteps({ isForcedMobile = false } = {}) {
   return [

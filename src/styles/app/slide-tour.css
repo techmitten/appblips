@@ -87,6 +87,7 @@ html.dark .slide-tour-wordmark.is-dark { display: block; }
 .slide-tour-key { padding: 0 14px; color: var(--st-muted); }
 .slide-tour-key:hover { background: var(--st-hover); color: var(--st-ink); }
 .slide-tour-next { padding: 0 20px; background: var(--st-next); color: var(--st-next-ink); font-weight: 600; }
+.slide-tour-next.is-start { flex: 1; max-width: 420px; }
 .slide-tour-next:hover { opacity: 0.88; }
 .slide-tour button:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
 

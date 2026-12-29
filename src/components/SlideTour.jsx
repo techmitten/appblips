@@ -1,25 +1,27 @@
 import '../styles/app/slide-tour.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { buildSlideTourSteps, setTourState } from '../lib/tourSteps';
+import { buildSlideTourSteps, setTourState, SLIDE_TOUR_INTRO } from '../lib/tourSteps';
 import useTourDialog from '../hooks/useTourDialog';
 import TourScene from './tour/TourScenes';
 
 // The tour on computers and tablets: a full window with the words on one side
-// and an animated drawing of the app on the other. Phones get GuidedTour.
+// and an animated drawing of the app on the other. It opens on an introduction
+// and waits there for the start button. Phones get GuidedTour.
 export default function SlideTour({ onClose, isForcedMobile = false }) {
   const steps = useMemo(() => buildSlideTourSteps({ isForcedMobile }), [isForcedMobile]);
+  const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
-  const step = steps[Math.min(index, steps.length - 1)];
+  const step = started ? steps[Math.min(index, steps.length - 1)] : SLIDE_TOUR_INTRO;
   const last = index >= steps.length - 1;
   const dialogRef = useRef(null);
   const trapTab = useTourDialog(dialogRef);
 
-  // On opening, and whenever the focused button goes away (Back, on the way
-  // to the first slide), so the arrow keys keep working.
+  // On opening, and whenever the focused button goes away (Start the
+  // tour, or Back on the way to the first slide), so the arrow keys keep working.
   useEffect(() => {
     if (!dialogRef.current.contains(document.activeElement)) dialogRef.current.focus({ preventScroll: true });
-  }, [index]);
+  }, [started, index]);
 
   // Both phone parts count as seen too: this covers them.
   const close = (state) => {
@@ -31,6 +33,7 @@ export default function SlideTour({ onClose, isForcedMobile = false }) {
 
   const handleKeyDown = (event) => {
     if (event.key === 'Escape') { event.preventDefault(); close('dismissed'); return; }
+    if (!started) { trapTab(event); return; }
     if (event.key === 'ArrowRight') { event.preventDefault(); go(index + 1); return; }
     if (event.key === 'ArrowLeft') { event.preventDefault(); go(index - 1); return; }
     trapTab(event);
@@ -55,7 +58,7 @@ export default function SlideTour({ onClose, isForcedMobile = false }) {
 
       <div className="slide-tour-copy" aria-live="polite" aria-atomic="true">
         <div key={step.id} className="slide-tour-words">
-          <p className="sr-only">Step {index + 1} of {steps.length}</p>
+          {started && <p className="sr-only">Step {index + 1} of {steps.length}</p>}
           <h1 id="slide-tour-title">{step.title}</h1>
           <p id="slide-tour-text">{step.body}</p>
         </div>
@@ -66,26 +69,32 @@ export default function SlideTour({ onClose, isForcedMobile = false }) {
       </div>
 
       <footer className="slide-tour-nav">
-        <div className="slide-tour-dots" role="group" aria-label="Tour steps">
-          {steps.map((item, i) => (
-            <button
-              type="button"
-              key={item.id}
-              className="slide-tour-dot"
-              aria-label={`Go to step ${i + 1}: ${item.title}`}
-              aria-current={i === index ? 'step' : undefined}
-              onClick={() => go(i)}
-            >
-              <span />
-            </button>
-          ))}
-        </div>
-        <div className="slide-tour-keys">
-          {index > 0 && <button type="button" className="slide-tour-key" onClick={() => go(index - 1)}>Back</button>}
-          <button type="button" className="slide-tour-next" onClick={() => (last ? close('completed') : go(index + 1))}>
-            {last ? 'Start building' : 'Continue'}
-          </button>
-        </div>
+        {started ? (
+          <>
+            <div className="slide-tour-dots" role="group" aria-label="Tour steps">
+              {steps.map((item, i) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className="slide-tour-dot"
+                  aria-label={`Go to step ${i + 1}: ${item.title}`}
+                  aria-current={i === index ? 'step' : undefined}
+                  onClick={() => go(i)}
+                >
+                  <span />
+                </button>
+              ))}
+            </div>
+            <div className="slide-tour-keys">
+              {index > 0 && <button type="button" className="slide-tour-key" onClick={() => go(index - 1)}>Back</button>}
+              <button type="button" className="slide-tour-next" onClick={() => (last ? close('completed') : go(index + 1))}>
+                {last ? 'Start building' : 'Continue'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <button type="button" className="slide-tour-next is-start" onClick={() => setStarted(true)}>Start the tour</button>
+        )}
       </footer>
     </section>, document.body,
   );
