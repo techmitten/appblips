@@ -1095,7 +1095,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <div className="cosmos-ring"><span className="cosmos-ring-disc" /></div>
               {step === 'ai' && slide.dir === 'forward' && <span className="cosmos-ping"><i /><i /><i /></span>}
             </div>
-            <span className="cosmos-satellite"><i /></span>
           </div>
         )}
         <header className="onboarding-topbar">
