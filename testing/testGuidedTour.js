@@ -16,6 +16,9 @@ async function open(browser, { width, height, hasTouch }) {
   const page = await context.newPage();
   await page.addInitScript(() => {
     if (window !== window.top) return;
+    const RealAudio = window.Audio;
+    window.tourAudio = [];
+    window.Audio = function Audio(src) { const audio = new RealAudio(src); if (src?.includes('tour_audio')) window.tourAudio.push({ audio }); return audio; };
     localStorage.setItem('orion-show-code-view', 'true');
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
@@ -136,6 +139,33 @@ async function testSlides(browser, viewport) {
   await start.focus();
   await page.keyboard.press('Enter');
   await heading('Describe what you want').waitFor();
+
+  // Narration: silent until the speaker is clicked, stops on a second click,
+  // when it ends, and on leaving the slide. Only the first slide has it.
+  const speaker = tour.getByRole('button', { name: 'Play narration', exact: true });
+  const sounds = () => page.evaluate(() => window.tourAudio.map(({ audio }) => [new URL(audio.src).pathname, audio.paused]));
+  const heard = () => page.waitForFunction(() => window.tourAudio.at(-1)?.audio.currentTime > 0);
+  assert.deepEqual(await sounds(), [], `Silent until asked ${at}`);
+  await speaker.click();
+  await heard();
+  assert.deepEqual(await sounds(), [['/tour_audio/1.mp3', false]]);
+  assert.equal(await speaker.getAttribute('aria-pressed'), 'true');
+  await speaker.click();
+  assert.equal(await speaker.getAttribute('aria-pressed'), 'false');
+  assert.equal((await sounds())[0][1], true, `Second click stops it ${at}`);
+  await speaker.click();
+  await heard();
+  await page.evaluate(() => { const { audio } = window.tourAudio.at(-1); audio.currentTime = audio.duration - 0.1; });
+  await tour.locator('.slide-tour-speaker[aria-pressed="false"]').waitFor();
+  await speaker.click();
+  await heard();
+  await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  await heading('Pick a studio').waitFor();
+  assert.ok((await sounds()).every(([, paused]) => paused), `Leaving the slide stops it ${at}`);
+  assert.equal(await speaker.count(), 0);
+  await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('Describe what you want').waitFor();
+  await tour.evaluate((el) => el.focus());
 
   // Keyboard: arrows, dots, focus kept inside, Escape.
   await page.waitForFunction(() => document.activeElement?.classList.contains('slide-tour'));
@@ -260,7 +290,13 @@ async function testPhone(browser, viewport) {
     for (let index = 0; index < total; index++) {
       await page.getByText(`Step ${index + 1} of ${total}`, { exact: true }).waitFor();
       await page.locator('.tour-spotlight').waitFor();
-      await waitAnimations(card);
+      // The card may change sides a frame after the step does, and then slides
+      // in from off screen, so wait for it to come to rest inside the window.
+      await page.waitForFunction(() => {
+        const el = document.querySelector('.tour-card');
+        const r = el?.getBoundingClientRect();
+        return r && el.getAnimations().length === 0 && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+      }, null, { timeout: 5000 }).catch(() => {});
       const box = await card.boundingBox();
       assert.ok(
         box.x >= -1 && box.y >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1,

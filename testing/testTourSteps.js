@@ -1,6 +1,8 @@
 // Run: node testing/testTourSteps.js
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { extname } from 'node:path';
+import { MIME_TYPES } from '../electron/server/staticFiles.js';
 import { buildHomeTourSteps, buildSlideTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, shouldOfferBuildTour, SLIDE_TOUR_INTRO, TOUR_KEY } from '../src/lib/tourSteps.js';
 
 // Every anchor a step names must exist somewhere in the UI, or the step loses
@@ -29,6 +31,13 @@ assert.deepEqual(buildSlideTourSteps({ isForcedMobile: true }).map((step) => ste
 for (const step of buildSlideTourSteps()) {
   assert.match(scenes, new RegExp(`\\b${step.id}:`), `${step.id} has a scene`);
   assert.ok(step.title && step.body, `${step.id} has words`);
+}
+// Narration files exist, and the app's own server sends them as audio (it
+// also sends nosniff, so an unknown type wouldn't play).
+assert.equal(buildSlideTourSteps()[0].audio, '/tour_audio/1.mp3');
+for (const { id, audio } of buildSlideTourSteps().filter((step) => step.audio)) {
+  assert.ok(existsSync(`public${audio}`), `${id} narration file exists`);
+  assert.match(MIME_TYPES[extname(audio)] || '', /^audio\//, `${id} narration is served as audio`);
 }
 assert.ok(SLIDE_TOUR_INTRO.title && SLIDE_TOUR_INTRO.body, 'introduction has words');
 

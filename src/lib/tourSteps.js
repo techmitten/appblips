@@ -65,12 +65,14 @@ export const SLIDE_TOUR_INTRO = {
 };
 
 // The slide tour. Each id names its scene (components/tour/TourScenes.jsx).
+// `audio` is a narration of the slide (in public/), played from its speaker button.
 export function buildSlideTourSteps({ isForcedMobile = false } = {}) {
   return [
     {
       id: 'describe',
       title: 'Describe what you want',
       body: 'Say who it’s for and what it should do. Type it, speak it, or attach an image to show what you mean.',
+      audio: '/tour_audio/1.mp3',
     },
     {
       id: 'studios',

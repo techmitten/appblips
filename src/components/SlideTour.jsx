@@ -5,6 +5,7 @@ import { buildSlideTourSteps, setTourState, SLIDE_TOUR_INTRO, TOUR_GREETING } fr
 import useTourDialog from '../hooks/useTourDialog';
 import useTitleSequence from '../hooks/useTitleSequence';
 import { SplashArt } from './SplashScreen';
+import NarrationButton from './tour/NarrationButton';
 import TourScene from './tour/TourScenes';
 
 function Greeting({ onDone }) {
@@ -99,7 +100,10 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
       <div className="slide-tour-copy" aria-live="polite" aria-atomic="true">
         <div key={step.id} className="slide-tour-words">
           {started && <p className="sr-only">Step {index + 1} of {steps.length}</p>}
-          <h1 id="slide-tour-title">{step.title}</h1>
+          <div className="slide-tour-title">
+            <h1 id="slide-tour-title">{step.title}</h1>
+            {step.audio && <NarrationButton src={step.audio} />}
+          </div>
           <p id="slide-tour-text">{step.body}</p>
         </div>
       </div>
