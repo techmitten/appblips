@@ -16,6 +16,7 @@ import MobilePickerModal from './MobilePickerModal';
 import useProviderModels from '../hooks/useProviderModels';
 import useAnchoredList from '../hooks/useAnchoredList';
 import useCompactLayout from '../hooks/useCompactLayout';
+import useTitleSequence from '../hooks/useTitleSequence';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { COMPACT_LAYOUT_QUERY } from '../lib/config';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
@@ -644,37 +645,9 @@ function ProfileForm({ formRef, onSubmit, name, setName, avatar, setAvatar, fold
 // personalized greeting, fades it out, fades in a brief lead-in, fades it out,
 // and advances to the next slide.
 function IntroStep({ name, onDone, titleRef }) {
-  const reduced = useMemo(
-    () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
-    [],
-  );
-  const [phase, setPhase] = useState(reduced ? 'greeting-in' : 'init');
-  const onDoneRef = useRef(onDone);
-  useEffect(() => {
-    onDoneRef.current = onDone;
-  });
-
-  useEffect(() => {
-    if (reduced) {
-      const t1 = window.setTimeout(() => setPhase('prompt-in'), 900);
-      const t2 = window.setTimeout(() => onDoneRef.current(), 1800);
-      return () => {
-        window.clearTimeout(t1);
-        window.clearTimeout(t2);
-      };
-    }
-    // Wait until the 0.9s slide-in finishes so the new slide starts empty
-    // before the first title fades in centered.
-    const startDelay = 1000;
-    const timers = [
-      window.setTimeout(() => setPhase('greeting-in'), startDelay),
-      window.setTimeout(() => setPhase('greeting-out'), startDelay + 2300),
-      window.setTimeout(() => setPhase('prompt-in'), startDelay + 3050),
-      window.setTimeout(() => setPhase('prompt-out'), startDelay + 5150),
-      window.setTimeout(() => onDoneRef.current(), startDelay + 5850),
-    ];
-    return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [reduced]);
+  // The delay lets the 0.9s slide-in finish, so the new slide starts empty
+  // before the first title fades in centered.
+  const { index, phase } = useTitleSequence({ holds: [2300, 2100], startDelay: 1000, onDone });
 
   const clean = cleanName(name);
   // Two parts, so a narrow screen breaks the line between the sentences
@@ -686,9 +659,6 @@ function IntroStep({ name, onDone, titleRef }) {
       <span className="onboarding-intro-line">Welcome to AppBlips!</span>
     </>
   );
-  const showPrompt = phase === 'prompt-in' || phase === 'prompt-out';
-  const visible = phase === 'greeting-in' || phase === 'prompt-in';
-  const fadingOut = phase === 'greeting-out' || phase === 'prompt-out';
 
   return (
     <div className="onboarding-intro" aria-live="polite">
@@ -696,9 +666,9 @@ function IntroStep({ name, onDone, titleRef }) {
         id="desktop-onboarding-title"
         ref={titleRef}
         tabIndex={-1}
-        className={`onboarding-intro-title${visible ? ' is-visible' : ''}${fadingOut ? ' is-fading-out' : ''}`}
+        className={`onboarding-intro-title${phase === 'in' ? ' is-visible' : ''}${phase === 'out' ? ' is-fading-out' : ''}`}
       >
-        {showPrompt ? 'Let’s go over a few things…' : greetingText}
+        {index === 1 ? 'Let’s go over a few things…' : greetingText}
       </h1>
     </div>
   );

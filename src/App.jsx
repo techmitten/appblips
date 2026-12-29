@@ -11,7 +11,8 @@ const InsertMenu = lazy(() => import('./components/InsertMenu'));
 const GuidedTour = lazy(() => import('./components/GuidedTour'));
 import { getTourState, hasBuildToTour, setTourState } from './lib/tourSteps';
 const HomeTourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.HomeTourInvitation })));
-const SlideTour = lazy(() => import('./components/SlideTour'));
+const loadSlideTour = () => import('./components/SlideTour');
+const SlideTour = lazy(loadSlideTour);
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
@@ -180,6 +181,11 @@ export default function App({ coldStart = false }) {
     if (desktopOnboarding) return;
     loadSettingsModal().catch(() => {});
   }, [desktopOnboarding]);
+  // First-run setup leads straight into the tour, so have it ready.
+  const inSetup = Boolean(desktopOnboarding && !desktopOnboarding.loading);
+  useEffect(() => {
+    if (inSetup) loadSlideTour().catch(() => {});
+  }, [inSetup]);
   // Terms of Use / Privacy Policy agreement (lib/legal.js). The dates start as
   // this build's and are replaced by the landing site's once fetched, which
   // never holds up startup.
@@ -231,6 +237,8 @@ export default function App({ coldStart = false }) {
   // (phones: the home page, the workspace), or null (lib/tourSteps.js).
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [tourPart, setTourPart] = useState(null);
+  // Setup was just finished, so a tour that opens by itself greets first.
+  const [tourGreeting, setTourGreeting] = useState(false);
   const [lastCompletedBuildId, setLastCompletedBuildId] = useState(null);
   const [homeTourSeen, setHomeTourSeen] = useState(() => getTourState('home') != null);
   // The guided tour opens the side rail while it points at the rail's keys.
@@ -3360,6 +3368,7 @@ export default function App({ coldStart = false }) {
   // Slides, or on a phone the part for the page you are on: the home tour
   // before a build exists, the build tour after.
   const startTour = () => {
+    setTourGreeting(false);
     if (!isPhone) {
       setHomeTourSeen(true);
       tourLayoutRef.current = null;
@@ -3379,6 +3388,7 @@ export default function App({ coldStart = false }) {
     setTourPart('build');
   };
   const closeTour = () => {
+    setTourGreeting(false);
     setTourPart(null);
     if (tourLayoutRef.current) {
       setMobileView(tourLayoutRef.current.mobileView);
@@ -3415,6 +3425,7 @@ export default function App({ coldStart = false }) {
           providerInfo={desktopOnboarding.info}
           onComplete={() => {
             setOnboardingOnThemeStep(false);
+            setTourGreeting(true);
             setDesktopOnboarding(null);
           }}
           onExit={desktopOnboarding.replay ? () => {
@@ -3586,8 +3597,8 @@ export default function App({ coldStart = false }) {
         </Suspense>
       )}
       {tourPart === 'slides' && (
-        <Suspense fallback={null}>
-          <SlideTour onClose={closeTour} isForcedMobile={isForcedMobile} />
+        <Suspense fallback={tourGreeting ? <div className="fixed inset-0 z-90 bg-[#eceef3] dark:bg-[#0b0b0c]" /> : null}>
+          <SlideTour onClose={closeTour} isForcedMobile={isForcedMobile} greet={tourGreeting} />
         </Suspense>
       )}
       {tourPart && tourPart !== 'slides' && (

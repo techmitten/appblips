@@ -49,6 +49,13 @@ export function hasBuildToTour(versions) {
   return Array.isArray(versions) && versions.some((v) => v && v.editMode !== 'clarify' && v.editMode !== 'ask');
 }
 
+// Full-screen titles that lead from first-run setup into the tour, one at a
+// time. Only right after setup: nothing was just saved otherwise.
+export const TOUR_GREETING = [
+  'Great! Your preferences are saved.',
+  'Now let’s take a quick tour to help you get started.',
+];
+
 // Shown before the first slide, until the person starts the tour. Not a step:
 // it has no dot and isn't counted.
 export const SLIDE_TOUR_INTRO = {

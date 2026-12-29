@@ -1,15 +1,28 @@
 import '../styles/app/slide-tour.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { buildSlideTourSteps, setTourState, SLIDE_TOUR_INTRO } from '../lib/tourSteps';
+import { buildSlideTourSteps, setTourState, SLIDE_TOUR_INTRO, TOUR_GREETING } from '../lib/tourSteps';
 import useTourDialog from '../hooks/useTourDialog';
+import useTitleSequence from '../hooks/useTitleSequence';
+import { SplashArt } from './SplashScreen';
 import TourScene from './tour/TourScenes';
+
+function Greeting({ onDone }) {
+  const { index, phase } = useTitleSequence({ holds: [2300, 2900], startDelay: 400, reducedHold: 2200, onDone });
+  return (
+    <div className="slide-tour-greeting" aria-live="polite">
+      <h1 id="slide-tour-title" className={`is-${phase}`}>{TOUR_GREETING[index]}</h1>
+    </div>
+  );
+}
 
 // The tour on computers and tablets: a full window with the words on one side
 // and an animated drawing of the app on the other. It opens on an introduction
-// and waits there for the start button. Phones get GuidedTour.
-export default function SlideTour({ onClose, isForcedMobile = false }) {
+// with the still splash picture and waits there for the start button. Phones get GuidedTour.
+// `greet` (straight after setup) plays the greeting titles first.
+export default function SlideTour({ onClose, isForcedMobile = false, greet = false }) {
   const steps = useMemo(() => buildSlideTourSteps({ isForcedMobile }), [isForcedMobile]);
+  const [greeting, setGreeting] = useState(greet);
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const step = started ? steps[Math.min(index, steps.length - 1)] : SLIDE_TOUR_INTRO;
@@ -17,11 +30,11 @@ export default function SlideTour({ onClose, isForcedMobile = false }) {
   const dialogRef = useRef(null);
   const trapTab = useTourDialog(dialogRef);
 
-  // On opening, and whenever the focused button goes away (Start the
+  // On opening, and whenever the focused button goes away (the greeting, Start the
   // tour, or Back on the way to the first slide), so the arrow keys keep working.
   useEffect(() => {
     if (!dialogRef.current.contains(document.activeElement)) dialogRef.current.focus({ preventScroll: true });
-  }, [started, index]);
+  }, [greeting, started, index]);
 
   // Both phone parts count as seen too: this covers them.
   const close = (state) => {
@@ -32,6 +45,13 @@ export default function SlideTour({ onClose, isForcedMobile = false }) {
   const go = (next) => setIndex(Math.max(0, Math.min(steps.length - 1, next)));
 
   const handleKeyDown = (event) => {
+    if (greeting) {
+      // Like the launch splash: these keys (or a click) skip ahead. There is
+      // nothing to Tab to yet.
+      if (['Escape', 'Enter', ' ', 'Tab'].includes(event.key)) event.preventDefault();
+      if (['Escape', 'Enter', ' '].includes(event.key) && !event.repeat) setGreeting(false);
+      return;
+    }
     if (event.key === 'Escape') { event.preventDefault(); close('dismissed'); return; }
     if (!started) { trapTab(event); return; }
     if (event.key === 'ArrowRight') { event.preventDefault(); go(index + 1); return; }
@@ -39,15 +59,35 @@ export default function SlideTour({ onClose, isForcedMobile = false }) {
     trapTab(event);
   };
 
+  if (greeting) {
+    return createPortal(
+      <section
+        key="greeting"
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="slide-tour-title"
+        className="slide-tour is-greeting"
+        onKeyDown={handleKeyDown}
+        // Not the second half of a double-click on setup's last button.
+        onClick={(event) => { if (event.detail < 2) setGreeting(false); }}
+      >
+        <Greeting onDone={() => setGreeting(false)} />
+      </section>, document.body,
+    );
+  }
+
   return createPortal(
     <section
+      key="tour"
       ref={dialogRef}
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="slide-tour-title"
       aria-describedby="slide-tour-text"
-      className="slide-tour"
+      className={`slide-tour${greet ? ' is-arriving' : ''}`}
       onKeyDown={handleKeyDown}
     >
       <header className="slide-tour-top">
@@ -64,8 +104,8 @@ export default function SlideTour({ onClose, isForcedMobile = false }) {
         </div>
       </div>
 
-      <div className="slide-tour-stage" aria-hidden="true">
-        <TourScene key={step.id} id={step.id} />
+      <div className={`slide-tour-stage${started ? '' : ' is-splash'}`} aria-hidden="true">
+        {started ? <TourScene key={step.id} id={step.id} /> : <SplashArt />}
       </div>
 
       <footer className="slide-tour-nav">

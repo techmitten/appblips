@@ -26,10 +26,11 @@ const scenes = readFileSync('src/components/tour/TourScenes.jsx', 'utf8').match(
 const slideIds = ['describe', 'studios', 'build', 'refine', 'devices', 'versions', 'share', 'yours'];
 assert.deepEqual(buildSlideTourSteps().map((step) => step.id), slideIds);
 assert.deepEqual(buildSlideTourSteps({ isForcedMobile: true }).map((step) => step.id), slideIds.filter((id) => id !== 'devices'));
-for (const step of [SLIDE_TOUR_INTRO, ...buildSlideTourSteps()]) {
+for (const step of buildSlideTourSteps()) {
   assert.match(scenes, new RegExp(`\\b${step.id}:`), `${step.id} has a scene`);
   assert.ok(step.title && step.body, `${step.id} has words`);
 }
+assert.ok(SLIDE_TOUR_INTRO.title && SLIDE_TOUR_INTRO.body, 'introduction has words');
 
 // Phone home tour: the composer and studio switch, then one step for the menu.
 {

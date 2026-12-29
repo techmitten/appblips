@@ -66,6 +66,7 @@ async function testSlides(browser, viewport) {
 
   // Opens by itself, without the phone's question.
   await tour.waitFor();
+  assert.equal(await tour.locator('.slide-tour-greeting').count(), 0, 'No titles without setup');
   assert.equal(await page.locator('.tour-prompt').count(), 0);
   // It waits on the introduction until the button is pressed.
   const start = tour.getByRole('button', { name: 'Start the tour', exact: true });
@@ -82,8 +83,16 @@ async function testSlides(browser, viewport) {
   });
   assert.ok(intro.overflow <= 1, `Introduction fits ${at}`);
   assert.ok(intro.button[0] >= 0 && intro.button[2] <= width && intro.button[3] <= height, `Start button fits ${at}`);
-  if (process.env.TOUR_SHOTS) { await page.waitForTimeout(8500); await page.screenshot({ path: `${process.env.TOUR_SHOTS}/intro-${width}.png` }); }
+  assert.ok(intro.button[3] - intro.button[1] >= 50, `Start button size ${at}: ${JSON.stringify(intro)}`);
+  // The still splash picture, with no tour scene playing behind the button.
+  assert.equal(await tour.locator('.slide-tour-stage .splash-lockup').isVisible(), true, `Splash picture ${at}`);
+  assert.equal(await tour.locator('.mk-window').count(), 0, `No scene before starting ${at}`);
+  assert.equal(await tour.locator('.slide-tour-stage').evaluate((el) => el.getAnimations({ subtree: true }).length), 0, `Introduction stands still ${at}`);
   await start.click();
+  await tour.locator('.mk-window').waitFor();
+  const next = await tour.getByRole('button', { name: 'Continue', exact: true }).boundingBox();
+  assert.ok(Math.abs(next.x + next.width - intro.button[2]) <= 1 && Math.abs(next.y + next.height / 2 - (intro.button[1] + intro.button[3]) / 2) <= 1, `Continue takes the start button's place ${at}`);
+  assert.equal(await tour.locator('.splash-lockup').count(), 0);
   await heading('Describe what you want').waitFor();
   assert.deepEqual(await page.locator('.slide-tour-stage').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), intro.stage, `Picture stays put on starting ${at}`);
   assert.equal(await page.locator('#root').evaluate((el) => el.inert), true);
@@ -175,6 +184,41 @@ async function testSlides(browser, viewport) {
   }
   assert.deepEqual(errors, []);
   console.log(`Slides passed ${at}`);
+  await context.close();
+}
+
+// First-run setup hands over to the tour through two full-screen titles.
+async function testAfterSetup(browser, { width, height, reducedMotion, skip = false }) {
+  const at = `after setup at ${width}x${height} (${reducedMotion})`;
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  for (const name of ['I agree', 'Continue', 'I understand', 'Skip for now', 'Start building']) {
+    await page.locator('.onboarding-footer').getByRole('button', { name, exact: true }).click();
+  }
+  const tour = page.locator('.slide-tour');
+  const title = tour.locator('.slide-tour-greeting h1.is-in');
+  await title.filter({ hasText: 'Your preferences are saved' }).waitFor();
+  assert.equal(await tour.getByRole('button').count(), 0, `Titles come alone ${at}`);
+  await page.keyboard.press('Tab');
+  if (skip) await page.keyboard.press('Escape');
+  else await title.filter({ hasText: 'quick tour' }).waitFor();
+  await tour.getByRole('heading', { name: 'Welcome to AppBlips', exact: true }).waitFor();
+  assert.equal(await tour.locator('.slide-tour-greeting').count(), 0);
+  await page.waitForFunction(() => document.activeElement?.classList.contains('slide-tour'));
+  await tour.getByRole('button', { name: 'Start the tour', exact: true }).click();
+  await tour.getByRole('heading', { name: 'Describe what you want', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await tour.waitFor({ state: 'detached' });
+  assert.equal(await page.locator('#root').evaluate((el) => el.inert), false);
+  // Replaying it from Help saves nothing, so there are no titles.
+  await fromMenu(page, false, 'tour');
+  await tour.waitFor();
+  assert.equal(await tour.locator('.slide-tour-greeting').count(), 0, `No titles on replay ${at}`);
+  assert.deepEqual(errors, []);
+  console.log(`Tour passed ${at}`);
   await context.close();
 }
 
@@ -293,6 +337,8 @@ try {
     testSlides(browser, { width: 1440, height: 900, hasTouch: false }),
     testSlides(browser, { width: 1024, height: 768, hasTouch: false }),
     testSlides(browser, { width: 768, height: 1024, hasTouch: true }),
+    testAfterSetup(browser, { width: 1440, height: 900, reducedMotion: 'no-preference' }),
+    testAfterSetup(browser, { width: 1024, height: 768, reducedMotion: 'reduce', skip: true }),
     testPhone(browser, { width: 390, height: 844, hasTouch: true }),
     testPhone(browser, { width: 667, height: 375, hasTouch: true }),
   ]);

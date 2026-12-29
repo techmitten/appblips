@@ -63,6 +63,19 @@ export default function SplashScreen({ onDone }) {
         fading ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
+      <SplashArt>
+        <div className="splash-track mt-[clamp(32px,3.6vw,52px)] w-[clamp(240px,17vw,320px)] h-[clamp(6px,0.55vw,9px)] rounded-full">
+          <div className="splash-bar h-full rounded-full" />
+        </div>
+      </SplashArt>
+    </div>
+  );
+}
+
+/** The splash picture: backdrop, logo and tagline. Also the tour's introduction. */
+export function SplashArt({ children }) {
+  return (
+    <>
       <SplashBackdrop />
 
       <div className="splash-lockup relative flex flex-col items-center">
@@ -112,11 +125,9 @@ export default function SplashScreen({ onDone }) {
           <span>Publish</span>
         </p>
 
-        <div className="splash-track mt-[clamp(32px,3.6vw,52px)] w-[clamp(240px,17vw,320px)] h-[clamp(6px,0.55vw,9px)] rounded-full">
-          <div className="splash-bar h-full rounded-full" />
-        </div>
+        {children}
       </div>
-    </div>
+    </>
   );
 }
 
