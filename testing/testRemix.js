@@ -87,6 +87,34 @@ describe('/api/remix handler', () => {
     }
   });
 
+  const ask = (handle, url) => handle(new Request(`http://localhost/api/remix?url=${encodeURIComponent(url)}`));
+
+  it('rejects private addresses however they are written, or reached', async () => {
+    let fetched = 0;
+    const handle = createRemixApi({ fetchImpl: async () => { fetched += 1; return new Response('{}'); }, lookup: async (host) => (host === 'sneaky.example.com' ? ['10.0.0.5'] : ['93.184.216.34']) });
+    for (const bad of ['http://localhost.', 'http://[::1]', 'http://[::ffff:127.0.0.1]', 'http://[fd12::1]', 'http://2130706433', 'http://100.64.0.1', 'http://nas.local', 'https://sneaky.example.com']) {
+      assert.equal((await ask(handle, bad)).status, 400, bad);
+    }
+    assert.equal(fetched, 0);
+
+    // A public site that redirects to a private address.
+    const seen = [];
+    const redirecting = createRemixApi({ fetchImpl: async (url, init) => { seen.push([url, init.redirect]); return new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/latest' } }); } });
+    assert.equal((await ask(redirecting, 'https://a.surge.sh')).status, 400);
+    assert.deepEqual(seen, [[`https://a.surge.sh/${REMIX_MANIFEST_PATH}`, 'manual']]);
+  });
+
+  it('accepts public sites whose name only looks like a private address, and public redirects', async () => {
+    const files = JSON.stringify({ files: { 'index.html': 'ok' } });
+    for (const site of ['https://fcbarcelona.com', 'https://fdny.org', 'https://10.example.com']) {
+      assert.equal((await ask(createRemixApi({ fetchImpl: async () => new Response(files) }), site)).status, 200, site);
+    }
+    const moved = createRemixApi({ fetchImpl: async (url) => (url.startsWith('http:') ? new Response(null, { status: 301, headers: { location: url.replace('http:', 'https:') } }) : new Response(files)) });
+    assert.equal((await ask(moved, 'http://a.surge.sh')).status, 200);
+    const loop = createRemixApi({ fetchImpl: async (url) => new Response(null, { status: 302, headers: { location: url } }) });
+    assert.equal((await ask(loop, 'https://a.surge.sh')).status, 502);
+  });
+
   it('returns 404 when the site has no remix manifest', async () => {
     const handle = createRemixApi({ fetchImpl: async () => new Response('Not found', { status: 404 }) });
     const res = await handle(new Request('http://localhost/api/remix?url=https%3A%2F%2Fno-remix.surge.sh'));

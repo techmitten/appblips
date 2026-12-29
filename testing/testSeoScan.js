@@ -3,7 +3,8 @@
 // and that it only ever goes to public addresses.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { extractScan, handleSeoScanApi, isPublicAddress, isPublicHost } from '../electron/server/seoScanApi.js';
+import { extractScan, handleSeoScanApi } from '../electron/server/seoScanApi.js';
+import { isPublicAddress, isPublicHost } from '../electron/server/publicFetch.js';
 
 const HTML = `<!doctype html><html lang="en-US"><head>
 <title> Maple &amp; Street Bakery </title>

@@ -17,12 +17,13 @@ import { createUnsplashApi } from './electron/server/unsplashApi.js'
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js'
 import { handleSeoScanApi } from './electron/server/seoScanApi.js'
 import { createRemixApi } from './electron/server/remixApi.js'
-const handleRemixApi = createRemixApi()
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
 import { hostAllowed } from './electron/server/hosts.js'
 import { licensePlugin } from './scripts/licenses.js'
 import { withLegacyEnv } from './electron/server/legacyEnv.js'
+
+const handleRemixApi = createRemixApi({ lookup: resolveAddresses })
 
 const loadAppEnv = (mode) => withLegacyEnv(loadEnv(mode, process.cwd(), ''))
 

@@ -10,57 +10,20 @@
 // renderer asks only after the user says yes (SeoQuestionsModal.jsx).
 //
 // This fetches an address the user typed, so it stays on the public internet:
-// no localhost, private or link-local addresses, only the web ports, with
-// every redirect hop checked the same way. Node hosts also pass a resolver
-// (`lookup`, electron/server/dnsLookup.js), so a public name that points at a
-// private address (10.0.0.5.nip.io) is refused too; the Android app has none
-// and keeps the name check. A name that changes its answer between this check
-// and the fetch is out of reach here; the only thing that comes back is the
-// handful of extracted text fields.
+// publicFetch.js checks the address and every redirect. The only thing that
+// comes back is the handful of extracted text fields.
 import { isForeignOrigin } from './chatProxy.js';
+import { NotPublicError, fetchPublic } from './publicFetch.js';
 import { seoOrigin } from '../../src/lib/seo.js';
 
 const TIMEOUT_MS = 8000;
 const MAX_BYTES = 512 * 1024;
-const MAX_REDIRECTS = 3;
 const MAX_HEADINGS = 8;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 });
-
-const PRIVATE_V4 = [
-  /^0\./, /^10\./, /^127\./, /^169\.254\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^192\.0\.0\./, /^198\.1[89]\./, /^2(2[4-9]|[3-5]\d)\./,
-];
-const LOCAL_SUFFIXES = ['.localhost', '.local', '.internal', '.lan', '.home', '.corp', '.intranet', '.test', '.invalid'];
-
-// True for a name that is plainly on the public internet. URL has already
-// turned odd IPv4 spellings (0x7f.1, 2130706433) into dotted form.
-export const isPublicHost = (hostname) => {
-  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
-  if (!host.includes('.') || host.startsWith('[')) return false;
-  if (host === 'localhost' || LOCAL_SUFFIXES.some((suffix) => host.endsWith(suffix))) return false;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return !PRIVATE_V4.some((re) => re.test(host));
-  return true;
-};
-
-// True for a resolved address on the public internet: the IPv4 ranges above,
-// and for IPv6 loopback, unspecified, unique-local (fc00::/7), link-local
-// (fe80::/10) and IPv4-mapped addresses (::ffff:10.0.0.5), checked as IPv4.
-export const isPublicAddress = (address) => {
-  const ip = String(address || '').toLowerCase();
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(ip)) return !PRIVATE_V4.some((re) => re.test(ip));
-  if (!ip.includes(':')) return false;
-  const mapped = ip.match(/^(?:0*:)*ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return isPublicAddress(mapped[1]);
-  if (ip === '::' || ip === '::1' || /^0*:(0*:)*0*1$/.test(ip)) return false;
-  if (/^f[cd]/.test(ip) || /^fe[89ab]/.test(ip)) return false;
-  return true;
-};
-
-const WEB_PORTS = ['', '80', '443'];
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: '\'', nbsp: ' ' };
 const clean = (html, max) => String(html ?? '')
@@ -139,41 +102,25 @@ export async function handleSeoScanApi(request, env = {}, { fetch: fetchImpl = f
 
   const signals = [AbortSignal.timeout(TIMEOUT_MS), request.signal];
   const signal = AbortSignal.any ? AbortSignal.any(signals) : signals[0];
-  let target = new URL(`${origin}/`);
   try {
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      if (!['http:', 'https:'].includes(target.protocol) || !isPublicHost(target.hostname) || !WEB_PORTS.includes(target.port)) {
-        return json({ error: 'AppBlips only scans sites on the public internet.' }, 400);
-      }
-      if (lookup) {
-        let addresses = [];
-        try { addresses = await lookup(target.hostname); } catch { /* unresolvable: the fetch below says so */ }
-        if (addresses.some((address) => !isPublicAddress(address))) {
-          return json({ error: 'AppBlips only scans sites on the public internet.' }, 400);
-        }
-      }
-      const response = await fetchImpl(target.href, {
-        redirect: 'manual',
-        signal,
-        headers: { accept: 'text/html,application/xhtml+xml', 'user-agent': 'AppBlips-SEO-Scan/1 (+https://appblips.com)' },
-      });
-      const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
-      if (location) {
-        target = new URL(location, target);
-        continue;
-      }
-      if (!response.ok) return json({ error: `The site answered with an error (${response.status}).` }, 502);
-      if (!/html/i.test(response.headers.get('content-type') || 'text/html')) {
-        return json({ error: 'That address isn’t a web page.' }, 502);
-      }
-      const scan = extractScan(await readCapped(response), origin);
-      if (!scan.title && !scan.description && !scan.headings.length) {
-        return json({ error: 'The page has no title or text to read. It may be built to load in the browser only.' }, 502);
-      }
-      return json({ scan });
+    const response = await fetchPublic(`${origin}/`, {
+      fetchImpl,
+      lookup,
+      signal,
+      headers: { accept: 'text/html,application/xhtml+xml', 'user-agent': 'AppBlips-SEO-Scan/1 (+https://appblips.com)' },
+    });
+    if (!response) return json({ error: 'The site redirected too many times.' }, 502);
+    if (!response.ok) return json({ error: `The site answered with an error (${response.status}).` }, 502);
+    if (!/html/i.test(response.headers.get('content-type') || 'text/html')) {
+      return json({ error: 'That address isn’t a web page.' }, 502);
     }
-    return json({ error: 'The site redirected too many times.' }, 502);
-  } catch {
+    const scan = extractScan(await readCapped(response), origin);
+    if (!scan.title && !scan.description && !scan.headings.length) {
+      return json({ error: 'The page has no title or text to read. It may be built to load in the browser only.' }, 502);
+    }
+    return json({ scan });
+  } catch (err) {
+    if (err instanceof NotPublicError) return json({ error: 'AppBlips only scans sites on the public internet.' }, 400);
     return json({ error: 'Couldn’t reach that site. Check the address and your internet connection.' }, 502);
   }
 }

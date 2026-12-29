@@ -3,6 +3,7 @@
 // Shared across all hosts (electron/main.js, server.js, vite.config.js, worker/index.js).
 import { MAX_FILES, MAX_FILES_BYTES, validateFileName } from '../../src/lib/pages.js';
 import { REMIX_MANIFEST_PATH } from '../../src/lib/remix.js';
+import { NotPublicError, fetchPublic } from './publicFetch.js';
 
 const VALID_STUDIO_MODES = new Set(['app', 'website', 'game']);
 const FETCH_TIMEOUT_MS = 12_000;
@@ -12,17 +13,8 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 });
 
-// Reject loopback, private-network, and link-local hosts to prevent SSRF.
-const isPrivateHost = (hostname) => {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h === '::1' || h === '0.0.0.0') return true;
-  if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h)) return true;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
-  if (/^fc|^fd|^fe80:/i.test(h)) return true;
-  return false;
-};
-
-export function createRemixApi({ fetchImpl = fetch } = {}) {
+// `lookup`: the Node hosts' resolver (dnsLookup.js), see publicFetch.js.
+export function createRemixApi({ fetchImpl = fetch, lookup = null } = {}) {
   return async function handleRemix(request) {
     if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405);
     const reqUrl = new URL(request.url, 'http://localhost');
@@ -38,24 +30,25 @@ export function createRemixApi({ fetchImpl = fetch } = {}) {
     if (target.protocol !== 'http:' && target.protocol !== 'https:') {
       return json({ error: 'Invalid site URL.' }, 400);
     }
-    if (isPrivateHost(target.hostname)) {
-      return json({ error: 'Cannot remix a private or local address.' }, 400);
-    }
 
     const manifestUrl = `${target.origin}/${REMIX_MANIFEST_PATH}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     let response;
     try {
-      response = await fetchImpl(manifestUrl, {
+      response = await fetchPublic(manifestUrl, {
+        fetchImpl,
+        lookup,
         headers: { accept: 'application/json' },
         signal: controller.signal,
       });
-    } catch {
+    } catch (err) {
       clearTimeout(timer);
+      if (err instanceof NotPublicError) return json({ error: 'Cannot remix a private or local address.' }, 400);
       return json({ error: 'Couldn’t reach that published site. Check that it is still online.' }, 502);
     }
     clearTimeout(timer);
+    if (!response) return json({ error: 'That site redirected too many times.' }, 502);
 
     if (!response.ok) {
       return json({ error: 'This site does not have remixing enabled.' }, 404);

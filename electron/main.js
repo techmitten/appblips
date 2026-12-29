@@ -42,11 +42,12 @@ const handleUnsplashApi = createAppUnsplashApi();
 const handleModerationApi = createAppModerationApi();
 import { handleSeoScanApi } from './server/seoScanApi.js';
 import { createRemixApi } from './server/remixApi.js';
-const handleRemixApi = createRemixApi();
 import { resolveAddresses } from './server/dnsLookup.js';
 import { withSavedProvider } from './server/savedProvider.js';
 import { createUpdater } from './updater.js';
 import { resolveProjectsPath } from './projectPaths.js';
+
+const handleRemixApi = createRemixApi({ lookup: resolveAddresses });
 
 // fixed AppBlips id: kept so the page origin and its localStorage survive any rename.
 const SCHEME = 'appblips';

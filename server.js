@@ -35,12 +35,13 @@ import { createUnsplashApi } from './electron/server/unsplashApi.js';
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js';
 import { handleSeoScanApi } from './electron/server/seoScanApi.js';
 import { createRemixApi } from './electron/server/remixApi.js';
-const handleRemixApi = createRemixApi();
 import { withSavedProvider } from './electron/server/savedProvider.js';
 import { hostAllowed } from './electron/server/hosts.js';
 import { SECURITY_HEADERS, MIME_TYPES } from './electron/server/staticFiles.js';
 import { resolveAddresses } from './electron/server/dnsLookup.js';
 import { withLegacyEnv } from './electron/server/legacyEnv.js';
+
+const handleRemixApi = createRemixApi({ lookup: resolveAddresses });
 
 // A .env in the folder it starts from, when there is one. Docker passes its
 // settings as real environment variables instead; those win over the file.
