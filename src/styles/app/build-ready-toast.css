@@ -1,0 +1,58 @@
+:root {
+  --tour-card-border: var(--hairline);
+  --tour-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:is(html.dark, .force-dark) { --tour-card-border: rgb(255 255 255 / 0.22); }
+/* Unlayered, so this beats the bg-surface utility on the same element. Lifted
+   above --color-surface so its edges show over a near-black workspace. */
+:is(html.dark, .force-dark) .tour-invite { background-color: #222; }
+
+.tour-invite button:focus-visible { outline: 2px solid var(--color-indigo-400); outline-offset: 2px; }
+
+/* "Your build is ready": a floating toast, so it never shifts the layout. */
+.tour-invite {
+  position: fixed;
+  right: 20px;
+  bottom: var(--tour-invite-bottom, 20px);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(400px, calc(100vw - 32px));
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--tour-card-border);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -12px rgb(var(--shadow-color) / 0.35), 0 0 0 1px var(--hairline);
+  animation: tour-invite-in 0.5s var(--tour-ease) 0.6s both;
+}
+.tour-invite-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; color: var(--color-brand); background: var(--color-indigo-50); }
+:is(html.dark, .force-dark) .tour-invite-icon { color: var(--color-accent); background: rgb(255 255 255 / 0.07); }
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .tour-button { min-height: 44px; white-space: nowrap; }
+  .tour-close { width: 44px; height: 44px; }
+  .tour-invite {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: var(--tour-invite-bottom, max(16px, env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 639px) {
+  /* Bottom of the screen, resting just above the prompt dock. BuildReadyToast.jsx
+     sets --tour-invite-bottom from the dock's measured height (it grows as you
+     type); the fallback covers screens without a dock. */
+  .tour-invite { left: 16px; right: 16px; width: auto; bottom: var(--tour-invite-bottom, max(12px, env(safe-area-inset-bottom))); }
+}
+@media (max-width: 479px) {
+  .tour-invite { flex-wrap: wrap; }
+  .tour-invite > button.tour-button { margin-left: auto; }
+}
+@keyframes tour-invite-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+/* Ignored invitations fade out in place (see INVITE_FADE_MS) instead of
+   disappearing abruptly mid-read. */
+.tour-invite.is-leaving { animation: tour-invite-out 0.4s ease forwards; pointer-events: none; }
+@keyframes tour-invite-out { from { opacity: 1; } to { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-button { transition: none; }
+  .tour-invite { animation: none; }
+  .tour-invite.is-leaving { animation: none; opacity: 0; }
+}

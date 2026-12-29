@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-// What both tours need to be a modal: the app behind goes inert, focus returns
+// What the tour needs to be a modal: the app behind goes inert, focus returns
 // to whatever launched the tour (or a sensible header control) when it closes,
 // and Tab stays inside. Returns the Tab handler; the caller focuses the dialog
 // itself, once it is visible.

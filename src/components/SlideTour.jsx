@@ -2,11 +2,18 @@ import '../styles/app/slide-tour.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buildSlideTourSteps, setTourState, SLIDE_TOUR_INTRO, TOUR_GREETING } from '../lib/tourSteps';
+import { COMPACT_LAYOUT_QUERY, PHONE_QUERY } from '../lib/config';
+import useMediaQuery from '../hooks/useMediaQuery';
 import useTourDialog from '../hooks/useTourDialog';
 import useTitleSequence from '../hooks/useTitleSequence';
 import { SplashArt } from './SplashScreen';
 import NarrationButton from './tour/NarrationButton';
 import TourScene from './tour/TourScenes';
+
+// How long the introduction takes to leave (.is-leaving in slide-tour.css).
+const LEAVE_MS = 480;
+// And how long the whole tour takes to open onto the app (.is-finishing).
+const FINISH_MS = 900;
 
 function Greeting({ onDone }) {
   const { index, phase } = useTitleSequence({ holds: [2300, 2900], startDelay: 400, reducedHold: 2200, onDone });
@@ -17,14 +24,23 @@ function Greeting({ onDone }) {
   );
 }
 
-// The tour on computers and tablets: a full window with the words on one side
-// and an animated drawing of the app on the other. It opens on an introduction
-// with the still splash picture and waits there for the start button. Phones get GuidedTour.
+// The guided tour: a full window with the words on one side and an animated
+// drawing of the app on the other (above the words on a phone, where the app is
+// drawn as it looks on one). It opens on an introduction with the still splash
+// picture and waits there for the start button.
 // `greet` (straight after setup) plays the greeting titles first.
 export default function SlideTour({ onClose, isForcedMobile = false, greet = false }) {
-  const steps = useMemo(() => buildSlideTourSteps({ isForcedMobile }), [isForcedMobile]);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const isCompact = useMediaQuery(COMPACT_LAYOUT_QUERY);
+  const steps = useMemo(() => buildSlideTourSteps({ isForcedMobile, isPhone, isCompact }), [isForcedMobile, isPhone, isCompact]);
   const [greeting, setGreeting] = useState(greet);
+  // The introduction fades out (leaving) before the first step opens (opening,
+  // until the person moves on, so coming back to it doesn't replay that).
   const [started, setStarted] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [index, setIndex] = useState(0);
   const step = started ? steps[Math.min(index, steps.length - 1)] : SLIDE_TOUR_INTRO;
   const last = index >= steps.length - 1;
@@ -37,15 +53,41 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
     if (!dialogRef.current.contains(document.activeElement)) dialogRef.current.focus({ preventScroll: true });
   }, [greeting, started, index]);
 
-  // Both phone parts count as seen too: this covers them.
-  const close = (state) => {
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const timer = setTimeout(() => { setLeaving(false); setOpening(true); setStarted(true); }, LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  const start = () => (reducedMotion ? setStarted(true) : setLeaving(true));
+
+  // Marks both parts of the tour this one replaced (tourSteps.js).
+  const markSeen = (state) => {
     setTourState(state, 'home');
     setTourState(state, 'build');
-    onClose();
   };
-  const go = (next) => setIndex(Math.max(0, Math.min(steps.length - 1, next)));
+  const close = (state) => { markSeen(state); onClose(); };
+  // Start building: the tour fades away over the app, then closes.
+  const finish = () => {
+    if (reducedMotion) { close('completed'); return; }
+    markSeen('completed');
+    setFinishing(true);
+  };
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
+  useEffect(() => {
+    if (!finishing) return undefined;
+    const timer = setTimeout(() => onCloseRef.current(), FINISH_MS);
+    return () => clearTimeout(timer);
+  }, [finishing]);
+  const go = (next) => {
+    const target = Math.max(0, Math.min(steps.length - 1, next));
+    if (target !== index) setOpening(false);
+    setIndex(target);
+  };
 
   const handleKeyDown = (event) => {
+    // Already on its way out.
+    if (finishing) { event.preventDefault(); return; }
     if (greeting) {
       // Like the launch splash: these keys (or a click) skip ahead. There is
       // nothing to Tab to yet.
@@ -88,7 +130,7 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
       aria-modal="true"
       aria-labelledby="slide-tour-title"
       aria-describedby="slide-tour-text"
-      className={`slide-tour${greet ? ' is-arriving' : ''}`}
+      className={`slide-tour${greet && !started && !leaving ? ' is-arriving' : ''}${leaving ? ' is-leaving' : ''}${opening ? ' is-opening' : ''}${finishing ? ' is-finishing' : ''}`}
       onKeyDown={handleKeyDown}
     >
       <header className="slide-tour-top">
@@ -109,7 +151,7 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
       </div>
 
       <div className={`slide-tour-stage${started ? '' : ' is-splash'}`} aria-hidden="true">
-        {started ? <TourScene key={step.id} id={step.id} /> : <SplashArt />}
+        {started ? <TourScene key={step.id} id={step.id} isForcedMobile={isForcedMobile} /> : <SplashArt />}
       </div>
 
       <footer className="slide-tour-nav">
@@ -131,13 +173,13 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
             </div>
             <div className="slide-tour-keys">
               {index > 0 && <button type="button" className="slide-tour-key" onClick={() => go(index - 1)}>Back</button>}
-              <button type="button" className="slide-tour-next" onClick={() => (last ? close('completed') : go(index + 1))}>
+              <button type="button" className="slide-tour-next" onClick={() => (last ? finish() : go(index + 1))}>
                 {last ? 'Start building' : 'Continue'}
               </button>
             </div>
           </>
         ) : (
-          <button type="button" className="slide-tour-next is-start" onClick={() => setStarted(true)}>Start the tour</button>
+          <button type="button" className="slide-tour-next is-start" onClick={start}>Start the tour</button>
         )}
       </footer>
     </section>, document.body,

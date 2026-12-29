@@ -1,4 +1,4 @@
-// The slide tour (computers and tablets) and both parts of the phone tour.
+// The slide tour on computers, tablets and phones, and the "Your build is ready" toast.
 // Run against the local dev server: TOUR_TEST_URL=http://127.0.0.1:5175 node testing/testGuidedTour.js
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
@@ -66,11 +66,11 @@ async function testSlides(browser, viewport) {
   const tour = page.locator('.slide-tour');
   const heading = (name) => tour.getByRole('heading', { level: 1, name, exact: true });
   const narrow = width < 1024 || hasTouch;
+  const phone = width < 640 || height < 500;
 
-  // Opens by itself, without the phone's question.
+  // Opens by itself.
   await tour.waitFor();
   assert.equal(await tour.locator('.slide-tour-greeting').count(), 0, 'No titles without setup');
-  assert.equal(await page.locator('.tour-prompt').count(), 0);
   // It waits on the introduction until the button is pressed.
   const start = tour.getByRole('button', { name: 'Start the tour', exact: true });
   await heading('Welcome to AppBlips').waitFor();
@@ -92,6 +92,7 @@ async function testSlides(browser, viewport) {
   assert.equal(await tour.locator('.mk-window').count(), 0, `No scene before starting ${at}`);
   assert.equal(await tour.locator('.slide-tour-stage').evaluate((el) => el.getAnimations({ subtree: true }).length), 0, `Introduction stands still ${at}`);
   await start.click();
+  assert.equal(await tour.evaluate((el) => el.classList.contains('is-leaving')), true, `Introduction fades out ${at}`);
   await tour.locator('.mk-window').waitFor();
   const next = await tour.getByRole('button', { name: 'Continue', exact: true }).boundingBox();
   assert.ok(Math.abs(next.x + next.width - intro.button[2]) <= 1 && Math.abs(next.y + next.height / 2 - (intro.button[1] + intro.button[3]) / 2) <= 1, `Continue takes the start button's place ${at}`);
@@ -100,7 +101,7 @@ async function testSlides(browser, viewport) {
   assert.deepEqual(await page.locator('.slide-tour-stage').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), intro.stage, `Picture stays put on starting ${at}`);
   assert.equal(await page.locator('#root').evaluate((el) => el.inert), true);
   const total = await page.locator('.slide-tour-dot').count();
-  assert.equal(total, hasTouch ? 7 : 8, `Slides ${at}`);
+  assert.equal(total, hasTouch ? 8 : 9, `Slides ${at}`);
 
   for (let index = 0; index < total; index++) {
     await page.getByText(`Step ${index + 1} of ${total}`, { exact: true }).waitFor({ state: 'attached' });
@@ -120,13 +121,18 @@ async function testSlides(browser, viewport) {
     }
     assert.ok(layout.overflow <= 1, `Slide ${index + 1} words fit ${at}`);
     assert.ok(layout.keys[1] < layout.dots[3], `Slide ${index + 1} dots and buttons share a line ${at}`);
-    assert.ok(layout.picture[2] - layout.picture[0] > 250, `Slide ${index + 1} has a picture ${at}`);
+    assert.ok(layout.picture[2] - layout.picture[0] > (phone ? 150 : 250), `Slide ${index + 1} has a picture ${at}`);
+    assert.ok(layout.picture[1] >= layout.stage[1] && layout.picture[3] <= layout.stage[3], `Slide ${index + 1} picture isn't cut off ${at}`);
+    assert.equal(await tour.locator('.mk-window.is-phone').count(), phone ? 1 : 0, `Slide ${index + 1} is drawn for this screen ${at}`);
     assert.ok(layout.picture[0] >= layout.stage[0] && layout.picture[2] <= layout.stage[2], `Slide ${index + 1} picture inside its stage ${at}`);
     await tour.getByRole('button', { name: index === total - 1 ? 'Start building' : 'Continue', exact: true }).click();
   }
+  // It fades away over the app before closing, but already counts as finished.
+  assert.equal(await tour.evaluate((el) => el.classList.contains('is-finishing')), true, `Tour fades out ${at}`);
+  assert.deepEqual(await seen(page), ['completed', 'completed'], 'Finished as soon as the button is pressed');
   await tour.waitFor({ state: 'detached' });
   assert.equal(await page.locator('#root').evaluate((el) => el.inert), false);
-  assert.deepEqual(await seen(page), ['completed', 'completed'], 'Counts for both phone parts');
+  assert.deepEqual(await seen(page), ['completed', 'completed'], 'Counts for both parts of the older tour');
   await reloadHome(page);
   assert.equal(await tour.count(), 0, `Doesn't reopen ${at}`);
 
@@ -141,21 +147,24 @@ async function testSlides(browser, viewport) {
   await heading('First, pick a studio').waitFor();
 
   // Narration: silent until the speaker is clicked, stops on a second click,
-  // when it ends, and on leaving the slide. Only the prompt slide has it.
+  // when it ends, and on leaving the slide. Every slide
+  // has its own.
   const speaker = tour.getByRole('button', { name: 'Play narration', exact: true });
   const sounds = () => page.evaluate(() => window.tourAudio.map(({ audio }) => [new URL(audio.src).pathname, audio.paused]));
   const heard = () => page.waitForFunction(() => window.tourAudio.at(-1)?.audio.currentTime > 0);
   assert.deepEqual(await sounds(), [], `Silent until asked ${at}`);
-  assert.equal(await speaker.count(), 0, `No narration on the studio slide ${at}`);
+  await speaker.click();
+  await heard();
+  assert.deepEqual(await sounds(), [['/tour_audio/0.mp3', false]]);
   await tour.getByRole('button', { name: 'Continue', exact: true }).click();
   await heading('Describe what you want').waitFor();
   await speaker.click();
   await heard();
-  assert.deepEqual(await sounds(), [['/tour_audio/1.mp3', false]]);
+  assert.deepEqual(await sounds(), [['/tour_audio/0.mp3', true], ['/tour_audio/1.mp3', false]], `Each slide plays its own narration ${at}`);
   assert.equal(await speaker.getAttribute('aria-pressed'), 'true');
   await speaker.click();
   assert.equal(await speaker.getAttribute('aria-pressed'), 'false');
-  assert.equal((await sounds())[0][1], true, `Second click stops it ${at}`);
+  assert.equal((await sounds()).at(-1)[1], true, `Second click stops it ${at}`);
   await speaker.click();
   await heard();
   await page.evaluate(() => { const { audio } = window.tourAudio.at(-1); audio.currentTime = audio.duration - 0.1; });
@@ -165,7 +174,57 @@ async function testSlides(browser, viewport) {
   await tour.getByRole('button', { name: 'Continue', exact: true }).click();
   await heading('Watch it come to life').waitFor();
   assert.ok((await sounds()).every(([, paused]) => paused), `Leaving the slide stops it ${at}`);
-  assert.equal(await speaker.count(), 0);
+  await speaker.click();
+  await heard();
+  assert.deepEqual((await sounds()).at(-1), ['/tour_audio/2.mp3', false]);
+  await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  await heading('Keep refining').waitFor();
+  await speaker.click();
+  await heard();
+  assert.deepEqual((await sounds()).at(-1), ['/tour_audio/3.mp3', false]);
+  await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  if (!hasTouch) {
+    await heading('Check every screen size').waitFor();
+    await speaker.click();
+    await heard();
+    assert.deepEqual((await sounds()).at(-1), ['/tour_audio/4.mp3', false]);
+    await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  }
+  await heading('Every change is a version').waitFor();
+  await speaker.click();
+  await heard();
+  assert.deepEqual((await sounds()).at(-1), ['/tour_audio/5.mp3', false]);
+  await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  await heading('Share it with anyone').waitFor();
+  await speaker.click();
+  await heard();
+  assert.deepEqual((await sounds()).at(-1), ['/tour_audio/6.mp3', false]);
+  await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  await heading('Make it yours').waitFor();
+  await speaker.click();
+  await heard();
+  assert.deepEqual((await sounds()).at(-1), ['/tour_audio/7.mp3', false]);
+  await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  await heading('You’re all set').waitFor();
+  assert.match(await tour.locator('#slide-tour-text').textContent(), narrow ? /from the menu/ : /in the sidebar/, `Says where help is ${at}`);
+  await tour.locator('.mk-help.is-on').getByText(narrow ? 'Documentation' : 'Help & Docs').waitFor();
+  await speaker.click();
+  await heard();
+  assert.deepEqual((await sounds()).at(-1), ['/tour_audio/8.mp3', false]);
+  await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('Make it yours').waitFor();
+  await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('Share it with anyone').waitFor();
+  await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('Every change is a version').waitFor();
+  if (!hasTouch) {
+    await tour.getByRole('button', { name: 'Back', exact: true }).click();
+    await heading('Check every screen size').waitFor();
+  }
+  await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('Keep refining').waitFor();
+  await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('Watch it come to life').waitFor();
   await tour.getByRole('button', { name: 'Back', exact: true }).click();
   await heading('Describe what you want').waitFor();
   await tour.getByRole('button', { name: 'Back', exact: true }).click();
@@ -190,17 +249,17 @@ async function testSlides(browser, viewport) {
   await page.getByRole('button', { name: /^Go to step \d: Every change is a version$/ }).click();
   await heading('Every change is a version').waitFor();
 
-  // Shrinking to a phone size keeps the slide.
-  await page.setViewportSize({ width: 420, height: 800 });
+  // Changing to a phone's size and back keeps the slide and redraws it.
+  await page.setViewportSize(phone ? { width: 1000, height: 800 } : { width: 420, height: 800 });
   await heading('Every change is a version').waitFor();
-  assert.equal(await page.locator('.tour-card').count(), 0);
+  await page.waitForFunction((want) => Boolean(document.querySelector('.mk-window.is-phone')) === want, !phone);
   await page.setViewportSize({ width, height });
   await page.keyboard.press('Escape');
   await tour.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-tour')), narrow ? 'menu' : 'help');
   assert.equal(await page.locator('#prompt').inputValue(), 'Keep my draft unchanged');
 
-  // Skipping on a first visit counts too; so does having seen a phone part.
+  // Skipping on a first visit counts too; so does having seen the older home tour.
   for (const home of [null, 'dismissed']) {
     await page.evaluate((state) => {
       localStorage.removeItem('appblips-tour-v2');
@@ -224,6 +283,7 @@ async function testSlides(browser, viewport) {
 
 // First-run setup hands over to the tour through two full-screen titles.
 async function testAfterSetup(browser, { width, height, reducedMotion, skip = false }) {
+  const phone = width < 640;
   const at = `after setup at ${width}x${height} (${reducedMotion})`;
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
   const page = await context.newPage();
@@ -245,11 +305,27 @@ async function testAfterSetup(browser, { width, height, reducedMotion, skip = fa
   await page.waitForFunction(() => document.activeElement?.classList.contains('slide-tour'));
   await tour.getByRole('button', { name: 'Start the tour', exact: true }).click();
   await tour.getByRole('heading', { name: 'First, pick a studio', exact: true }).waitFor();
-  await page.keyboard.press('Escape');
+  if (reducedMotion === 'reduce') {
+    // The still picture is the scene's end: the title rewritten, and on a
+    // computer the preview widened.
+    await tour.getByRole('button', { name: /^Go to step \d: Keep refining$/ }).click();
+    await tour.locator(phone ? '.mp-page' : '.mk-device.is-desktop').getByText('Dinner Splitter').waitFor();
+    await tour.locator('.mk-edit.is-on').waitFor();
+    // Sharing stops on the live site, inside Publish's window.
+    await tour.getByRole('button', { name: /^Go to step \d: Share it with anyone$/ }).click();
+    await tour.locator('.mk-scrim.is-on').getByText('Your site is live').waitFor();
+    // The conclusion stands still with all four creations and the prompt box.
+    await tour.getByRole('button', { name: /^Go to step \d: You’re all set$/ }).click();
+    await tour.locator('.mk-first.is-on').getByText('What will you build first?').waitFor();
+    assert.equal(await tour.locator('.mk-creation.is-on').count(), 4);
+    // And closes at once, with no fade.
+    await tour.getByRole('button', { name: 'Start building', exact: true }).click();
+    assert.equal(await tour.count(), 0, `No fade with reduced motion ${at}`);
+  } else await page.keyboard.press('Escape');
   await tour.waitFor({ state: 'detached' });
   assert.equal(await page.locator('#root').evaluate((el) => el.inert), false);
   // Replaying it from Help saves nothing, so there are no titles.
-  await fromMenu(page, false, 'tour');
+  await fromMenu(page, phone, 'tour');
   await tour.waitFor();
   assert.equal(await tour.locator('.slide-tour-greeting').count(), 0, `No titles on replay ${at}`);
   assert.deepEqual(errors, []);
@@ -257,65 +333,24 @@ async function testAfterSetup(browser, { width, height, reducedMotion, skip = fa
   await context.close();
 }
 
-async function testPhone(browser, viewport) {
-  const { width, height } = viewport;
-  const at = `at ${width}x${height}`;
+// "Your build is ready" on phones: rests above the prompt box and opens Preview.
+async function testBuildReady(browser, viewport) {
+  const at = `at ${viewport.width}x${viewport.height}`;
   const { context, page, errors } = await open(browser, viewport);
-
-  // Part one: wait for an explicit choice before starting the home tour.
-  const homeInvitation = page.getByRole('dialog', { name: 'Would you like a guided tour?' });
-  await homeInvitation.waitFor();
-  assert.equal(await page.locator('.tour-card, .slide-tour').count(), 0);
-
-  if (width === 390) {
-    await page.keyboard.press('Escape');
-    await homeInvitation.waitFor({ state: 'detached' });
-    assert.equal((await seen(page))[0], 'dismissed');
-    await reloadHome(page);
-    assert.equal(await homeInvitation.count(), 0);
-    assert.equal(await page.locator('.tour-card').count(), 0);
-    // Opening a built project after declining the home tour must not offer anything again.
-    await openFixture(page, true);
-    await page.waitForTimeout(500);
-    assert.equal(await page.locator('.tour-invite').count(), 0, 'Declining the home tour suppresses the invitation');
-    await page.evaluate(() => {
-      localStorage.removeItem('appblips-tour-home-v1');
-      localStorage.removeItem('orion-current-project-id');
-    });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-  }
-
-  await homeInvitation.getByRole('button', { name: 'Yes, start tour' }).click();
-  await homeInvitation.waitFor({ state: 'detached' });
-  await page.getByRole('dialog', { name: 'First, pick a studio', exact: true }).waitFor();
-
-  const card = page.locator('.tour-card');
-  const walk = async (total) => {
-    assert.equal(await page.locator('.tour-dot').count(), total, `Steps ${at}`);
-    for (let index = 0; index < total; index++) {
-      await page.getByText(`Step ${index + 1} of ${total}`, { exact: true }).waitFor();
-      await page.locator('.tour-spotlight').waitFor();
-      // The card may change sides a frame after the step does, and then slides
-      // in from off screen, so wait for it to come to rest inside the window.
-      await page.waitForFunction(() => {
-        const el = document.querySelector('.tour-card');
-        const r = el?.getBoundingClientRect();
-        return r && el.getAnimations().length === 0 && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
-      }, null, { timeout: 5000 }).catch(() => {});
-      const box = await card.boundingBox();
-      assert.ok(
-        box.x >= -1 && box.y >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1,
-        `Card fits ${at}, step ${index + 1}: ${JSON.stringify(box)}`,
-      );
-      assert.equal(await page.locator('.tour-spotlight-empty').count(), 0, `Step ${index + 1} has a visible spotlight ${at}`);
-      await card.getByRole('button', { name: index === total - 1 ? 'Finish' : 'Next', exact: true }).click();
-    }
-    await card.waitFor({ state: 'detached' });
-  };
-  await walk(3);
-  assert.deepEqual(await seen(page), ['completed', null], 'The home tour leaves the build tour unseen');
-
-  // Part two: a project with a build. The toast offers the preview.
+  const tour = page.locator('.slide-tour');
+  await tour.getByRole('button', { name: 'Skip', exact: true }).click();
+  await tour.waitFor({ state: 'detached' });
+  await openFixture(page, true);
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.tour-invite').count(), 0, `Skipping the tour suppresses it ${at}`);
+  // Seen the older home tour but never a build.
+  await page.evaluate(() => {
+    localStorage.setItem('appblips-tour-home-v1', 'completed');
+    localStorage.removeItem('appblips-tour-v2');
+    localStorage.removeItem('orion-current-project-id');
+  });
+  await reloadHome(page);
+  assert.equal(await tour.count(), 0, `The tour doesn't interrupt them ${at}`);
   await openFixture(page, true);
   await page.locator('#prompt').fill('Keep my draft unchanged');
   const invite = page.locator('.tour-invite');
@@ -328,61 +363,36 @@ async function testPhone(browser, viewport) {
   await invite.getByRole('button', { name: 'Preview', exact: true }).click();
   await invite.waitFor({ state: 'detached' });
   await page.locator('[data-tour="preview"]').waitFor({ state: 'visible' });
-  assert.equal((await seen(page))[1], null, 'Opening preview leaves the build tour unseen');
+  assert.equal((await seen(page))[1], null, 'Opening preview leaves the build part unseen');
   await page.getByRole('button', { name: 'Chat', exact: true }).click();
-  await fromMenu(page, true, 'tour');
-
-  await page.getByRole('dialog', { name: 'Keep refining', exact: true }).waitFor();
-  await page.waitForFunction(() => document.activeElement?.classList.contains('tour-card'));
-  assert.equal(await page.locator('#root').evaluate((el) => el.inert), true);
-  await page.keyboard.press('Shift+Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Next');
-  await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Close tour');
-  await walk(8);
-  assert.equal(await page.locator('#root').evaluate((el) => el.inert), false);
   assert.equal(await page.locator('#prompt').inputValue(), 'Keep my draft unchanged');
-  assert.equal(await page.locator('#prompt').isVisible(), true);
-
-  // Relaunch from the drawer, jump steps, and close with Escape.
-  await fromMenu(page, true, 'tour');
-  await card.waitFor();
-  await page.getByRole('button', { name: 'Go to step 4: Every change is a version' }).click();
-  await page.getByText('Step 4 of 8', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByText('Step 3 of 8', { exact: true }).waitFor();
-  await page.keyboard.press('Escape');
-  await card.waitFor({ state: 'detached' });
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-tour')), 'menu');
-
-  // A window that outgrows the phone layout mid-tour gets the slides.
-  await fromMenu(page, true, 'tour');
-  await card.waitFor();
-  await page.setViewportSize({ width: 1200, height: 800 });
-  await page.locator('.slide-tour').waitFor();
-  assert.equal(await card.count(), 0);
-  await page.keyboard.press('Escape');
-  await page.setViewportSize({ width, height });
-
-  await reloadHome(page);
-  assert.equal(await page.locator('.tour-invite, .tour-card, .slide-tour').count(), 0, 'Nothing starts again once seen');
   assert.deepEqual(errors, []);
-  console.log(`Phone tour passed ${at}`);
+  console.log(`Build ready toast passed ${at}`);
   await context.close();
 }
 
 const browser = await chromium.launch({ headless: true });
 try {
-  // Each size has its own context, so they can run side by side.
-  const results = await Promise.allSettled([
-    testSlides(browser, { width: 1440, height: 900, hasTouch: false }),
-    testSlides(browser, { width: 1024, height: 768, hasTouch: false }),
-    testSlides(browser, { width: 768, height: 1024, hasTouch: true }),
-    testAfterSetup(browser, { width: 1440, height: 900, reducedMotion: 'no-preference' }),
-    testAfterSetup(browser, { width: 1024, height: 768, reducedMotion: 'reduce', skip: true }),
-    testPhone(browser, { width: 390, height: 844, hasTouch: true }),
-    testPhone(browser, { width: 667, height: 375, hasTouch: true }),
-  ]);
+  // Each has its own context, so a few can run side by side (more than that
+  // only slows a small machine down). The long ones go first.
+  const runs = [
+    () => testSlides(browser, { width: 1440, height: 900, hasTouch: false }),
+    () => testSlides(browser, { width: 1024, height: 768, hasTouch: false }),
+    () => testSlides(browser, { width: 768, height: 1024, hasTouch: true }),
+    () => testSlides(browser, { width: 390, height: 844, hasTouch: true }),
+    () => testSlides(browser, { width: 360, height: 640, hasTouch: true }),
+    () => testSlides(browser, { width: 667, height: 375, hasTouch: true }),
+    () => testAfterSetup(browser, { width: 1440, height: 900, reducedMotion: 'no-preference' }),
+    () => testAfterSetup(browser, { width: 1024, height: 768, reducedMotion: 'reduce', skip: true }),
+    () => testAfterSetup(browser, { width: 390, height: 844, reducedMotion: 'reduce' }),
+    () => testBuildReady(browser, { width: 390, height: 844, hasTouch: true }),
+    () => testBuildReady(browser, { width: 667, height: 375, hasTouch: true }),
+  ];
+  const results = [];
+  const worker = async () => {
+    while (runs.length) results.push(...await Promise.allSettled([runs.shift()()]));
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
   const failed = results.filter((result) => result.status === 'rejected');
   for (const { reason } of failed) console.error(reason);
   if (failed.length) process.exitCode = 1;

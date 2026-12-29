@@ -1,61 +1,19 @@
+import '../styles/app/build-ready-toast.css';
+import { useEffect, useRef, useState } from 'react';
+import { Play, X } from 'lucide-react';
 import { WIDE_LAYOUT_QUERY } from '../lib/config';
-import '../styles/app/tour.css';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import {
-  ArrowLeft, ArrowRight, Check, Compass, Download, History, LayoutGrid, Menu, MessageSquarePlus, MonitorSmartphone,
-  MousePointerClick, Play, Repeat2, Share2, Sparkles, X,
-} from 'lucide-react';
-import { buildHomeTourSteps, buildTourSteps, setTourState, shouldOfferBuildTour } from '../lib/tourSteps';
+import { shouldOfferBuildTour } from '../lib/tourSteps';
 import useMediaQuery from '../hooks/useMediaQuery';
-import useTourDialog from '../hooks/useTourDialog';
-import useTourGeometry from '../hooks/useTourGeometry';
-
-const STEP_ICONS = {
-  idea: Sparkles, modes: Repeat2, preview: Play, devices: MonitorSmartphone, edit: MousePointerClick,
-  history: History, download: Download, share: Share2, chats: MessageSquarePlus, menu: Menu, studios: LayoutGrid,
-};
-
-export function HomeTourInvitation({ onStart, onDecline }) {
-  const dialogRef = useRef(null);
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className="tour-prompt bg-surface text-slate-900 rounded-2xl p-6 shadow-xl"
-      aria-labelledby="tour-prompt-title"
-      aria-describedby="tour-prompt-description"
-      onCancel={(event) => { event.preventDefault(); onDecline(); }}
-    >
-      <h2 id="tour-prompt-title" className="text-lg font-semibold">Would you like a guided tour?</h2>
-      <p id="tour-prompt-description" className="mt-2 text-sm text-slate-600">
-        Get a quick introduction to AppBlips.
-      </p>
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onDecline} className="tour-button text-slate-700 hover:bg-slate-100">No thanks</button>
-        <button type="button" onClick={onStart} className="tour-button tour-button-primary bg-brand brand-fill-text text-white hover:bg-brand-hover">
-          Yes, start tour
-        </button>
-      </div>
-    </dialog>
-  );
-}
 
 // "Your build is ready" on phones and tablets, where the preview is on another
 // screen: a toast that opens it. Floats over the workspace instead of pushing
 // it down, and fades away if ignored. The desktop layout shows the preview
 // beside the chat already, so it gets nothing.
 const INVITE_TIMEOUT_MS = 20000;
-// Must match the .tour-invite.is-leaving animation duration in tour.css.
+// Must match the .tour-invite.is-leaving animation duration in build-ready-toast.css.
 const INVITE_FADE_MS = 400;
 
-export function TourInvitation({ onPreview, mobileView = 'chat', building = false, buildReadyKey = null }) {
+export default function BuildReadyToast({ onPreview, mobileView = 'chat', building = false, buildReadyKey = null }) {
   // The toast waits while building or while Preview is already open.
   const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
   const held = wideScreen || building || mobileView === 'preview';
@@ -90,7 +48,7 @@ export function TourInvitation({ onPreview, mobileView = 'chat', building = fals
 
   // On a phone/tablet the toast sits above the prompt dock, whose height changes
   // as the prompt grows, so track it instead of guessing. BuildPanel may mount
-  // asynchronously after TourInvitation, so watch the DOM until it appears.
+  // asynchronously after this, so watch the DOM until it appears.
   const shown = visible && !held;
   useEffect(() => {
     const aside = asideRef.current;
@@ -179,149 +137,5 @@ export function TourInvitation({ onPreview, mobileView = 'chat', building = fals
       </button>
       <button type="button" onClick={dismiss} className="tour-close text-slate-500 hover:bg-slate-100" aria-label="Dismiss preview prompt"><X size={16} /></button>
     </aside>
-  );
-}
-
-// The phone tour: a spotlight on the real controls, explained on a sheet.
-// Everywhere else gets SlideTour.
-export default function GuidedTour({ part = 'build', onClose, onViewChange, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
-  const steps = useMemo(
-    () => (part === 'home'
-      ? buildHomeTourSteps()
-      : buildTourSteps({ hasCode, showCodeView, studioMode, isForcedMobile })),
-    [part, hasCode, showCodeView, studioMode, isForcedMobile],
-  );
-  const [index, setIndex] = useState(0);
-  // The step count can change under us; never point past the end.
-  const safeIndex = Math.min(index, steps.length - 1);
-  const step = steps[safeIndex];
-  const last = safeIndex === steps.length - 1;
-  const cardRef = useRef(null);
-
-  useLayoutEffect(() => {
-    if (step.view) onViewChange(step.view);
-  }, [step.view, onViewChange]);
-
-  const geometry = useTourGeometry({ targets: step.target, cardRef, stepKey: step.id });
-
-  const trapTab = useTourDialog(cardRef);
-
-  // The card is visibility:hidden until the first measure, and a hidden
-  // element can't take focus -- so focus once geometry exists, not on mount.
-  const measured = Boolean(geometry);
-  useEffect(() => {
-    if (measured) cardRef.current?.focus({ preventScroll: true });
-  }, [measured]);
-
-  const finish = () => { setTourState('completed', part); onClose(); };
-  const skip = () => { setTourState('dismissed', part); onClose(); };
-  const go = (next) => setIndex(Math.max(0, Math.min(steps.length - 1, next)));
-
-  const handleKeyDown = (event) => {
-    if (event.key === 'Escape') { event.preventDefault(); skip(); return; }
-    if (event.key === 'ArrowRight') { event.preventDefault(); if (last) finish(); else go(safeIndex + 1); return; }
-    if (event.key === 'ArrowLeft') { event.preventDefault(); go(safeIndex - 1); return; }
-    trapTab(event);
-  };
-
-  // A stray tap on the scrim does nothing but hand focus back to the card;
-  // it never ends the tour.
-  const refocus = () => cardRef.current?.focus();
-
-  const target = geometry?.target;
-  const cardStyle = !geometry
-    ? { visibility: 'hidden' }
-    : { maxHeight: geometry.maxHeight };
-
-  return createPortal(
-    <div className="tour-layer" onKeyDown={handleKeyDown}>
-      <div className="tour-hitbox" aria-hidden="true" onClick={refocus} />
-      <div
-        aria-hidden="true"
-        className={`tour-spotlight ${target ? '' : 'tour-spotlight-empty'}`}
-        style={target ? { left: target.left, top: target.top, width: target.width, height: target.height } : undefined}
-      />
-      <section
-        ref={cardRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tour-title"
-        aria-describedby="tour-description"
-        data-placement={geometry?.placement}
-        className="tour-card tour-card-sheet bg-surface text-slate-900"
-        style={cardStyle}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-slate-500 tabular-nums" aria-hidden="true">
-            {safeIndex + 1} <span className="text-slate-400">/ {steps.length}</span>
-          </span>
-          <button type="button" onClick={skip} aria-label="Close tour" className="tour-close text-slate-500 hover:bg-slate-100"><X size={18} /></button>
-        </div>
-
-        {/* Every step is laid out in the same grid cell, with only the current
-            one shown, so the card always has the tallest step's height and
-            doesn't grow or shrink as you move through the tour. */}
-        <div className="tour-steps">
-          {steps.map((item, i) => {
-            const current = i === safeIndex;
-            const ItemIcon = STEP_ICONS[item.icon] || Compass;
-            return (
-              <div
-                key={current ? `${item.id}-current` : item.id}
-                className={`tour-step-body${current ? ' is-current' : ''}`}
-                aria-hidden={current ? undefined : true}
-                aria-live={current ? 'polite' : undefined}
-                aria-atomic={current ? 'true' : undefined}
-              >
-                <div className="flex items-start gap-3 mt-1">
-                  <span className="tour-step-icon" aria-hidden="true"><ItemIcon size={18} /></span>
-                  <div className="min-w-0">
-                    {current && <p className="sr-only">Step {safeIndex + 1} of {steps.length}</p>}
-                    <h2 id={current ? 'tour-title' : undefined} className="text-base font-bold leading-snug pt-1.5">{item.title}</h2>
-                  </div>
-                </div>
-                <p id={current ? 'tour-description' : undefined} className="text-sm text-slate-600 leading-relaxed mt-3">{item.body}</p>
-                {item.tips && (
-                  <ul className="tour-tips mt-3">
-                    {item.tips.map(tip => <li key={tip}>{tip}</li>)}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="tour-dots mt-5" role="group" aria-label="Tour steps">
-          {steps.map((item, i) => (
-            <button
-              type="button"
-              key={item.id}
-              aria-label={`Go to step ${i + 1}: ${item.title}`}
-              aria-current={i === safeIndex ? 'step' : undefined}
-              className="tour-dot"
-              onClick={() => go(i)}
-            >
-              <span className={i === safeIndex ? 'tour-dot-mark is-active' : i < safeIndex ? 'tour-dot-mark is-done' : 'tour-dot-mark'} />
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between gap-2 mt-3">
-          <button type="button" className="tour-button text-slate-500 hover:bg-slate-100" onClick={skip}>Skip</button>
-          <div className="flex gap-2">
-            {safeIndex > 0 && (
-              <button type="button" className="tour-button text-slate-700 hover:bg-slate-100" onClick={() => go(safeIndex - 1)}>
-                <ArrowLeft size={14} /> Back
-              </button>
-            )}
-            <button type="button" className="tour-button tour-button-primary bg-brand brand-fill-text text-white hover:bg-brand-hover" onClick={() => (last ? finish() : go(safeIndex + 1))}>
-              {last ? 'Finish' : 'Next'}{last ? <Check size={14} /> : <ArrowRight size={14} />}
-            </button>
-          </div>
-        </div>
-        <p className="tour-kbd-hint text-[11px] text-slate-400 mt-3" aria-hidden="true">Use ← → to move, Esc to close</p>
-      </section>
-    </div>, document.body,
   );
 }

@@ -32,7 +32,7 @@ export const WIDE_LAYOUT_QUERY = '(min-width: 1024px) and (not ((hover: none) an
 // Exact complement of WIDE_LAYOUT_QUERY: phones and touch-only tablets.
 export const COMPACT_LAYOUT_QUERY = '(max-width: 1023px), ((hover: none) and (pointer: coarse))';
 // Smartphones, either way up (and windows too small for two columns): these
-// get the spotlight tour on a bottom sheet, everything else the slide tour.
+// get the phone drawings in the slide tour, everything else the computer ones.
 // Never matches together with WIDE_LAYOUT_QUERY.
 export const PHONE_QUERY = '(max-width: 639px), ((max-height: 500px) and ((max-width: 1023px) or ((hover: none) and (pointer: coarse))))';
 export const isWideLayout = () => window.matchMedia(WIDE_LAYOUT_QUERY).matches;

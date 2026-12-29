@@ -1,118 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ArrowDownUp, Box, ChartNoAxesColumn, Check, CircleHelp, CreditCard, Download, ExternalLink, FolderOpen, Gamepad2, Globe,
-  Hammer, History, LayoutTemplate, Layers, LoaderCircle, Mail, MessageCircle, MessageCircleQuestion, Mic, Monitor,
-  MousePointer2, Paperclip, Play, Plug, Redo2, RotateCw, Send, Settings, Smartphone, Sparkles, Tablet, Undo2,
+  ArrowDownUp, ChartNoAxesColumn, Check, CircleHelp, CreditCard, Download, FolderOpen, Globe, Hammer, History, LayoutTemplate, LoaderCircle,
+  Mail, MessageCircle, MessageCircleQuestion, Mic, Monitor, MousePointerClick, Paperclip, Play, Plug, Redo2, RotateCw, Send, Settings,
+  Smartphone, Sparkles, Tablet, Undo2,
 } from 'lucide-react';
 import useMediaQuery from '../../hooks/useMediaQuery';
+import { PHONE_QUERY } from '../../lib/config';
+import { CHANGE, IDEA, LOOKS, NEW_TITLE, NO_PICK, on, STUDIOS, useBeats } from './beats';
+import { Finale, Mine, Mock, PublishWindow, Reply, TipApp, Typed, Working } from './Mock';
+import PHONE_SCENES from './PhoneScenes';
 
 // The slide tour's pictures: small drawings of the app (not the app itself)
-// that act out each step. Everything sits in a mock window of a fixed size,
-// scaled to fit the stage. Update these when the real screens change.
-//
-// A scene is a list of beats. useBeats walks through them, holds the last one,
-// then starts over; the scene decides what each beat looks like and CSS
-// transitions do the moving. With reduced motion it stays on the last beat,
-// so the last beat must read as the finished picture.
-const WIDTH = 960;
-const HEIGHT = 600;
-
-const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)');
-
-function useBeats(durations) {
-  const reduced = useReducedMotion();
-  const last = durations.length - 1;
-  const [{ beat, loop }, setState] = useState({ beat: 0, loop: 0 });
-  const wait = durations[beat];
-  useEffect(() => {
-    if (reduced) return undefined;
-    const timer = setTimeout(() => {
-      setState((now) => (now.beat < last ? { ...now, beat: now.beat + 1 } : { beat: 0, loop: now.loop + 1 }));
-    }, wait);
-    return () => clearTimeout(timer);
-  }, [reduced, beat, loop, last, wait]);
-  return reduced ? { beat: last, loop: 0 } : { beat, loop };
-}
-
-const on = (condition, name = 'is-on') => (condition ? ` ${name}` : '');
-
-function Typed({ text, speed = 32 }) {
-  const reduced = useReducedMotion();
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (reduced) return undefined;
-    const timer = setInterval(() => setCount((n) => Math.min(text.length, n + 1)), speed);
-    return () => clearInterval(timer);
-  }, [reduced, text, speed]);
-  const shown = reduced ? text.length : count;
-  return <>{text.slice(0, shown)}{shown < text.length && <i className="mk-caret" />}</>;
-}
-
-// The mock window. `point` names the element the pointer rests on (its
-// data-spot), `zoom` the one the camera moves in on.
-function Mock({ point, click = false, zoom = null, scale = 1.35, children }) {
-  const fitRef = useRef(null);
-  const layerRef = useRef(null);
-  const [fit, setFit] = useState(0);
-  const [spots, setSpots] = useState({ pointer: null, camera: null });
-  const reduced = useReducedMotion();
-
-  useLayoutEffect(() => {
-    const el = fitRef.current;
-    const measure = () => setFit(Math.min(el.clientWidth / WIDTH, el.clientHeight / HEIGHT));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useLayoutEffect(() => {
-    const layer = layerRef.current;
-    // In the layer's own pixels, whatever it is scaled to right now.
-    const centre = (name) => {
-      const spot = name && layer.querySelector(`[data-spot="${name}"]`);
-      if (!spot) return null;
-      const outer = layer.getBoundingClientRect();
-      const box = spot.getBoundingClientRect();
-      const ratio = outer.width / WIDTH;
-      if (!ratio) return null;
-      return { x: (box.left + box.width / 2 - outer.left) / ratio, y: (box.top + box.height / 2 - outer.top) / ratio };
-    };
-    const pointer = centre(point);
-    const target = centre(zoom);
-    const clamp = (value, size) => Math.min(0, Math.max(size - size * scale, value));
-    const camera = target && {
-      x: clamp(WIDTH / 2 - target.x * scale, WIDTH),
-      y: clamp(HEIGHT / 2 - target.y * scale, HEIGHT),
-    };
-    setSpots({ pointer, camera });
-  }, [point, zoom, scale, fit]);
-
-  const { pointer, camera } = spots;
-  return (
-    <div ref={fitRef} className="mk-fit">
-      <div className="mk-box" style={{ width: WIDTH * fit, height: HEIGHT * fit }}>
-        <div className="mk-window" style={{ width: WIDTH, height: HEIGHT, transform: `scale(${fit})` }}>
-          <div
-            ref={layerRef}
-            className="mk-layer"
-            style={{ transform: camera ? `translate(${camera.x}px, ${camera.y}px) scale(${scale})` : 'none' }}
-          >
-            {children}
-            {!reduced && (
-              <span
-                className={`mk-pointer${on(pointer)}${on(click, 'is-click')}`}
-                style={{ transform: `translate(${pointer?.x ?? WIDTH * 0.7}px, ${pointer?.y ?? HEIGHT * 0.85}px)` }}
-              >
-                <MousePointer2 size={22} />
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+// that act out each step. Update these when the real screens change. These are
+// for computers and tablets; smartphones get PhoneScenes.
 
 const RAIL_TOP = [
   ['new', Sparkles, 'New project'], ['templates', LayoutTemplate, 'Templates'], ['transfer', ArrowDownUp, 'Import & Export'],
@@ -141,20 +40,12 @@ function Rail({ mini = false, active = 'new', history = false }) {
   );
 }
 
-const STUDIOS = [
-  ['app', Box, 'App', 'an app'], ['website', Monitor, 'Website', 'a website'],
-  ['game', Gamepad2, 'Game', 'a game'], ['agent', Layers, 'Agent', 'Agent'],
-];
-
-// Before a studio is picked: the page asks for one and Send stays off.
-const NO_PICK = 'none';
-
 function Home({ studio = 'app', sending = false, ready = false, children }) {
   const noun = STUDIOS.find(([id]) => id === studio)?.[3] || 'the future';
   return (
     <>
       <Rail />
-      <div className="mk-main mk-home">
+      <div className="mk-main mk-home" data-spot="main">
         <h2>{studio === 'agent' ? 'Live ' : 'Let’s build '}<em key={noun}>{noun}</em></h2>
         <p>Describe it. Build it. Publish it.</p>
         <div className="mk-composer is-home" data-spot="composer">
@@ -182,7 +73,8 @@ function Home({ studio = 'app', sending = false, ready = false, children }) {
 
 const DEVICES = [['phone', Smartphone], ['tablet', Tablet], ['desktop', Monitor]];
 
-function Workspace({ chat, composer = null, ask = false, device = 'phone', version = 1, versions = version, rail, children, overlay }) {
+// `editing` is Edit Mode's state; without it the toolbar has no Edit Mode key.
+function Workspace({ editing = null, chat, composer = null, ask = false, device = 'phone', version = 1, versions = version, rail, children, overlay }) {
   return (
     <>
       <Rail mini active={rail} history />
@@ -201,7 +93,7 @@ function Workspace({ chat, composer = null, ask = false, device = 'phone', versi
             </div>
           </div>
         </div>
-        <div className="mk-preview">
+        <div className="mk-preview" data-spot="preview">
           <div className="mk-bar">
             <span className="mk-key is-on"><Play size={13} />Preview</span>
             <span className="mk-group">
@@ -213,53 +105,20 @@ function Workspace({ chat, composer = null, ask = false, device = 'phone', versi
               {DEVICES.map(([id, Icon]) => <span key={id} className={`mk-key${on(device === id)}`} data-spot={`device-${id}`}><Icon size={14} /></span>)}
             </span>
             <span className="mk-grow" />
+            {editing !== null && (
+              <span className={`mk-key mk-edit${on(editing)}`} data-spot="edit"><MousePointerClick size={14} />{editing ? 'Editing' : 'Edit Mode'}</span>
+            )}
             <span className="mk-key"><RotateCw size={14} /></span>
             <span className="mk-key" data-spot="download"><Download size={14} /></span>
             <span className="mk-key is-publish" data-spot="publish"><Globe size={14} /></span>
           </div>
-          <div className="mk-canvas"><div className={`mk-device is-${device}`}>{children}</div></div>
+          <div className="mk-canvas"><div className={`mk-device is-${device}`} data-spot="device">{children}</div></div>
           {overlay}
         </div>
       </div>
     </>
   );
 }
-
-const TIPS = { 15: ['$12.68', '$97.18', '$32.39'], 18: ['$15.21', '$99.71', '$33.24'], 20: ['$16.90', '$101.40', '$33.80'] };
-
-// The app being built. `parts` is how many of its blocks have appeared.
-function TipApp({ parts = 4, tip = 18, look = 'plain' }) {
-  const [tipAmount, total, each] = TIPS[tip];
-  const part = (n) => `mk-part${on(parts >= n)}`;
-  return (
-    <div className={`mk-app is-${look}`}>
-      <div className={part(1)}><strong>Tip Splitter</strong><small>Split the bill fairly.</small></div>
-      <div className="mk-app-cards">
-        <div className={`${part(2)} mk-card`}><small>BILL</small><span className="mk-bill">$84.50</span></div>
-        <div className={`${part(3)} mk-card`}>
-          <small>TIP</small>
-          <span className="mk-tips">
-            {Object.keys(TIPS).map((n) => <b key={n} className={Number(n) === tip ? 'is-on' : ''} data-spot={`tip-${n}`}>{n}%</b>)}
-          </span>
-        </div>
-        <div className={`${part(4)} mk-card mk-total`} data-spot="total">
-          <span><small>Tip</small><b>{tipAmount}</b></span>
-          <span><small>Total</small><b>{total}</b></span>
-          <span><small>Each of 3</small><b className="mk-each">{each}</b></span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const Mine = ({ children }) => <p className="mk-mine">{children}</p>;
-const Reply = ({ version, children }) => (
-  <div className="mk-reply"><p>{children}</p><span><img src="/favicon.svg" alt="" width={16} height={16} />v{version}</span></div>
-);
-const Working = ({ children }) => <p className="mk-working"><LoaderCircle size={14} className="mk-spin" />{children}</p>;
-
-const IDEA = 'A tip calculator. I enter the bill, pick a tip and it shows what each person pays.';
-const CHANGE = 'Make the total card dark and the amount bigger.';
 
 // Nothing is picked or typed yet. Each studio gets a turn, then it settles on
 // App, where DescribeScene picks up.
@@ -302,19 +161,22 @@ function BuildScene() {
   );
 }
 
-function RefineScene() {
-  const { beat, loop } = useBeats([900, 2000, 700, 1600, 2200, 900, 2600]);
+// In the order the words say it: a message changes the app, Ask doesn't, the
+// size buttons widen the preview, then Edit Mode rewrites the title on the page.
+// Touch-only devices have no size buttons, so there beats 7 and 8 are left out.
+function RefineScene({ isForcedMobile }) {
+  const now = useBeats([700, 1900, 600, 1200, 1700, 800, 1400, ...(isForcedMobile ? [] : [900, 1800]), 900, 1000, 900, 1700, 2800]);
+  const { loop } = now;
+  const beat = isForcedMobile && now.beat >= 7 ? now.beat + 2 : now.beat;
+  const spot = ['chat-composer', 'chat-composer', 'chat-send', 'chat-send', 'chat-send', 'mode', 'mode', 'device-desktop', 'device-desktop', 'edit', 'edit', 'title', 'title', null][beat];
+  const zoom = beat === 1 || beat === 2 ? 'chat-composer' : beat === 11 || beat === 12 ? 'title' : null;
   return (
-    <Mock
-      key={loop}
-      point={beat < 2 ? 'chat-composer' : beat < 5 ? 'chat-send' : 'mode'}
-      click={beat === 2 || beat === 6}
-      zoom={beat >= 1 && beat <= 2 ? 'chat-composer' : null}
-      scale={1.3}
-    >
+    <Mock key={loop} point={spot} click={[2, 6, 8, 10, 12].includes(beat)} zoom={zoom} scale={1.3}>
       <Workspace
-        version={beat >= 4 ? 2 : 1}
+        version={beat >= 13 ? 3 : beat >= 4 ? 2 : 1}
         ask={beat >= 6}
+        device={beat >= 8 && !isForcedMobile ? 'desktop' : 'phone'}
+        editing={beat >= 10}
         composer={(beat === 1 || beat === 2) && <Typed text={CHANGE} />}
         chat={(
           <>
@@ -325,7 +187,11 @@ function RefineScene() {
           </>
         )}
       >
-        <TipApp look={beat >= 4 ? 'dark' : 'plain'} />
+        <TipApp
+          look={beat >= 4 ? 'dark' : 'plain'}
+          title={beat < 12 ? undefined : beat === 12 ? <Typed text={NEW_TITLE} speed={60} /> : NEW_TITLE}
+          outline={beat === 11 ? 'hover' : beat === 12 ? 'typing' : null}
+        />
       </Workspace>
     </Mock>
   );
@@ -349,8 +215,6 @@ function DevicesScene() {
   );
 }
 
-const LOOKS = { 1: 'plain', 2: 'dark', 3: 'warm' };
-
 function VersionsScene() {
   const { beat, loop } = useBeats([1200, 700, 1800, 700, 1700, 900, 3200]);
   const version = beat >= 2 && beat < 4 ? 2 : 3;
@@ -364,7 +228,7 @@ function VersionsScene() {
       >
         <TipApp look={LOOKS[version]} />
       </Workspace>
-      <div className={`mk-menu${on(beat >= 6)}`}>
+      <div className={`mk-menu${on(beat >= 6)}`} data-spot="menu">
         <b>History</b>
         {[[3, 'Try a warmer look'], [2, 'Make the total card dark'], [1, 'A tip calculator']].map(([n, label]) => (
           <span key={n} className={n === version ? 'is-on' : ''}><i>v{n}</i>{label}{n === version && <Check size={14} />}</span>
@@ -374,24 +238,17 @@ function VersionsScene() {
   );
 }
 
+// Publishing once signed in to Surge: the globe opens a window, Publish in it
+// puts the site online. Then the window closes and Download saves a copy.
 function ShareScene() {
-  const { beat, loop } = useBeats([1100, 700, 1700, 2600, 900, 2400]);
+  const { beat, loop } = useBeats([900, 800, 2300, 900, 1900, 1500, 900, 1500, 900, 700, 900, 2600], 7);
+  const spot = [null, 'publish', 'publish', 'confirm', 'confirm', 'confirm', 'copy', 'copy', 'close', 'close', 'download', 'download'][beat];
   return (
-    <Mock key={loop} point={beat < 1 ? null : beat < 4 ? 'publish' : 'download'} click={beat === 2 || beat === 5}>
-      <Workspace
-        version={2}
-        chat={AFTER_CHANGE}
-        overlay={(
-          <div className={`mk-publish${on(beat >= 2)}`}>
-            <span className={`mk-badge${on(beat >= 3)}`}>{beat >= 3 ? <Check size={18} /> : <LoaderCircle size={18} className="mk-spin" />}</span>
-            <b>{beat >= 3 ? 'Your app is online' : 'Publishing…'}</b>
-            <span className={`mk-address${on(beat >= 3)}`}><Globe size={14} />tip-splitter.surge.sh<ExternalLink size={14} /></span>
-            <span className={`mk-saved${on(beat >= 5)}`}><Download size={13} />Downloaded to your device</span>
-          </div>
-        )}
-      >
+    <Mock key={loop} point={spot} click={[2, 4, 7, 9, 11].includes(beat)}>
+      <Workspace version={2} chat={AFTER_CHANGE} overlay={<span className={`mk-saved${on(beat >= 11)}`}><Download size={13} />tip-splitter.html</span>}>
         <TipApp look="dark" />
       </Workspace>
+      <PublishWindow open={beat >= 2 && beat < 9} stage={beat < 4 ? 'ready' : beat === 4 ? 'publishing' : 'live'} copied={beat === 7} />
     </Mock>
   );
 }
@@ -410,7 +267,7 @@ function YoursScene() {
       <div className="mk-main mk-extensions">
         <h2>Extensions</h2>
         <p>Connect services to the things you build.</p>
-        <div className="mk-grid">
+        <div className="mk-grid" data-spot="extensions">
           {EXTENSIONS.map(([name, text, Icon], i) => (
             <div key={name} className="mk-extension">
               <span className="mk-badge"><Icon size={18} /></span>
@@ -424,12 +281,20 @@ function YoursScene() {
   );
 }
 
+// One creation after another lands in the row, then the prompt box asks for yours.
+function ReadyScene() {
+  const { beat, loop } = useBeats([500, 550, 550, 550, 900, 2000, 6000]);
+  return <Mock key={loop}><Finale shown={beat} ask={beat >= 5} help={beat >= 6} /></Mock>;
+}
+
 const SCENES = {
   studios: StudiosScene, describe: DescribeScene, build: BuildScene, refine: RefineScene,
   devices: DevicesScene, versions: VersionsScene, share: ShareScene, yours: YoursScene,
+  ready: ReadyScene,
 };
 
-export default function TourScene({ id }) {
-  const Scene = SCENES[id];
-  return Scene ? <Scene /> : null;
+export default function TourScene({ id, isForcedMobile = false }) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const Scene = (isPhone ? PHONE_SCENES : SCENES)[id];
+  return Scene ? <Scene isForcedMobile={isForcedMobile} /> : null;
 }
