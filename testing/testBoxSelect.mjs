@@ -172,6 +172,8 @@ try {
     await page.mouse.move(first.right + 8, first.bottom + 8, { steps: 6 });
     await page.waitForTimeout(50);
     await page.keyboard.press('Escape');
+    // A person lets go a moment later: that release must not select either.
+    await page.waitForTimeout(100);
     await page.mouse.up();
     await page.waitForTimeout(100);
     const msgs = await takeMsgs();

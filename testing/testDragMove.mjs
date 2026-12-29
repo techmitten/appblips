@@ -399,9 +399,12 @@ await fresh();
     { release: false },
   );
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  const selectedBefore = await page.evaluate(() => window.__selections?.length);
   await page.mouse.up();
   await page.waitForTimeout(300);
   const afterEsc = await page.evaluate(() => window.__drops.length);
+  check('letting go after Escape selects nothing', (await page.evaluate(() => window.__selections?.length)) === selectedBefore);
   check('Escape cancels the drag', esc.drops.length === 0 && afterEsc === 0 && (await chrome()).length === 0);
 }
 

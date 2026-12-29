@@ -676,15 +676,14 @@ export default `  // --- Image resize handles ----------------------------------
       { hasW: false, hasH: false, deselect: true });
   }
 
-  function endResize(commit) {
+  function endResize(commit, held) {
     var r = resize;
     if (!r) return;
     resize = null;
     try { r.handle.releasePointerCapture(r.pointerId); } catch (relErr) { /* already released */ }
     if (resizeBadge && resizeBadge.parentNode) resizeBadge.parentNode.removeChild(resizeBadge);
     resizeBadge = null;
-    dragSuppressClick = true;
-    setTimeout(function () { dragSuppressClick = false; }, 0);
+    ignoreReleaseClick(held);
 
     var finalRect = r.el.getBoundingClientRect();
     var finalW = r.hasW ? Math.max(1, Math.round(finalRect.width)) : null;

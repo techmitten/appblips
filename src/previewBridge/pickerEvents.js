@@ -111,19 +111,19 @@ export default `  function editOnMouseOver(e) {
     if (resize && e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      endResize(false);
+      endResize(false, true);
       return;
     }
     if (drag && drag.active && e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      endDrag(false);
+      endDrag(false, true);
       return;
     }
     if (marquee && marquee.active && e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      endMarquee(false);
+      endMarquee(false, true);
       return;
     }
     if (inlineEdit) {

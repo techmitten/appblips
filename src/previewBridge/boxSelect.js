@@ -214,15 +214,14 @@ export default `  // --- Box select --------------------------------------------
     marqueeFrame();
   }
 
-  function endMarquee(commit) {
+  function endMarquee(commit, held) {
     var m = marquee;
     marquee = null;
     if (!m || !m.active) return;
     if (m.raf) cancelAnimationFrame(m.raf);
     // The click or synthetic mouseover that follows the release must not
     // select or hover-outline what is under it.
-    dragSuppressClick = true;
-    setTimeout(function () { dragSuppressClick = false; }, 0);
+    ignoreReleaseClick(held);
     try { document.documentElement.releasePointerCapture(m.pointerId); } catch (relErr) { /* already released */ }
     if (m.node && m.node.parentNode) m.node.parentNode.removeChild(m.node);
     if (editStyleEl) editStyleEl.textContent = editCursorCss();

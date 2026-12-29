@@ -61,6 +61,30 @@ export default `  // --- Drag to move ------------------------------------------
   var drag = null;
   var dragSuppressClick = false;
 
+  // The click that follows the release of a drag, resize or box must not
+  // select what is under it. It is dispatched in the same task as pointerup,
+  // so the flag is cleared in the next one in case no click comes. After
+  // Escape the button is still down (held), so that waits for the release;
+  // a new press first means the release happened outside the page.
+  function ignoreReleaseClick(held, after) {
+    dragSuppressClick = true;
+    function clearNext() {
+      setTimeout(function () { dragSuppressClick = false; if (after) after(); }, 0);
+    }
+    if (!held) { clearNext(); return; }
+    function finish(e) {
+      window.removeEventListener('pointerup', finish, true);
+      window.removeEventListener('pointercancel', finish, true);
+      window.removeEventListener('pointerdown', finish, true);
+      if (e.type !== 'pointerdown') { clearNext(); return; }
+      dragSuppressClick = false;
+      if (after) after();
+    }
+    window.addEventListener('pointerup', finish, true);
+    window.addEventListener('pointercancel', finish, true);
+    window.addEventListener('pointerdown', finish, true);
+  }
+
   function upperTag(el) { return String((el && el.tagName) || '').toUpperCase(); }
 
   function isInlineBox(el) {
@@ -853,7 +877,8 @@ export default `  // --- Drag to move ------------------------------------------
     setTimeout(remove, DRAG_SETTLE_MS + 40);
   }
 
-  function endDrag(commit) {
+  // held: ended with Escape, the button still down.
+  function endDrag(commit, held) {
     var d = drag;
     drag = null;
     if (!d || !d.active) return;
@@ -874,11 +899,7 @@ export default `  // --- Drag to move ------------------------------------------
       else d.el.setAttribute('style', d.elStyle);
     }
     if (editStyleEl) editStyleEl.textContent = editCursorCss();
-    // The click that follows the release must not select what is under it.
-    // It is dispatched in the same task as pointerup, so clear the flag in
-    // the next one in case no click comes.
-    dragSuppressClick = true;
-    setTimeout(function () { dragSuppressClick = false; syncMoveHandle(); }, 0);
+    ignoreReleaseClick(held, syncMoveHandle);
     settleLift(d, settle);
     if (!dropping) return;
     var dropPayload = {
