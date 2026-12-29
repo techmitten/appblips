@@ -1090,3 +1090,30 @@ test('new computers are rate-limited in their own bucket, apart from new message
   assert.equal(second.status, 429);
   assert.match((await second.json()).error, /sending another message/);
 });
+
+test('JSON files are read and edited as the text they are', async () => {
+  const run = async (reply, file, body) => {
+    const written = [];
+    const { computer } = setup({ overrides: {
+      read_file: () => sse(toolText(reply)),
+      write_file: (args) => { written.push(args.content); return sse(toolText({ ok: true })); },
+      run_command: (args) => sse(toolText({ exitCode: 0, stdout: args.command.startsWith('wc -c') ? `${Buffer.byteLength(file)}\n` : '', stderr: '' })),
+    } });
+    const data = await (await computer({ sandboxId: 'sb1', path: '/home/user/package.json', ...body })).json();
+    return { data, written };
+  };
+  const edit = { action: 'edit', old_text: '"1.0.0"', new_text: '"1.1.0"' };
+  const pkg = '{\n  "name": "shop",\n  "version": "1.0.0"\n}\n';
+  assert.equal((await run(pkg, pkg, { action: 'read' })).data.content, pkg, 'formatting is kept');
+  assert.deepEqual((await run(pkg, pkg, edit)).written, [pkg.replace('1.0.0', '1.1.0')]);
+  assert.equal((await run('[1, 2]', '[1, 2]', { action: 'read' })).data.content, '[1, 2]');
+
+  // A file with a "content" key looks like a reply wrapping the text in one:
+  // the file's size tells which it is.
+  const page = '{ "content": "Hi", "version": "1.0.0" }';
+  assert.equal((await run(page, page, { action: 'read' })).data.content, page);
+  assert.deepEqual((await run(page, page, edit)).written, [page.replace('1.0.0', '1.1.0')]);
+  const wrapped = JSON.stringify({ content: pkg });
+  assert.equal((await run(wrapped, pkg, { action: 'read' })).data.content, pkg);
+  assert.deepEqual((await run(wrapped, pkg, edit)).written, [pkg.replace('1.0.0', '1.1.0')]);
+});

@@ -422,7 +422,7 @@ const isTransient = (err) => !err?.stopped && !err?.tool && (err?.timedOut || !e
 //                     sandbox that is gone, a command that timed out)
 //   TimeoutError / AbortError / a network error
 // `retries` is for calls that are safe to repeat.
-const callMcp = async (ctx, server, name, args, { timeoutMs = 30_000, retries = 0 } = {}) => {
+const callMcp = async (ctx, server, name, args, { timeoutMs = 30_000, retries = 0, raw = false } = {}) => {
   const { fetchImpl, key, signal = null } = ctx;
   for (let attempt = 0; ; attempt += 1) {
     try {
@@ -448,7 +448,8 @@ const callMcp = async (ctx, server, name, args, { timeoutMs = 30_000, retries = 
       if (reply.result?.isError && !(value && typeof value === 'object' && 'exitCode' in value)) {
         throw Object.assign(new Error(text || `${server} ${name} failed`), { tool: true });
       }
-      return value;
+      // `raw`: the answer is a file's text, which may itself be JSON.
+      return raw ? text : value;
     } catch (err) {
       if (attempt >= retries || !isTransient(err)) throw err;
       await sleepFor(400, signal).catch(() => { throw stoppedError(); });
@@ -1057,6 +1058,25 @@ export async function executeComputerAction(body, {
     stderr: clip(typeof result === 'object' ? result.stderr : ''),
   });
 
+  // A file's exact text. The tool may also answer { content: text }, which a
+  // JSON file with a "content" key looks just like: only the file's size
+  // tells the two apart, and guessing wrong would make an edit overwrite the
+  // file with something else.
+  const readFileText = async () => {
+    const text = await callMachines(ctx, 'read_file', { sandboxId, path }, { ...repeatable, raw: true });
+    let wrapped = null;
+    try { wrapped = JSON.parse(text); } catch { /* not JSON */ }
+    if (typeof wrapped?.content !== 'string') return text;
+    const sizeOf = (value) => new TextEncoder().encode(value).length;
+    const probe = await callMachines(ctx, 'run_command', {
+      sandboxId, command: `wc -c < ${shellQuote(path)}`, cwd: '/home/user', timeoutMs: 8000,
+    }, { timeoutMs: 20_000, retries: 1 });
+    const size = Number.parseInt(probe?.stdout, 10);
+    if (size === sizeOf(text)) return text;
+    if (size === sizeOf(wrapped.content)) return wrapped.content;
+    throw Object.assign(new Error('The file could not be read reliably. Read it with a command instead.'), { tool: true });
+  };
+
   const act = async () => {
     if (action === 'preview') {
       const probe = await callMachines(ctx, 'run_command', {
@@ -1089,8 +1109,7 @@ export async function executeComputerAction(body, {
       }
     }
     if (action === 'read') {
-      const result = await callMachines(ctx, 'read_file', { sandboxId, path }, repeatable);
-      let text = String(typeof result === 'object' ? result.content ?? JSON.stringify(result) : result);
+      let text = await readFileText();
       const startLine = Number(body?.start_line);
       const endLine = Number(body?.end_line);
       if (Number.isInteger(startLine) || Number.isInteger(endLine)) {
@@ -1102,8 +1121,7 @@ export async function executeComputerAction(body, {
       return { content: clip(text) };
     }
     if (action === 'edit') {
-      const result = await callMachines(ctx, 'read_file', { sandboxId, path }, repeatable);
-      const existing = String(typeof result === 'object' ? result.content ?? '' : result);
+      const existing = await readFileText();
       const firstIdx = existing.indexOf(oldText);
       if (firstIdx === -1) return { error: 'old_text was not found in the file. Read the file and copy the text exactly.' };
       if (existing.indexOf(oldText, firstIdx + 1) !== -1) {
