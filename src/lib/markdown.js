@@ -108,7 +108,11 @@ export const parseMarkdownBlocks = (source) => {
       continue;
     }
 
-    const paraLines = [];
+    // This line starts no block, even if it looks like one ("# " or "```js t"
+    // while it streams in, "  ## Indented"), so it is always taken as text:
+    // without that the loop would never get past it.
+    const paraLines = [line];
+    i += 1;
     while (i < lines.length && lines[i].trim() && !BLOCK_START_RE.test(lines[i])) {
       paraLines.push(lines[i]);
       i += 1;

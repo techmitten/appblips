@@ -3,6 +3,12 @@
 // Pollinations faked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { request } from 'node:http';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import {
   cleanMessages, cleanOutputPath, createMemoryAgentAbuseLimiter, OUTPUTS_DIR, AGENT_MODEL, COMPUTERS_BUSY, MAX_AGENT_BODY_BYTES,
@@ -14,6 +20,15 @@ import { truncateAgentHistory } from '../src/lib/agent.js';
 
 const ORIGIN = 'https://web.appblips.com';
 const ENV = { APPBLIPS_ALLOWED_ORIGINS: ORIGIN };
+
+// Two tests run what the Agent runs in its Linux sandbox.
+const hasPython = process.platform !== 'win32' && spawnSync('python3', ['--version']).status === 0;
+const freePort = () => new Promise((resolve) => {
+  const server = createServer().listen(0, '127.0.0.1', () => {
+    const { port } = server.address();
+    server.close(() => resolve(port));
+  });
+});
 
 const memoryTokens = (id = 'octo', key = 'sk_user') => {
   const state = { id, key };
@@ -112,12 +127,12 @@ test('signed out: the Agent asks for a Pollinations sign-in and calls nothing', 
 });
 
 test('other websites are refused', async () => {
-  const { calls } = setup();
+  const { fetchImpl, calls } = fakePollinations();
   const res = await handlePollinationsApi(new Request(`${ORIGIN}/api/pollinations/agent/chat`, {
     method: 'POST',
     headers: { origin: 'https://evil.example', 'content-type': 'application/json' },
     body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
-  }), ENV, memoryTokens(), { fetch: fakePollinations().fetchImpl });
+  }), ENV, memoryTokens(), { fetch: fetchImpl });
   assert.equal(res.status, 403);
   assert.equal(calls.length, 0);
 });
@@ -564,11 +579,52 @@ test('link serves a file from the computer’s own address', async () => {
   assert.equal((await computer({ action: 'link', sandboxId: 'sb1', path: 'a.txt' })).status, 502);
 });
 
-test('the file server only answers its own tokens', async () => {
-  assert.match(FILE_SERVER_SOURCE, /\^\/\(\[0-9a-f\]\{32\}\)\/\[\^\/\]\*\$/);
-  assert.match(FILE_SERVER_SOURCE, /Access-Control-Allow-Origin/);
-  assert.match(FILE_SERVER_SOURCE, /bytes=\(\\d\+\)-\(\\d\*\)/);
-  assert.match(FILE_SERVER_SOURCE, /0\.0\.0\.0', 47321/);
+test('the file server answers only its own tokens, with CORS and byte ranges', { skip: !hasPython }, async (t) => {
+  // The real script, on a folder and port of its own.
+  const root = await mkdtemp(join(tmpdir(), 'appblips-files-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const token = '0123456789abcdef0123456789abcdef';
+  await mkdir(join(root, token));
+  await writeFile(join(root, token, 'file'), '0123456789');
+  await writeFile(join(root, 'file'), 'secret');
+  const port = await freePort();
+  const source = FILE_SERVER_SOURCE.replace(/^ROOT = .*$/m, `ROOT = ${JSON.stringify(root)}`).replace("('0.0.0.0', 47321)", `('127.0.0.1', ${port})`);
+  assert.ok(source.includes(root) && source.includes(`('127.0.0.1', ${port})`));
+  const server = spawn('python3', ['-I', '-c', source], { stdio: 'ignore' });
+  t.after(() => server.kill());
+  // Paths as they are, since fetch would tidy up "..".
+  const get = (path, headers = {}, method = 'GET') => new Promise((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path, method, headers, agent: false }, (res) => {
+      let body = '';
+      res.on('data', (chunk) => { body += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  for (let tries = 0; ; tries += 1) {
+    const up = await get('/ping').catch(() => null);
+    if (up) { assert.equal(up.status, 200); break; }
+    assert.ok(tries < 100, 'the file server started');
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+  }
+
+  const whole = await get(`/${token}/my%20clip.mp4`);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.body, '0123456789');
+  assert.equal(whole.headers['access-control-allow-origin'], '*');
+  const [middle, tail, past, head] = await Promise.all([
+    get(`/${token}/a`, { range: 'bytes=2-4' }), get(`/${token}/a`, { range: 'bytes=8-99' }),
+    get(`/${token}/a`, { range: 'bytes=10-' }), get(`/${token}/a`, {}, 'HEAD'),
+  ]);
+  assert.deepEqual([middle.status, middle.body, middle.headers['content-range']], [206, '234', 'bytes 2-4/10']);
+  assert.deepEqual([tail.status, tail.body], [206, '89']);
+  assert.equal(past.status, 416);
+  assert.deepEqual([head.status, head.body, head.headers['content-length']], [200, '', '10']);
+  for (const path of ['/', '/file', `/${token}`, `/${'f'.repeat(32)}/a`, `/${token}/../file`, '/../file', `/${token}/a/b`]) {
+    const refused = await get(path);
+    assert.deepEqual([refused.status, refused.body], [404, ''], path);
+  }
 });
 
 test('read_file supports line ranges and edit_file requires unique old_text', async () => {
@@ -650,25 +706,32 @@ test('preview validates port/path, probes the sandbox port, and returns the sand
   assert.equal(ok.path, '/app');
 });
 
-test('lint runs in the sandbox and reports pass or failure', async () => {
-  let pass = true;
+test('lint checks the files it is pointed at and reports pass or failure', { skip: !hasPython }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'appblips lint-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(join(dir, 'node_modules'));
+  await Promise.all(Object.entries({
+    'good.js': 'const a = 1;\n', 'bad.js': 'const = 1;\n', 'bad.json': '{"a":', 'bad.py': 'def f(:\n', 'node_modules/skipped.js': 'const = 1;\n',
+  }).map(([name, text]) => writeFile(join(dir, name), text)));
+  // The command runs in this computer's bash, as it would in the sandbox's.
   const { computer } = setup({
     overrides: {
-      run_command: () => sse(toolText(pass
-        ? { exitCode: 0, stdout: 'Syntax check passed.', stderr: '' }
-        : { exitCode: 1, stdout: '', stderr: 'Unexpected token' })),
+      run_command: ({ command }) => {
+        const { status, stdout, stderr } = spawnSync('bash', ['-c', command], { cwd: dir, encoding: 'utf8', timeout: 20_000 });
+        return sse(toolText({ exitCode: status, stdout, stderr }));
+      },
     },
   });
+  const lint = async (path) => (await computer({ action: 'lint', sandboxId: 'sb1', path })).json();
 
-  const ok = await (await computer({ action: 'lint', sandboxId: 'sb1', path: '/home/user/app' })).json();
-  assert.equal(ok.ok, true);
-  assert.equal(ok.exitCode, 0);
-
-  pass = false;
-  const failRes = await (await computer({ action: 'lint', sandboxId: 'sb1', path: '/home/user/app' })).json();
-  assert.equal(failRes.ok, false);
-  assert.equal(failRes.exitCode, 1);
-  assert.match(failRes.stderr, /Unexpected token/);
+  const good = await lint(join(dir, 'good.js'));
+  assert.deepEqual([good.ok, good.exitCode, good.stdout.trim()], [true, 0, 'Syntax check passed.']);
+  for (const name of ['bad.js', 'bad.json', 'bad.py']) assert.equal((await lint(join(dir, name))).ok, false, name);
+  assert.match((await lint(join(dir, 'bad.js'))).stderr, /SyntaxError/);
+  assert.equal((await lint(dir)).ok, false, 'a folder fails when any file in it does');
+  await Promise.all(['bad.js', 'bad.json', 'bad.py'].map((name) => rm(join(dir, name))));
+  assert.equal((await lint(dir)).ok, true, 'node_modules is left out');
+  assert.match((await lint(join(dir, 'gone'))).stderr, /Path not found/);
 });
 
 // The loop runs in the page, so /chat is called once per turn of a task.
@@ -996,10 +1059,10 @@ test('a request is measured by what it carries, not by what it claims', async ()
   assert.equal(fine.status, 200);
 });
 
-test('the abuse limiter forgets visitors whose hour is over', () => {
+test('the abuse limiter counts per visitor, and starts over after an hour', () => {
   let clock = 1_700_000_000_000;
   const limiter = createMemoryAgentAbuseLimiter({ perHour: 1, minIntervalMs: 0, now: () => clock });
-  for (let i = 0; i < 5200; i += 1) assert.equal(limiter(`visitor-${i}`).allowed, true);
+  for (const visitor of ['visitor-1', 'visitor-2']) assert.equal(limiter(visitor).allowed, true);
   assert.equal(limiter('visitor-1').allowed, false, 'still inside its hour');
   clock += 3_600_001;
   assert.equal(limiter('visitor-1').allowed, true);

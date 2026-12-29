@@ -117,6 +117,21 @@ test('resource load errors report for script/link but ignore img', () => {
   assert.equal(errors[1].payload.message, 'Failed to load link: https://example.com/styles.css');
 });
 
+test('uncaught errors and rejected promises are reported, with where they happened', () => {
+  const { posted, listeners, onerror } = loadBridge();
+  const reported = () => posted.filter((m) => m.type === 'runtime_error').map((m) => m.payload);
+  onerror('Uncaught TypeError: x is not a function', 'about:srcdoc', 12, 3, null);
+  assert.equal(reported()[0].message, 'Uncaught TypeError: x is not a function');
+  // "Script error." says nothing; the error object may.
+  onerror('Script error.', '', 0, 0, new Error('the real reason'));
+  assert.equal(reported()[1].message, 'the real reason');
+  const onRejection = listeners.get('unhandledrejection:false');
+  onRejection({ reason: new Error('fetch failed') });
+  onRejection({ reason: 'plain text' });
+  onRejection({});
+  assert.deepEqual(reported().slice(2).map((p) => p.message), ['fetch failed', 'plain text', 'Unhandled Promise Rejection']);
+});
+
 test('browser extension errors are ignored across console, error events, onerror, and rejections', () => {
   const { posted, listeners, onerror, consoleError } = loadBridge();
   const onErrorCapture = listeners.get('error:true');

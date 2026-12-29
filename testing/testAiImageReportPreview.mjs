@@ -51,7 +51,7 @@ const check = (name, ok, detail = '') => {
 
 try {
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
-  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  page.on('pageerror', (e) => { failures++; console.log('[pageerror]', e.message); });
   await page.setContent(`<!DOCTYPE html><html><body style="margin:0">
 <iframe id="f" sandbox="allow-scripts allow-forms allow-popups" style="width:800px;height:600px;border:0;display:block"></iframe>
 <script>

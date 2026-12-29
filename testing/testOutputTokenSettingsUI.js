@@ -88,6 +88,7 @@ try {
   await page.getByRole('button', { name: 'Saved', exact: true }).waitFor();
   await page.getByRole('tab', { name: 'AI', exact: true }).waitFor({ state: 'detached' });
 
+  assert.deepEqual(errors, []);
   console.log('Output limits: provider defaults, saved custom limits, request routing, validation, persistence, and reset passed.');
 } finally {
   await browser.close();

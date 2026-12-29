@@ -56,7 +56,8 @@ test('desktop: without a keychain keys are weak, and encrypted once one appears'
     assert.equal((await plain.describe()).protection, 'weak');
     const upgraded = createImageKeyStore({ file, crypto: fakeSafeStorage(true) });
     assert.equal(await upgraded.keyFor('openrouter'), KEY);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Written in the background.
+    for (let tries = 0; tries < 200 && readFileSync(file, 'utf8').includes(KEY); tries += 1) await new Promise((resolve) => setTimeout(resolve, 10));
     assert.ok(!readFileSync(file, 'utf8').includes(KEY), 're-encrypted on first read');
     assert.equal((await upgraded.describe()).protection, 'keychain');
   } finally {

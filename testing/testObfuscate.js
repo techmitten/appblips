@@ -25,7 +25,7 @@ renderGreeting();
   assert.deepEqual(failures, []);
   assert.ok(out.includes('<h1>Hi</h1>'), 'HTML outside the script is untouched');
   assert.ok(out.includes('<title>T</title>'));
-  assert.ok(!out.includes("'hello world'"), 'the string literal is hidden');
+  assert.ok(!out.includes("'hello world'"), 'the string literal is not left as written');
   assert.ok(!out.includes('local'), 'a local identifier is renamed');
   assert.ok(out.includes('renderGreeting'), 'a global keeps its name so the rest of the page still calls it');
 });

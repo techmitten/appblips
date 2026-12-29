@@ -125,9 +125,24 @@ try {
   assert.match(requests[0].messages[0].content, /already on the page without swapping in a different picture/);
 
   // The provider doesn't call the tool, or fails: build as usual.
+  const matchCheckOffered = (request) => Boolean(request.tools?.some((t) => t.function.name === 'report_image_matches'));
+  requests = [];
   responses = [{ content: 'no tool' }, { content: html }, { content: 'Done.' }];
   result = await generate('Add a hero image', true);
   assert.equal(result.editMode, 'full-generation');
+  assert.deepEqual(requests.map(matchCheckOffered), [true, false, false]);
+  const answering = globalThis.fetch;
+  let refused = 0;
+  globalThis.fetch = async (url, options) => {
+    if (!matchCheckOffered(JSON.parse(options.body))) return answering(url, options);
+    refused += 1;
+    return Response.json({ error: 'tools are not supported' }, { status: 400 });
+  };
+  responses = [{ content: html }, { content: 'Done.' }];
+  result = await generate('Add a hero image', true);
+  assert.equal(refused, 1);
+  assert.equal(result.editMode, 'full-generation');
+  globalThis.fetch = answering;
 
   // An image attached to the chat (App.jsx adds it to My images first): the
   // build is told its path, and nothing is confirmed (confirm is false then).
@@ -155,7 +170,7 @@ try {
   );
   assert.match(requests[0].messages.at(-1).content[0].text, /couldn't be saved to My images \(A project can have at most 25 images\.\)/);
 
-  // My images off: never asks.
+  // No images in My images: never asks.
   setActiveGallery([]);
   requests = [];
   responses = [{ content: html }, { content: 'Done.' }];

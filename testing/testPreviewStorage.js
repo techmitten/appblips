@@ -3,6 +3,9 @@ import { injectPreviewBridge } from '../src/previewBridge.js';
 import {
   applyStorageChange,
   getPreviewStorageKey,
+  loadPreviewStorage,
+  migratePreviewStorage,
+  savePreviewStorage,
 } from '../src/lib/previewStorage.js';
 
 console.log('Testing previewStorage logic...');
@@ -133,5 +136,38 @@ sandbox.window.localStorage.clear();
 assert.equal(sandbox.window.localStorage.length, 0);
 const clearMsg = postedMessages.find((m) => m.msg.type === 'storage_clear');
 assert.ok(clearMsg);
+
+// 5. What is stored per project: the size limit, and the draft's data moving to
+// the project it becomes without replacing any.
+{
+  const map = new Map();
+  globalThis.localStorage = {
+    get length() { return map.size; },
+    key: (i) => [...map.keys()][i],
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => { map.set(key, String(value)); },
+    removeItem: (key) => { map.delete(key); },
+  };
+  const load = (id) => ({ ...loadPreviewStorage(id) });
+  assert.equal(savePreviewStorage(null, { score: '1', n: 5 }), true);
+  migratePreviewStorage(null, 'p1');
+  assert.deepEqual(load('p1'), { score: '1', n: '5' });
+  assert.deepEqual(load(null), {}, 'the next draft starts empty');
+
+  savePreviewStorage(null, { score: 'draft' });
+  migratePreviewStorage(null, 'p1');
+  assert.deepEqual(load('p1'), { score: '1', n: '5' }, 'the project keeps its own data');
+  migratePreviewStorage('p1', 'p1');
+  assert.deepEqual(load('p1'), { score: '1', n: '5' });
+
+  const logged = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(savePreviewStorage('p1', { big: 'x'.repeat(2 * 1024 * 1024) }), false);
+  } finally {
+    console.error = logged;
+  }
+  assert.deepEqual(load('p1'), { score: '1', n: '5' }, 'data over the limit leaves the last save alone');
+}
 
 console.log('All preview storage tests passed successfully!');

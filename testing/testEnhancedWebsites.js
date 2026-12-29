@@ -9,7 +9,6 @@ import {
   ENHANCED_STYLES,
   ENHANCED_LAYOUTS,
   ENHANCED_WEBSITE_DESIGN_PROMPT,
-  ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT,
   buildEnhancedStyleRouterPrompt,
   findEnhancedStyle,
   findEnhancedLayout,
@@ -56,8 +55,6 @@ test('every layout architecture is complete and unique', () => {
 });
 
 test('the router prompt lists every style id without biasing toward one example', () => {
-  for (const style of ENHANCED_STYLES) assert.ok(ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT.includes(`- ${style.id}:`), style.id);
-  assert.doesNotMatch(ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT, /for example:\s*cinematic/i);
   const withRecent = buildEnhancedStyleRouterPrompt({ recentStyleIds: ['cinematic', 'swiss'] });
   for (const style of ENHANCED_STYLES) assert.ok(withRecent.includes(`- ${style.id}:`), style.id);
   assert.match(withRecent, /Recently used styles.*cinematic, swiss/);

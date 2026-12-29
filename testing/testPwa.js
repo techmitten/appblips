@@ -2,6 +2,7 @@
 // Run: node testing/testPwa.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { gunzipSync } from 'node:zlib';
 import {
   FALLBACK_PWA_ICON_BASE64,
@@ -83,6 +84,42 @@ test('buildServiceWorker generates valid service worker with install, activate a
   assert.ok(sw.includes('skipWaiting'), 'calls skipWaiting');
   assert.ok(sw.includes('clients.claim'), 'calls clients.claim');
   assert.ok(sw.includes('caches.open'), 'caches responses');
+});
+
+test('the service worker saves what it serves online and serves it offline', async () => {
+  const saved = new Map();
+  const cache = {
+    put: async (request, response) => { saved.set(request.url || String(request), response); },
+    addAll: async () => {}, add: async () => {},
+  };
+  const handlers = {};
+  let online = true;
+  const scope = {
+    location: new URL('https://site.example/sw.js'),
+    addEventListener: (type, fn) => { handlers[type] = fn; },
+    skipWaiting: async () => {}, clients: { claim: async () => {} },
+  };
+  vm.runInNewContext(buildServiceWorker(), {
+    self: scope, location: scope.location, clients: scope.clients, URL, Response, Request, Promise, console,
+    caches: {
+      open: async () => cache, keys: async () => [], delete: async () => true,
+      match: async (request) => saved.get(request.url || String(request))?.clone(),
+    },
+    fetch: async () => { if (!online) throw new TypeError('offline'); return new Response('fresh page'); },
+  });
+  const request = async (url, method = 'GET') => {
+    let answer;
+    const pending = [];
+    handlers.fetch({ request: new Request(url, { method }), respondWith: (value) => { answer = value; }, waitUntil: (value) => pending.push(value) });
+    const response = await answer;
+    await Promise.all(pending);
+    await new Promise((resolve) => { setImmediate(resolve); });
+    return response;
+  };
+  assert.equal(await (await request('https://site.example/about.html')).text(), 'fresh page');
+  assert.equal(await request('https://site.example/form', 'POST'), undefined, 'a form post is the network’s');
+  online = false;
+  assert.equal(await (await request('https://site.example/about.html')).text(), 'fresh page');
 });
 
 test('defaultPwaIconBase64 returns valid fallback base64 in non-browser environment', () => {

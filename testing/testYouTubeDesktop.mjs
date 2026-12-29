@@ -30,7 +30,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Videos</ti
 
 const home = await mkdtemp(join(tmpdir(), 'aicodezero-youtube-'));
 const projectsRoot = join(home, 'Projects');
-const configDir = join(home, '.config', 'aicodezero');
+const configDir = join(home, '.config', 'appblips');
 await mkdir(configDir, { recursive: true });
 await writeFile(join(configDir, 'settings.json'), JSON.stringify({ projectsRoot }));
 // An existing provider file marks first-run onboarding as done.

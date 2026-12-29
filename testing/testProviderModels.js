@@ -13,12 +13,12 @@ const catalog = () => new Response(JSON.stringify({ data: [
 ] }));
 
 // Anthropic lists models through its SDK (tested in testAnthropic.js).
-for (const { id, baseUrl, local } of USER_PROVIDER_OPTIONS.filter((option) => option.id !== 'anthropic')) {
+for (const { id, baseUrl } of USER_PROVIDER_OPTIONS.filter((option) => option.id !== 'anthropic')) {
   test(`${id} discovers models without a selected model`, async () => {
-    const models = await listProviderModels({ id, apiKey: local ? '' : 'test-key', baseUrl: local ? 'http://127.0.0.1:9999/v1/' : 'https://evil.invalid' }, {
+    const models = await listProviderModels({ id, apiKey: 'test-key', baseUrl: 'https://evil.invalid' }, {
       fetchImpl: async (url, options) => {
-        assert.equal(url, `${local ? 'http://127.0.0.1:9999/v1' : baseUrl}/models`);
-        assert.equal(options.headers.Authorization, local ? undefined : 'Bearer test-key');
+        assert.equal(url, `${baseUrl}/models`);
+        assert.equal(options.headers.Authorization, 'Bearer test-key');
         assert.equal(options.redirect, 'error');
         return catalog();
       },
@@ -46,10 +46,13 @@ test('OpenRouter image and audio generators are left out of the model list', asy
 });
 
 test('discovery validates credentials before fetching', async () => {
-  const fetchImpl = () => { assert.fail('Invalid settings must not reach fetch'); };
+  // Counted, not thrown: listProviderModels turns a throw into its own error.
+  let fetched = 0;
+  const fetchImpl = async () => { fetched += 1; return catalog(); };
   for (const input of [
     { id: 'unknown' }, { id: 'openai' }, { id: 'gemini', apiKey: 'bad key' }, { id: 'ollama' }, { id: 'lmstudio' },
   ]) await assert.rejects(listProviderModels(input, { fetchImpl }));
+  assert.equal(fetched, 0);
 });
 
 test('discovery reports auth, network, HTTP and malformed-response errors without provider bodies', async () => {

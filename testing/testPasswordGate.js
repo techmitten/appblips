@@ -120,12 +120,13 @@ test('publish with a password uploads only locked pages, the icon, and no sitema
   const response = await publish({
     files: { 'index.html': PAGE },
     images: { 'images/a.png': btoa('PNGDATA'), 'favicon.png': btoa('ICON') },
-    extras: { 'sitemap.xml': '<urlset/>' },
+    extras: { 'sitemap.xml': '<urlset/>', 'aicodezero-remix.json': '{"files":{"index.html":"REMIX_COPY"}}' },
     password: PASSWORD,
   }, fetch);
   assert.equal(response.status, 200);
   assert.ok(upload.includes('site/index.html') && upload.includes('site/favicon.png'));
   assert.ok(!upload.includes('site/images/') && !upload.includes('sitemap') && !upload.includes('PNGDATA'));
+  assert.ok(!upload.includes('aicodezero-remix') && !upload.includes('REMIX_COPY'), 'the remix file holds the unlocked pages');
   assert.ok(!upload.includes('SECRET_API_KEY') && !upload.includes(PASSWORD));
   assert.ok(upload.includes('href="/favicon.png"'), 'the lock screen shows the site icon');
 });

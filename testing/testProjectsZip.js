@@ -30,7 +30,7 @@ const run = async (rows) => {
 };
 
 test('the current version of each project lands in its own folder', async () => {
-  const { files, projects, missing } = await run([
+  const { files, projects, loaded } = await run([
     {
       id: '1', name: 'My Shop',
       data: {
@@ -43,7 +43,7 @@ test('the current version of each project lands in its own folder', async () => 
     { id: '3', name: 'Empty', data: { versions: [] } },
   ]);
   assert.equal(projects, 2);
-  assert.deepEqual(missing, []);
+  assert.deepEqual(loaded, [['1', [IMG_HASH]]], 'only a project with images loads any');
   assert.deepEqual(Object.keys(files).sort(), [
     `${ROOT}my-shop-2/.appblips.json`,
     `${ROOT}my-shop-2/index.html`,

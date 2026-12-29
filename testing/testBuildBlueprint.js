@@ -30,7 +30,7 @@ test('buildBlueprintStage keeps pre-build checks before "Checking for errors"', 
   // Actual post-code error checks / repairs advance to "Checking for errors" (3)
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Syntax errors found — fixing…', hasCode: true, canSeeCode: true }), 3);
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Checking that the project still builds…', hasCode: false, canSeeCode: false }), 3);
-  assert.equal(buildBlueprintStage({ isThinking: false, status: 'Fixing links between pages…', hasCode: true, canSeeCode: true }), 3);
+  assert.equal(buildBlueprintStage({ isThinking: false, status: 'Fixing links and missing files…', hasCode: true, canSeeCode: true }), 3);
 
   // Summary advances to "Finishing up" (4)
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Writing a summary of the changes…', hasCode: true, canSeeCode: true }), 4);

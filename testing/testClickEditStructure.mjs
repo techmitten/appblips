@@ -58,7 +58,8 @@ const { srcDoc, token } = injectPreviewBridge(FIXTURE, { touchEnabled: false });
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
-page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+let failures = 0;
+page.on('pageerror', (e) => { failures++; console.log('[pageerror]', e.message); });
 
 await page.setContent(`<!DOCTYPE html><html><body style="margin:0">
 <iframe id="f" sandbox="allow-scripts allow-forms allow-popups" style="width:1000px;height:900px;border:0"></iframe>
@@ -77,7 +78,6 @@ await page.setContent(`<!DOCTYPE html><html><body style="margin:0">
 </script>
 </body></html>`);
 
-let failures = 0;
 const check = (name, ok, detail = '') => {
   if (!ok) failures++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `  ${detail}` : ''}`);

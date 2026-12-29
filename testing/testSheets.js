@@ -64,7 +64,6 @@ assert.ok(!injectSheetsHelper(PAGE, 'https://evil.example/exec').includes('evil'
 function fakeGoogle() {
   const sheets = [{ name: 'Sheet1', cells: [] }];
   let uuid = 0;
-  const checkboxes = [];
   const sheetApi = (sheet) => ({
     getLastRow: () => sheet.cells.length,
     getLastColumn: () => Math.max(0, ...sheet.cells.map((r) => r.length)),
@@ -83,12 +82,11 @@ function fakeGoogle() {
         return this;
       },
       setFontWeight() { return this; },
-      insertCheckboxes() { checkboxes.push([sheet.name, row, col]); return this; },
     }),
   });
   let cache = new Map();
   const google = {
-    sheets, checkboxes,
+    sheets,
     SpreadsheetApp: { getActive: () => ({
       getSheetByName: (name) => { const s = sheets.find((x) => x.name === name); return s ? sheetApi(s) : null; },
       getSheets: () => sheets.map(sheetApi),
@@ -148,10 +146,9 @@ function fakeGoogle() {
   assert.equal(g.post({ action: 'count', table: 'Bistro Reviews', column: '_email' }).counts, undefined);
 
   // No moderation: a leftover flag from a page is ignored, rows show at once,
-  // and no approval column or checkbox is made.
+  // and no approval column is made.
   assert.deepEqual(g.post({ action: 'add', table: 'Votes', moderated: true, row: { choice: 'A' } }), { ok: true, id: 'id-4' });
   assert.deepEqual(g.sheets.find((s) => s.name === 'Votes').cells[0], ['id', 'created', 'choice']);
-  assert.deepEqual(g.checkboxes, []);
   assert.equal(g.post({ action: 'count', table: 'Votes' }).total, 1);
 
   // A tab the owner made themselves is never read or written, even by name.

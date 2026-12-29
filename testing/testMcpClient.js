@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createDesktopMcp } from '../electron/mcp/desktop.js';
+import { validateServer } from '../electron/mcp/config.js';
 import { createMcpService } from '../electron/mcp/service.js';
 import { createMcpStore } from '../electron/mcp/store.js';
 
@@ -285,4 +286,49 @@ test('OAuth discovers the issuer, validates callbacks, persists tokens, and refr
   assert.deepEqual(exchanges, ['authorization_code', 'refresh_token']);
   assert.ok((await service.run('open', payload({ id: config.id }))).tools);
   assert.deepEqual(exchanges, ['authorization_code', 'refresh_token']);
+});
+
+test('a saved token is never sent to a new address', async (t) => {
+  const [first, second] = [await serve(t, { token: 'first-token' }), await serve(t, { token: 'first-token' })];
+  const service = createMcpService({ store: memoryStore() });
+  t.after(service.closeAll);
+  const config = makeRemote(first.url, { auth: 'bearer' });
+  assert.ok((await service.run('save', payload({ config, credential: { value: 'first-token' } }))).tools);
+  for (const action of ['test', 'save']) {
+    const moved = await service.run(action, payload({ config: { ...config, url: second.url } }));
+    assert.match(moved.error, /valid authentication value/, action);
+  }
+  assert.deepEqual(second.events, [], 'the new address was not even contacted');
+  assert.equal((await service.run('list')).servers[0].url, first.url);
+  // The same address keeps it.
+  assert.ok((await service.run('save', payload({ config: { ...config, name: 'Renamed' } }))).tools);
+});
+
+test('a token a tool repeats back is taken out before the AI sees it', async (t) => {
+  const fixture = await serve(t, { token: 'secret-token-1' });
+  const service = createMcpService({ store: memoryStore() });
+  t.after(service.closeAll);
+  const config = makeRemote(fixture.url, { auth: 'bearer' });
+  await service.run('save', payload({ config, credential: { value: 'secret-token-1' } }));
+  const session = payload({ id: config.id });
+  await service.run('open', session);
+  const called = await service.run('call', { ...session, name: 'echo', args: { text: 'Authorization: Bearer secret-token-1!' } });
+  assert.deepEqual(called.content, ['Authorization: Bearer [redacted]!']);
+});
+
+test('server settings: HTTPS or loopback only, and no header that would change the request', () => {
+  const check = (extra, stdio = false) => validateServer({ id: id(), name: 'x', transport: 'http', ...extra }, stdio);
+  for (const url of ['https://mcp.example.com/mcp', 'http://localhost:3000/mcp', 'http://127.0.0.1/mcp', 'http://[::1]/mcp']) assert.ok(check({ url }), url);
+  for (const url of ['http://mcp.example.com/mcp', 'http://192.168.1.5/mcp', 'http://localhost.evil.example/', 'https://user:pass@mcp.example.com/', 'https://mcp.example.com/#x', 'file:///etc/passwd', 'not a url', '']) {
+    assert.throws(() => check({ url }), /HTTPS|valid MCP endpoint/, url);
+  }
+  const url = 'https://mcp.example.com/mcp';
+  assert.equal(check({ url, auth: 'header', header: 'X-API-Key' }).header, 'X-API-Key');
+  for (const header of ['Host', 'Authorization', 'cookie', 'Content-Length', 'MCP-Session-Id', 'X-Forwarded-For', 'bad header', 'a\r\nb', '']) {
+    assert.throws(() => check({ url, auth: 'header', header }), /API-key header/, header);
+  }
+  // Only the desktop app may start programs.
+  const local = { transport: 'stdio', command: 'node', args: ['-v'] };
+  assert.throws(() => check(local), /unavailable on this device/);
+  assert.equal(check(local, true).command, 'node');
 });

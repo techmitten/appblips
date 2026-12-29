@@ -658,11 +658,6 @@ ${landingHtml}
   task: `Write "${pageName}" now. Respond with the complete HTML document for ${pageName} only, beginning at <!DOCTYPE html>, with no explanation and no markdown fences.`,
 });
 
-export const buildCreatePageInstruction = (options) => {
-  const { shared, task } = buildCreatePageParts(options);
-  return shared + task;
-};
-
 // Shared by the three build prompts. The chat's acknowledgement
 // (generateChatReply) and closing summary (generateCompletionReply) are
 // separate calls, so the build model writes no chat text of its own, with one
@@ -988,8 +983,7 @@ const GAME_FILES_PROMPT = `GAME FILES:
 
 // A new game is written one file per turn with create_file (llm.js), so no
 // reply has to hold the whole game. The loop doesn't finish without this.
-export const missingIndexInstruction = (noun = 'game') => `The ${noun} has no index.html yet. Create it with create_file: the <head> setup and the markup, loading every stylesheet and script you created.`;
-export const NEW_GAME_MISSING_INDEX_INSTRUCTION = missingIndexInstruction('game');
+export const missingIndexInstruction = (noun) => `The ${noun} has no index.html yet. Create it with create_file: the <head> setup and the markup, loading every stylesheet and script you created.`;
 
 const MULTI_PAGE_PROMPT = `MULTIPLE PAGES:
 - A website is a set of pages: index.html is the landing page and every other page is its own file such as about.html or pricing.html. Each page is a complete standalone HTML document.

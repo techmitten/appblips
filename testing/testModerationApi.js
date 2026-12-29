@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  blockedCategories, blockedMessage, createAppModerationApi, createModerationApi, createSelfHostedModerationApi, readModerationInput,
+  blockedCategories, blockedMessage, checkImageWithKey, createAppModerationApi, createModerationApi, createSelfHostedModerationApi, readModerationInput,
 } from '../electron/server/moderationApi.js';
 import { createModerationQueue } from '../electron/server/moderationQueue.js';
 
@@ -108,10 +108,10 @@ test('hosted: text and images go in a single combined call under the multimodal 
     { type: 'image_url', image_url: { url: PNG } },
   ]);
 
-  // Plain violence in text with no graphic image must stay allowed in combined mode.
+  // Graphic violence only in the text, not the image, stays allowed in combined mode.
   const gameTextOnly = createModerationApi({
     fetch: stubOpenAI(() => ({
-      ...result(['violence']),
+      ...result(['violence', 'violence/graphic']),
       category_applied_input_types: { violence: ['text', 'image'], 'violence/graphic': ['text'] },
     })).fetch,
   });
@@ -121,11 +121,11 @@ test('hosted: text and images go in a single combined call under the multimodal 
   assert.ok(ok.body.passToken.includes('.'));
 });
 
-test('queue: bounds concurrent OpenAI calls and enforces 85% RPM & TPM buckets', async () => {
+test('queue: bounds concurrent OpenAI calls and the tokens they use', async () => {
   let clock = 1_000_000;
   const queue = createModerationQueue({
     maxConcurrent: 2,
-    rpm: 100, // 85% = 85 RPM -> burst capped cleanly
+    rpm: 100,
     tpm: 10_000, // 85% = 8,500 TPM
     maxWaitMs: 0,
     now: () => clock,
@@ -152,6 +152,88 @@ test('queue: bounds concurrent OpenAI calls and enforces 85% RPM & TPM buckets',
   assert.equal(admitted.allowed, true);
   queue.release(s2.leaseId);
   queue.release(admitted.leaseId);
+});
+
+test('queue: bounds requests per minute, whatever their size', async () => {
+  let clock = 1_000_000;
+  // 85% of 100 a minute, a sixth of it (15) at once.
+  const queue = createModerationQueue({ maxConcurrent: 2, rpm: 100, tpm: 1_000_000, maxWaitMs: 0, now: () => clock });
+  const once = async () => {
+    const slot = await queue.acquire({ tokens: 1 });
+    queue.release(slot.leaseId);
+    return slot.allowed;
+  };
+  for (let i = 0; i < 15; i += 1) assert.equal(await once(), true, `request ${i + 1}`);
+  assert.equal(await once(), false);
+  clock += 1000;
+  assert.equal(await once(), true, 'refills over time');
+});
+
+test('queue: a slot never given back frees itself, and waiting ends in a slot, a refusal or a cancel', async () => {
+  let clock = 1_000_000;
+  const lost = createModerationQueue({ maxConcurrent: 1, maxWaitMs: 0, leaseMs: 1000, now: () => clock });
+  assert.equal((await lost.acquire()).allowed, true);
+  assert.equal((await lost.acquire()).allowed, false);
+  clock += 1001;
+  assert.equal((await lost.acquire()).allowed, true, 'the lost slot expired');
+
+  const queue = createModerationQueue({ maxConcurrent: 1, maxWaitMs: 40 });
+  const held = await queue.acquire();
+  const waiting = queue.acquire();
+  queue.release(held.leaseId);
+  const next = await waiting;
+  assert.equal(next.allowed, true);
+  const cancel = new AbortController();
+  const cancelled = queue.acquire({ signal: cancel.signal });
+  cancel.abort();
+  await assert.rejects(cancelled, { name: 'AbortError' });
+  assert.equal((await queue.acquire()).allowed, false, 'gave up after maxWaitMs');
+  assert.equal(queue.stats().queued, 0);
+  queue.release(next.leaseId);
+});
+
+test('hosted: an attached image never weakens the checks on the text', async () => {
+  // Everything after the first 8,000 characters goes in a request of its own.
+  const { fetch, seen } = stubOpenAI((input) => (typeof input === 'string' && input.includes('bad') ? result(['hate']) : result()));
+  const long = await read(await createModerationApi({ fetch })(request({ text: `${'a'.repeat(8_000)} bad`, images: [PNG] }), ENV));
+  assert.equal(long.body.allowed, false);
+  assert.deepEqual(long.body.categories, ['hate']);
+  assert.equal(seen.length, 2);
+  // Unflagged text over AppBlips' own threshold still blocks.
+  const scored = stubOpenAI(() => ({ ...result([], { sexual: 0.57 }), category_applied_input_types: { sexual: ['text'] } }));
+  assert.deepEqual((await read(await createModerationApi({ fetch: scored.fetch })(request({ text: 'x', images: [PNG] }), ENV))).body.categories, ['sexual']);
+});
+
+test('a generated image that could not be checked is not allowed', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const check = (fetch, options = {}) => checkImageWithKey(KEY, PNG, { fetch, queue: createModerationQueue({ maxWaitMs: 0 }), ...options });
+  for (const fetch of [async () => new Response('{}', { status: 500 }), async () => { throw new TypeError('offline'); }, async () => Response.json({ results: [] })]) {
+    const verdict = await check(fetch);
+    assert.deepEqual([verdict.allowed, verdict.unavailable], [false, true]);
+  }
+  const busy = await check(() => assert.fail('not sent'), { acquireSlot: async () => ({ allowed: false, retryAfterSeconds: 7 }) });
+  assert.deepEqual(busy, { allowed: false, unavailable: true, retryAfterSeconds: 7 });
+  assert.equal((await check(stubOpenAI(() => result(['violence/graphic'])).fetch)).allowed, false);
+  assert.equal((await check(stubOpenAI(() => result()).fetch)).allowed, true);
+});
+
+test('a moderation pass cannot be forged, changed or used for other text', async () => {
+  const { signModerationPass, verifyModerationPass } = await import('../electron/server/moderationPass.js');
+  const secret = 'server-secret';
+  const now = () => 1_000_000;
+  const token = await signModerationPass({ secret, text: 'a red apple', now });
+  const verify = (value, expectedText = 'a red apple', options = {}) => verifyModerationPass(value, { secret, expectedText, now, ...options });
+  assert.equal((await verify(token)).ok, true);
+  assert.equal((await verify(token, 'something else')).ok, false);
+
+  // The pass for other text, with this one's signature: right content, wrong signature.
+  const other = await signModerationPass({ secret, text: 'something else', now });
+  assert.equal((await verify(`${other.split('.')[0]}.${token.split('.')[1]}`, 'something else')).ok, false);
+  const longer = JSON.parse(Buffer.from(token.split('.')[0], 'base64url'));
+  longer.exp += 1e12;
+  assert.equal((await verify(`${Buffer.from(JSON.stringify(longer)).toString('base64url')}.${token.split('.')[1]}`)).ok, false);
+  assert.equal((await verify(await signModerationPass({ secret: 'someone-else', text: 'a red apple', now }))).ok, false);
+  for (const bad of [undefined, '', 'x', '.', `${token}.x`, token.split('.')[0]]) assert.equal((await verify(bad)).ok, false, String(bad));
 });
 
 test('hosted: refuses other sites, bad bodies, no key, the visitor limit and OpenAI failures', async () => {

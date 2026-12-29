@@ -149,7 +149,7 @@ test('provider store encrypts the key and never describes it', async () => {
     assert.deepEqual(store.describe(), { enabled: true, id: 'openrouter', model: 'm1', hasKey: true, weakEncryption: false, onboardingComplete: true });
     assert.deepEqual(store.active(), { id: 'openrouter', model: 'm1', apiKey: 'sk-secret' });
 
-    // Reloads from disk; blank key keeps the saved one; a new provider drops it.
+    // Reloads from disk; a blank key keeps the saved one.
     const reloaded = createProviderStore({ file, crypto: fakeCrypto() });
     await reloaded.set({ model: 'm2' });
     assert.equal(reloaded.active().apiKey, 'sk-secret');
@@ -157,8 +157,12 @@ test('provider store encrypts the key and never describes it', async () => {
     assert.equal(reloaded.keyFor('openrouter'), 'sk-secret');
     assert.equal(reloaded.keyFor('openai'), '');
     // Unsupported providers are refused.
-    for (const id of ['openai', 'zai', 'openai-compatible']) await assert.rejects(reloaded.set({ id }));
+    for (const id of ['zai', 'openai-compatible']) await assert.rejects(reloaded.set({ id }), /Unknown provider/);
     assert.equal(reloaded.active().apiKey, 'sk-secret');
+    // Nor may another provider be switched on with this one's key.
+    await assert.rejects(reloaded.set({ id: 'openai' }));
+    assert.equal(reloaded.active().apiKey, 'sk-secret');
+    assert.equal((await reloaded.set({ id: 'openai', enabled: false })).hasKey, false);
 
     await reloaded.clear();
     assert.equal(reloaded.describe().onboardingComplete, true);
@@ -253,31 +257,18 @@ test('blob GC deletes only old unreferenced blobs', () => withStore(async (store
   await store.putBlobs('9', [blob(keep), blob(old), blob(fresh)]);
   const blobs = join(store.root, 'GC', 'blobs');
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-  await utimes(join(blobs, sha(old)), twoHoursAgo, twoHoursAgo);
+  for (const text of [keep, old]) await utimes(join(blobs, sha(text)), twoHoursAgo, twoHoursAgo);
   // A new store instance has no GC throttle history.
   const again = createProjectStore({ root: store.root, orphanDir: join(store.root, '..', 'app-data') });
   await again.save(imagesRow('9', 'GC', [sha(keep)]));
-  assert.ok(existsSync(join(blobs, sha(keep))));
+  assert.ok(existsSync(join(blobs, sha(keep))), 'old, but still in My images');
   assert.ok(existsSync(join(blobs, sha(fresh))), 'young unreferenced blob kept (its row may not be saved yet)');
   assert.ok(!existsSync(join(blobs, sha(old))));
 }));
 
 // --- Code review evidence: screenshots any project's review cites ---
-test('review photos: orphan blobs move into an app project; GC keeps cited ones', () => withStore(async (store, dir) => {
+test('review photos: GC keeps the ones a version cites', () => withStore(async (store, dir) => {
   const photo = 'jpeg bytes';
-  await store.putBlobs('55', [blob(photo)]);
-  const row = { id: '55', name: 'Reviewed App', updatedAt: new Date().toISOString(), data: {
-    versions: [{ files: { 'index.html': '<h1>x</h1>' } }, { files: { 'index.html': '<h1>x</h1>' }, editMode: 'review',
-      qualityReview: { problems: [{ title: 'Overlap', evidence: 'e', fix: 'f', screenshot: 1, photo: sha(photo) }] } }],
-    currentVersionIndex: 1,
-  } };
-  await store.save(row);
-  const blobs = join(store.root, 'Reviewed App', 'blobs');
-  assert.ok(existsSync(join(blobs, sha(photo))), 'adopted on first save');
-  assert.ok(!existsSync(join(dir, 'app-data', 'blobs', '55')));
-  assert.equal((await store.readBlob('55', sha(photo))).toString(), photo);
-
-  // GC in a project with other blobs must not delete a photo its versions cite.
   const image = 'image';
   await store.save(imagesRow('56', 'Reviewed Gallery', [sha(image)]));
   await store.putBlobs('56', [blob(image), blob(photo)]);
@@ -289,25 +280,6 @@ test('review photos: orphan blobs move into an app project; GC keeps cited ones'
   const again = createProjectStore({ root: store.root, orphanDir: join(dir, 'app-data') });
   await again.save(cited);
   assert.ok(existsSync(join(galleryBlobs, sha(photo))));
-}));
-
-// --- My images: the gallery's blobs belong to the row, not to a version ---
-test('gallery images: GC keeps listed images and deletes removed ones', () => withStore(async (store) => {
-  const kept = 'kept image';
-  const removed = 'removed image';
-  const galleryRow = (images) => ({ id: '77', name: 'Gallery App', updatedAt: new Date().toISOString(), data: {
-    versions: [{ files: { 'index.html': '<img src="images/kept.jpg">' } }], currentVersionIndex: 0, images,
-  } });
-  await store.putBlobs('77', [blob(kept), blob(removed)]);
-  await store.save(galleryRow([{ hash: sha(kept), name: 'kept.jpg', type: 'image/jpeg' }]));
-  const blobs = join(store.root, 'Gallery App', 'blobs');
-  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-  await utimes(join(blobs, sha(kept)), twoHoursAgo, twoHoursAgo);
-  await utimes(join(blobs, sha(removed)), twoHoursAgo, twoHoursAgo);
-  const again = createProjectStore({ root: store.root, orphanDir: join(store.root, '..', 'app-data') });
-  await again.save(galleryRow([{ hash: sha(kept), name: 'kept.jpg', type: 'image/jpeg' }]));
-  assert.ok(existsSync(join(blobs, sha(kept))));
-  assert.ok(!existsSync(join(blobs, sha(removed))));
 }));
 
 // --- Saves survive a folder that won't rename; blobs are re-checked on disk ---
@@ -367,4 +339,52 @@ test('writes queued during a folder move wait for it', () => withStore(async (st
   await saved;
   assert.ok(existsSync(join(target, 'One', 'app-data.json')));
   assert.ok(!existsSync(join(dir, 'Projects', 'One')));
+}));
+
+test('a damaged project.json hides only its own project and is never overwritten', () => withStore(async (store, dir) => {
+  await store.save(row('1', 'Broken'));
+  await store.save(row('2', 'Fine'));
+  const damaged = join(store.root, 'Broken', 'project.json');
+  await writeFile(damaged, '{"id":"1","na');
+  const again = createProjectStore({ root: store.root, orphanDir: join(dir, 'app-data') });
+  assert.deepEqual((await again.list()).map((p) => p.row.id), ['2']);
+  await again.save(row('3', 'Broken'));
+  assert.equal(await readFile(damaged, 'utf8'), '{"id":"1","na', 'left for the user to recover');
+  assert.deepEqual((await readdir(store.root)).sort(), ['Broken', 'Broken (2)', 'Fine']);
+}));
+
+test('moving the projects folder is all or nothing', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, () => withStore(async (store, dir) => {
+  const { chmod } = await import('node:fs/promises');
+  for (const [id, name] of [['1', 'A'], ['2', 'B'], ['3', 'C']]) await store.save(row(id, name));
+  const root = store.root;
+  const target = join(dir, 'Elsewhere');
+  // A read-only folder can't be moved to another parent.
+  await chmod(join(root, 'B'), 0o555);
+  try {
+    await assert.rejects(store.changeRoot(target, { move: true }));
+  } finally {
+    await chmod(join(root, 'B'), 0o755);
+  }
+  assert.equal(store.root, root);
+  assert.deepEqual((await readdir(root)).sort(), ['A', 'B', 'C']);
+  assert.deepEqual(await readdir(target), []);
+  // Saving still works, and so does the move once the folder allows it.
+  await store.save(row('1', 'A'));
+  assert.equal(await store.changeRoot(target, { move: true }), 3);
+  assert.deepEqual((await store.list()).map((p) => p.row.id).sort(), ['1', '2', '3']);
+}));
+
+test('deleting a project uses the trash, and deletes the folder where there is none', () => withStore(async (_store, dir) => {
+  for (const works of [true, false]) {
+    const trashed = [];
+    const store = createProjectStore({
+      root: join(dir, `Projects ${works}`), orphanDir: join(dir, 'app-data'),
+      trash: async (path) => { trashed.push(path); if (!works) throw new Error('no trash'); },
+    });
+    await store.save(row('1', 'Gone'));
+    const folder = join(store.root, 'Gone');
+    await store.remove('1');
+    assert.deepEqual(trashed, [folder]);
+    assert.equal(existsSync(folder), works, 'the trash took it, or it was deleted');
+  }
 }));

@@ -171,3 +171,28 @@ test('an own-key Anthropic chat goes straight to Anthropic with the browser-acce
   assert.equal(toServer().filter((r) => r.url !== `${ORIGIN}/api/provider`).length, 0);
   assert.equal(toServer().some((r) => r.body.includes(key) || r.headers.has(KEY_HEADER)), false);
 });
+
+test('Stop part-way through a reply ends the read and the provider request', async () => {
+  saveProviderKey('openai', OPENAI_KEY);
+  let cancelled;
+  const providerStopped = new Promise((resolve) => { cancelled = resolve; });
+  providerReply = () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"Once"}}]}\n\n')); },
+    cancel() { cancelled(true); },
+  }), { headers: { 'content-type': 'text/event-stream' } });
+  const stop = new AbortController();
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ stream: true, messages: [{ role: 'user', content: 'hi' }], user_provider: { id: 'openai', model: 'gpt-4o' } }),
+    signal: stop.signal,
+  });
+  const reader = response.body.getReader();
+  assert.match(new TextDecoder().decode((await reader.read()).value), /Once/);
+  stop.abort();
+  await assert.rejects(reader.read(), { name: 'AbortError' });
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(() => resolve(false), 2000); });
+  assert.equal(await Promise.race([providerStopped, late]), true, 'the provider stops writing, and billing, the rest');
+  clearTimeout(timer);
+});

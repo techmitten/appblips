@@ -83,10 +83,14 @@ console.log('testPages (prompts): ok');
 // --- zip export ---
 const { createZip, crc32 } = await import('../src/lib/zip.js');
 assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
-if (process.env.ZIP_OUT) {
-  const { writeFileSync } = await import('node:fs');
-  const blob = createZip([{ name: 'index.html', data: '<h1>Hé</h1>' }, { name: 'about.html', data: '<h1>About</h1>' }]);
-  writeFileSync(process.env.ZIP_OUT, Buffer.from(await blob.arrayBuffer()));
+{
+  const { strFromU8, unzipSync } = await import('fflate');
+  const bytes = new Uint8Array([0, 255, 80, 75]);
+  const blob = createZip([{ name: 'index.html', data: '<h1>Hé</h1>' }, { name: 'images/é.png', data: bytes }]);
+  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+  assert.deepEqual(Object.keys(files), ['index.html', 'images/é.png']);
+  assert.equal(strFromU8(files['index.html']), '<h1>Hé</h1>');
+  assert.deepEqual([...files['images/é.png']], [...bytes]);
 }
 console.log('testPages (zip): ok');
 
@@ -97,8 +101,9 @@ assert.equal(sniffStreamedPage('apply_surgical_edits', '{"file":null,"edits":[]'
 assert.equal(sniffStreamedPage('apply_surgical_edits', '{"fi'), null);
 assert.equal(sniffStreamedPage('create_page', '{"name":"our-menu.html","html":"<!DOC'), 'our-menu.html');
 assert.equal(sniffStreamedPage('create_page', '{"name":"../x.html"'), null);
-assert.equal(sniffStreamedPage('create_file', '{"path":"src/components/Counter.jsx","content":"export'), 'src/components/Counter.jsx');
-assert.equal(sniffStreamedPage('apply_surgical_edits', '{"path":"src/App.jsx","edits":[{"search":"a'), 'src/App.jsx');
+assert.equal(sniffStreamedPage('create_file', '{"name":"../../x.js","content":"'), null);
+assert.equal(sniffStreamedPage('create_file', '{"name":"enemies.js","content":"export'), 'enemies.js');
+assert.equal(sniffStreamedPage('apply_surgical_edits', '{"file":"main.js","edits":[{"search":"a'), 'main.js');
 console.log('testPages (live peek): ok');
 
 // Link suggestions for the click-to-edit bar.

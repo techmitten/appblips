@@ -16,6 +16,11 @@ function createFakeFilesystem() {
   const files = new Map(); // path -> string (utf8 text or base64)
   const dirs = new Set(['']);
   let writeCount = 0;
+  const encodings = new Map(); // path -> the encoding it was written with
+  // Android keeps each directory apart, and defaults to one outside the app.
+  const inAppData = (...directories) => {
+    for (const directory of directories) assert.equal(directory, DIRECTORY, 'a call without the app’s own directory');
+  };
 
   const ensureDir = (dirPath) => {
     const parts = dirPath.split('/').filter(Boolean);
@@ -32,7 +37,8 @@ function createFakeFilesystem() {
     get writeCount() { return writeCount; },
     resetWriteCount() { writeCount = 0; },
 
-    async mkdir({ path, recursive }) {
+    async mkdir({ path, directory, recursive }) {
+      inAppData(directory);
       if (!recursive) {
         const parent = path.split('/').slice(0, -1).join('/');
         if (parent && !dirs.has(parent)) throw new Error('Parent directory does not exist');
@@ -40,7 +46,8 @@ function createFakeFilesystem() {
       ensureDir(path);
     },
 
-    async readdir({ path }) {
+    async readdir({ path, directory }) {
+      inAppData(directory);
       const prefix = path ? `${path}/` : '';
       if (path && !dirs.has(path)) throw new Error('Folder does not exist');
       const seen = new Map();
@@ -62,27 +69,34 @@ function createFakeFilesystem() {
       return { files: [...seen.values()] };
     },
 
-    async readFile({ path }) {
+    async readFile({ path, directory, encoding }) {
+      inAppData(directory);
       if (!files.has(path)) throw new Error('File does not exist');
+      // Without an encoding the plugin reads and writes base64.
+      if (encodings.has(path)) assert.equal(encoding, encodings.get(path), `${path} read as it was written`);
       return { data: files.get(path) };
     },
 
-    async writeFile({ path, data, recursive }) {
+    async writeFile({ path, data, directory, encoding, recursive }) {
+      inAppData(directory);
       const parent = path.split('/').slice(0, -1).join('/');
       if (parent && !dirs.has(parent)) {
         if (!recursive) throw new Error('Parent directory does not exist');
         ensureDir(parent);
       }
       files.set(path, data);
+      encodings.set(path, encoding);
       writeCount++;
     },
 
-    async deleteFile({ path }) {
+    async deleteFile({ path, directory }) {
+      inAppData(directory);
       if (!files.has(path)) throw new Error('File does not exist');
       files.delete(path);
     },
 
-    async rmdir({ path, recursive }) {
+    async rmdir({ path, directory, recursive }) {
+      inAppData(directory);
       if (!dirs.has(path)) throw new Error('Folder does not exist');
       const prefix = `${path}/`;
       if (!recursive) {
@@ -97,7 +111,8 @@ function createFakeFilesystem() {
       }
     },
 
-    async rename({ from, to }) {
+    async rename({ from, to, directory, toDirectory }) {
+      inAppData(directory, toDirectory);
       const fromPrefix = `${from}/`;
       if (!dirs.has(from) && !files.has(from)) throw new Error('File does not exist');
       if (dirs.has(to) || files.has(to)) throw new Error('Destination already exists');
@@ -158,7 +173,7 @@ test('prefs storage starts empty, coalesces writes, and persists across reloads'
 
 test('prefs storage ignores corrupted JSON gracefully', async () => {
   const filesystem = createFakeFilesystem();
-  await filesystem.writeFile({ path: 'appblips/prefs.json', data: '{broken', recursive: true });
+  await filesystem.writeFile({ path: 'appblips/prefs.json', data: '{broken', directory: DIRECTORY, encoding: ENCODING, recursive: true });
   const prefs = createAndroidPrefsStorage({ filesystem, directory: DIRECTORY, encoding: ENCODING });
   await prefs.init();
   assert.equal(prefs.storage.length, 0);
@@ -244,8 +259,8 @@ test('blob backend stores binary and text bytes, skips duplicates, and reads bac
 
 test('migrateLegacyRootDir moves existing aicodezero data to appblips once', async () => {
   const filesystem = createFakeFilesystem();
-  await filesystem.writeFile({ path: 'aicodezero/prefs.json', data: JSON.stringify({ 'orion-theme': 'light' }), recursive: true });
-  await filesystem.writeFile({ path: 'aicodezero/projects/p1.json', data: JSON.stringify({ id: 'p1', name: 'Old', data: {} }), recursive: true });
+  await filesystem.writeFile({ path: 'aicodezero/prefs.json', data: JSON.stringify({ 'orion-theme': 'light' }), directory: DIRECTORY, encoding: ENCODING, recursive: true });
+  await filesystem.writeFile({ path: 'aicodezero/projects/p1.json', data: JSON.stringify({ id: 'p1', name: 'Old', data: {} }), directory: DIRECTORY, encoding: ENCODING, recursive: true });
 
   const migrated = await migrateLegacyRootDir({ filesystem, directory: DIRECTORY });
   assert.equal(migrated, true);
@@ -253,7 +268,11 @@ test('migrateLegacyRootDir moves existing aicodezero data to appblips once', asy
   assert.equal(filesystem.files.has('appblips/prefs.json'), true);
   assert.equal(filesystem.files.has('appblips/projects/p1.json'), true);
 
-  // Subsequent run does nothing once appblips has entries.
-  const migratedAgain = await migrateLegacyRootDir({ filesystem, directory: DIRECTORY });
-  assert.equal(migratedAgain, false);
+  // Once appblips/ has entries, a folder left by an older version stays out of it.
+  await filesystem.writeFile({ path: 'aicodezero/prefs.json', data: '{"orion-theme":"old"}', directory: DIRECTORY, encoding: ENCODING, recursive: true });
+  let renames = 0;
+  const watched = { ...filesystem, rename: async () => { renames += 1; } };
+  assert.equal(await migrateLegacyRootDir({ filesystem: watched, directory: DIRECTORY }), false);
+  assert.equal(renames, 0);
+  assert.match(filesystem.files.get('appblips/prefs.json'), /light/);
 });

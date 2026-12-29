@@ -230,8 +230,8 @@ try {
   assert.equal(await preview.locator('body').evaluate(() => typeof window.aicodezeroDesktop), 'undefined');
 
   const ask = async (prompt) => {
-    const mode = page.getByRole('radio', { name: 'Ask', exact: true });
-    if (await mode.getAttribute('aria-checked') !== 'true') await mode.click();
+    const toAsk = page.getByRole('button', { name: 'Build mode. Switch to Ask', exact: true });
+    if (await toAsk.isVisible()) await toAsk.click();
     await page.locator('#prompt').fill(prompt);
     await page.getByRole('button', { name: 'Send', exact: true }).click();
   };

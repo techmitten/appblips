@@ -2,8 +2,7 @@
 // Run: node --test testing/testAgentPublish.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildAgentPublishBundle, buildAgentVercelBundle, findAgentPublishPlan } from '../src/lib/agentPublish.js';
-import { MAX_PAGES } from '../src/lib/pages.js';
+import { buildAgentVercelBundle, findAgentPublishPlan } from '../src/lib/agentPublish.js';
 
 const enc = (text) => new TextEncoder().encode(text);
 
@@ -64,26 +63,6 @@ test('findAgentPublishPlan returns null for non-web outputs, ambiguous html file
   assert.equal(findAgentPublishPlan([{ path: 'report.pdf', size: 100 }, { path: 'data.csv', size: 50 }]), null);
   assert.equal(findAgentPublishPlan([{ path: 'one.html', size: 10 }, { path: 'two.html', size: 10 }]), null);
   assert.equal(findAgentPublishPlan([{ path: 'index.html', size: 2_000_000 }], (f) => f.size <= 1_000_000), null);
-});
-
-test('buildAgentPublishBundle splits flat valid html pages from static assets and handles overflow', async () => {
-  const files = [
-    { path: 'index.html', size: 50 },
-    { path: 'styles.css', size: 20 },
-    { path: 'nested/page.html', size: 30 },
-  ];
-  for (let i = 1; i <= MAX_PAGES + 2; i += 1) {
-    files.push({ path: `page-${i}.html`, size: 25 });
-  }
-  const plan = findAgentPublishPlan(files);
-  const bundle = await buildAgentPublishBundle(plan, async (file) => enc(`content:${file.path}`));
-  assert.equal(bundle.pages['index.html'], 'content:index.html');
-  assert.equal(Object.keys(bundle.pages).length, MAX_PAGES);
-  assert.equal(atob(bundle.assets['styles.css']), 'content:styles.css');
-  assert.equal(atob(bundle.assets['nested/page.html']), 'content:nested/page.html');
-  // Overflow pages go to assets rather than failing MAX_PAGES.
-  const overflowCount = Object.keys(bundle.assets).filter((p) => p.startsWith('page-')).length;
-  assert.equal(overflowCount, 3);
 });
 
 test('findAgentPublishPlan detects full-stack Node/Python projects and skips node_modules and .env', () => {

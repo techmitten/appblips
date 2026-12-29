@@ -1108,8 +1108,6 @@ check('group prompt lists an unlocatable element by description', () => {
   assert.match(prompt, /2\. the text \(<p> \) that currently reads "Script-made"/);
 });
 
-console.log(`\n${passed} checks passed${process.exitCode ? ' (with failures above)' : ''}`);
-
 console.log('replacement strings:');
 
 check('typed text with dollar patterns is written as typed', () => {
@@ -1422,3 +1420,5 @@ check('credits: dropping a photo into an empty box replaces the credit the box w
     '</section>',
   ].join('\n'));
 });
+
+console.log(`\n${passed} checks passed${process.exitCode ? ' (with failures above)' : ''}`);

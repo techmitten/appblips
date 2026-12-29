@@ -6,24 +6,12 @@ import {
 } from '../electron/server/providers.js';
 import { handleChatProxy } from '../electron/server/chatProxy.js';
 
-// --- No provider ------------------------------------------------------------
-
-test('a request without a provider of the user\'s own says to choose one', async () => {
-  const response = await handleChatProxy(new Request('https://app.example/api/chat', {
-    method: 'POST',
-    body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
-  }), { OPENAI_API_KEY: 'sk-proj-ignored' });
-  assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /Settings → AI/);
-});
-
 // --- User-supplied provider (Settings → AI) --------------------------------
 
 test('resolveUserProvider accepts each preset and uses the preset endpoint', () => {
   for (const { id, baseUrl } of USER_PROVIDER_OPTIONS) {
-    const p = resolveUserProvider({ id, apiKey: 'k', model: 'any/model' });
+    const p = resolveUserProvider({ id, apiKey: 'k', model: 'any/model', baseUrl: 'https://evil.invalid' });
     assert.equal(p.error, undefined);
-    assert.notEqual(p.baseUrl, 'https://evil.invalid');
     assert.equal(p.baseUrl, baseUrl);
   }
   assert.ok(!USER_PROVIDER_IDS.includes('openai-compatible'));

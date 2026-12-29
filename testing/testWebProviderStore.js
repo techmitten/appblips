@@ -21,10 +21,11 @@ const memoryKeys = () => {
   };
 };
 
-// The browser version end to end: the page's store and lib/browserKeys.js
-// over a fake localStorage, its /api calls answered by the real handlers
-// through browserKeys.js as server.js wires them. `upstream` stands in for
-// the provider. One `server` can be shared by several `browsers`.
+// The browser version: the page's store and lib/browserKeys.js over a fake
+// localStorage. Cloud providers are called from the page itself; what goes to
+// AppBlips (local providers) is answered by the real handlers, wired through
+// browserKeys.js as in server.js. `upstream` stands in for the provider. That
+// the server keeps no keys is in testBrowserKeys.js.
 const createServer = ({ allowLocal = true } = {}) => {
   const withKeys = createBrowserKeys();
   const env = {};
@@ -56,8 +57,6 @@ async function setup(t, { legacy = null, server = createServer() } = {}) {
   t.after(() => Object.assign(globalThis, saved));
   return ctx;
 }
-
-const writeProvider = (ctx, info) => ctx.values.set('appblips-web-provider', JSON.stringify(info));
 
 const chat = (provider) => fetch('/api/chat', {
   method: 'POST',
@@ -131,27 +130,6 @@ test('other sites cannot use or change the saved key', async () => {
   // No endpoint ever returns the key itself.
   const described = await (await handleProviderApi(new Request(ORIGIN + '/api/provider', { headers: { origin: ORIGIN } }), {}, ctx.keys)).text();
   assert.doesNotMatch(described, /secret/);
-});
-
-test('one shared server never hands a key to another browser', async (t) => {
-  const server = createServer();
-  const first = await setup(t, { server });
-  await webProviderStore.set({ enabled: true, id: 'openrouter', model: 'm', apiKey: 'first-key' });
-  assert.deepEqual(first.savedKey(), { id: 'openrouter', key: 'first-key' });
-
-  // A second visitor: their own storage and session, the same server.
-  const second = await setup(t, { server });
-  writeProvider(second, { enabled: true, id: 'openrouter', model: 'm' });
-  assert.equal((await webProviderStore.get()).hasKey, false);
-  let auth = null;
-  second.upstream = async (_url, options) => {
-    auth = options.headers.Authorization;
-    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK' } }] }));
-  };
-  const response = await chat(webProviderStore.forRequest());
-  assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /key is empty/);
-  assert.equal(auth, null);
 });
 
 test('self-hosted local providers proxy through the server and persist baseUrl without a key', async (t) => {

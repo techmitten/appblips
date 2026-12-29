@@ -148,8 +148,10 @@ check('ignores numbers from an older version of the page', () => {
 
 check('ignores a number whose source tag no longer matches the clicked element', () => {
   const wrong = clicked(PAGE, '<h3>Pro', 0, { text: 'Starter', rawText: 'Starter' });
-  const result = applyDirectEdit(PAGE, wrong, { text: 'Team' });
+  // By number alone this would change the Pro card's heading.
+  const result = applyDirectEdit(PAGE, wrong, { backgroundColor: '#112233' });
   assert.ok(!result.ok);
+  assert.strictEqual(result.reason, 'ambiguous');
 });
 
 console.log('\ncomputeSourceSync:');

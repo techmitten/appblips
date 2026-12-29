@@ -1,6 +1,6 @@
 // Run: node testing/testJsxCompile.js
 import assert from 'node:assert/strict';
-import { compileJsxScripts, hasJsxScripts, REACT_IMPORTS } from '../src/lib/jsxCompile.js';
+import { compileJsxScripts, REACT_IMPORTS } from '../src/lib/jsxCompile.js';
 import { checkSyntax } from '../src/lib/syntaxCheck.js';
 import { injectLoopProtection } from '../src/lib/loopProtection.js';
 import { buildViteProject, projectDependencies } from '../src/lib/reactProject.js';
@@ -32,7 +32,6 @@ const reactApp = `<!DOCTYPE html>
 </html>`;
 
 // Compile: same line count, module type, no JSX left, jsx-runtime mapped.
-assert.ok(hasJsxScripts(reactApp));
 const compiled = compileJsxScripts(reactApp);
 assert.equal(compiled.split('\n').length, reactApp.split('\n').length, 'compile keeps line numbers');
 assert.ok(!compiled.includes('text/jsx'));
@@ -40,7 +39,6 @@ assert.ok(compiled.includes('<script type="module">'));
 assert.ok(!compiled.includes('<li key'));
 assert.ok(compiled.includes(`"react/jsx-runtime":"${REACT_IMPORTS['react/jsx-runtime']}"`));
 assert.equal(checkSyntax(compiled).errors.length, 0, 'compiled output parses as plain JS');
-assert.ok(!hasJsxScripts(compiled));
 
 // Loop protection reaches the compiled module.
 assert.ok(injectLoopProtection(compiled).includes('__orion_loop_check(1)'));
@@ -70,7 +68,6 @@ import { html } from 'htm/preact';
 const x = html\`<div>hi</div>\`;
 </script></body></html>`;
 assert.equal(compileJsxScripts(preact), preact);
-assert.ok(!hasJsxScripts(preact));
 
 // Vite project export.
 assert.deepEqual(projectDependencies(reactApp), {

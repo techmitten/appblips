@@ -74,3 +74,27 @@ test('checkContent chunks text over 60,000 chars and stops on first blocked chun
     globalThis.fetch = originalFetch;
   }
 });
+
+test('a check that cannot be made refuses, and Stop still stops', async (t) => {
+  let answer;
+  t.mock.method(globalThis, 'fetch', async () => answer());
+  for (const [name, next] of Object.entries({
+    offline: () => { throw new TypeError('Failed to fetch'); },
+    'server error': () => Response.json({ error: 'Down' }, { status: 503 }),
+    'allowed, but an error status': () => Response.json({ allowed: true }, { status: 500 }),
+    'not JSON': () => new Response('<html>'),
+    'no decision': () => Response.json({ allowed: 'yes' }),
+  })) {
+    answer = next;
+    const result = await checkContent({ text: 'hello' });
+    assert.deepEqual([result.allowed, result.unavailable], [false, true], name);
+    assert.ok(result.message, name);
+  }
+  answer = () => Response.json({ allowed: true, passToken: 'tok' });
+  assert.deepEqual(await checkContent({ text: 'hello' }), { allowed: true, passToken: 'tok' });
+
+  const controller = new AbortController();
+  controller.abort();
+  answer = () => { throw new DOMException('stopped', 'AbortError'); };
+  await assert.rejects(checkContent({ text: 'hello', signal: controller.signal }), { name: 'AbortError' });
+});

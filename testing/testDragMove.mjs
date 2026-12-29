@@ -73,7 +73,8 @@ const FIXTURE = `<!DOCTYPE html>
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
-page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+let failures = 0;
+page.on('pageerror', (e) => { failures++; console.log('[pageerror]', e.message); });
 
 await page.setContent(`<!DOCTYPE html><html><body style="margin:0">
 <iframe id="f" sandbox="allow-scripts allow-forms allow-popups" style="width:1000px;height:700px;border:0;display:block"></iframe>
@@ -92,7 +93,6 @@ await page.setContent(`<!DOCTYPE html><html><body style="margin:0">
 </script>
 </body></html>`);
 
-let failures = 0;
 const check = (name, ok, detail = '') => {
   if (!ok) failures++;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? `  ${detail}` : ''}`);

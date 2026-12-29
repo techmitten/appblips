@@ -51,7 +51,7 @@ const check = (name, ok, detail = '') => {
 
 try {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
-  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  page.on('pageerror', (e) => { failures++; console.log('[pageerror]', e.message); });
 
   await page.setContent(`<!DOCTYPE html><html><body style="margin:0">
 <iframe id="f" sandbox="allow-scripts allow-forms allow-popups" style="width:1000px;height:700px;border:0;display:block"></iframe>
@@ -242,7 +242,14 @@ try {
     const first = await rectOf('.card:nth-child(1)');
     const plain = await boxDrag({ x: first.left + 20, y: first.top + 60 }, { x: first.left + 20, y: first.top - 40 }, { during: boxChrome });
     check('touch simulation: a plain drag draws no box', plain.seen === 0);
-    await frame.evaluate(() => window.scrollTo(0, 0));
+    // The released drag glides on; measure the cards once the page has stopped.
+    await frame.evaluate(async () => {
+      for (let last = NaN, still = 0; still < 5; last = window.scrollY) {
+        await new Promise((resolve) => { requestAnimationFrame(resolve); });
+        still = window.scrollY === last ? still + 1 : 0;
+      }
+      window.scrollTo(0, 0);
+    });
     const f = await rectOf('.card:nth-child(1)');
     const l = await rectOf('.card:nth-child(3)');
     const shifted = await boxDrag({ x: f.left - 8, y: f.top - 8 }, { x: l.right + 8, y: l.bottom + 8 }, { shift: true, during: boxChrome });

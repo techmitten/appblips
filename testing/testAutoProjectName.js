@@ -36,12 +36,6 @@ test('generateProjectName calls AI, deduplicates against existing names, and fal
   const savedFetch = globalThis.fetch;
   try {
     const { generateProjectName } = await server.ssrLoadModule('/src/lib/llm.js');
-    mockStorage.setItem('orion-provider', JSON.stringify({
-      id: 'openai',
-      model: 'gpt-4o',
-      apiKey: 'sk-test',
-    }));
-
     let capturedBody = null;
     globalThis.fetch = async (_url, init) => {
       capturedBody = JSON.parse(init.body);

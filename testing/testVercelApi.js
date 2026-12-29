@@ -164,6 +164,29 @@ test('handleVercelApi rejects foreign origins and path traversal', async () => {
     }),
     {},
     store,
+    { fetch: () => assert.fail('nothing may be uploaded') },
   );
   assert.equal(traversal.status, 400);
+});
+
+test('a token Vercel rejects is not saved', async () => {
+  const store = memoryStore();
+  const res = await handleVercelApi(
+    req('/api/vercel/token', { method: 'POST', body: { token: 'revoked_token_123' } }), {}, store,
+    { fetch: async () => Response.json({ error: { message: 'Not authorized' } }, { status: 403 }) },
+  );
+  assert.notEqual(res.status, 200);
+  assert.ok((await res.json()).error);
+  assert.equal(store.describe().hasKey, false);
+});
+
+test('a failed deployment says why', async () => {
+  const store = memoryStore();
+  await store.save('alex', 'tok_live_123456');
+  const res = await handleVercelApi(
+    req('/api/vercel/status', { method: 'POST', body: { id: 'dpl_abc123456789' } }), {}, store,
+    { fetch: async () => Response.json({ id: 'dpl_abc123456789', readyState: 'ERROR', errorMessage: 'npm run build exited with 1' }) },
+  );
+  const body = await res.json();
+  assert.deepEqual([body.readyState, body.errorMessage], ['ERROR', 'npm run build exited with 1']);
 });

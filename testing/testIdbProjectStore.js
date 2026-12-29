@@ -9,7 +9,7 @@ const later = (fn) => setTimeout(fn, 0);
 
 // Just enough of IndexedDB for the store: put/delete on one shared map per
 // store, and connections that can be closed "by the browser".
-function fakeIdb() {
+function fakeIdb({ failWrites = false } = {}) {
   const data = { rows: new Map(), appData: new Map() };
   const connections = [];
   const request = (run) => {
@@ -21,21 +21,33 @@ function fakeIdb() {
     const db = {
       closed: false,
       close() { db.closed = true; },
-      transaction(stores) {
+      transaction(stores, mode) {
         if (db.closed) {
           const err = new Error("Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing.");
           err.name = 'InvalidStateError';
           throw err;
         }
+        // Changes land when the transaction completes, or not at all.
+        const writes = [];
         const tx = {
+          error: null,
           objectStore: (name) => ({
-            put: (value, key) => data[name].set(key, value),
-            delete: (key) => data[name].delete(key),
+            put: (value, key) => { writes.push(() => data[name].set(key, value)); },
+            delete: (key) => { writes.push(() => data[name].delete(key)); },
             getAllKeys: () => request(() => [...data[name].keys()]),
             getAll: () => request(() => [...data[name].values()]),
           }),
         };
-        later(() => tx.oncomplete?.());
+        // Later than the requests above, as in a browser.
+        setTimeout(() => {
+          if (mode === 'readwrite' && failWrites) {
+            tx.error = Object.assign(new Error('The disk is full.'), { name: 'QuotaExceededError' });
+            tx.onabort?.();
+            return;
+          }
+          for (const write of writes) write();
+          tx.oncomplete?.();
+        }, 5);
         void stores;
         return tx;
       },
@@ -91,4 +103,42 @@ test('another tab deleting the database closes this connection', async () => {
   assert.equal(db.closed, true);
   await store.save({ id: 'a', name: 'second' });
   assert.equal(idb.connections.length, 2);
+});
+
+// --- Projects an older version kept in localStorage ---
+
+const legacyStorage = (entries) => {
+  const map = new Map(Object.entries(entries));
+  return { map, get length() { return map.size; }, key: (i) => [...map.keys()][i], getItem: (key) => map.get(key) ?? null, removeItem: (key) => { map.delete(key); } };
+};
+const LEGACY = {
+  'orion-projects': JSON.stringify([{ id: 'a', name: 'old copy' }, { id: 'b', name: 'only here' }, null, { name: 'no id' }]),
+  'orion-preview-storage:b': '{"score":"5"}',
+  'orion-preview-storage:draft': '{"note":"x"}',
+  'orion-preview-storage:bad': 'not json',
+  'orion-theme': 'dark',
+};
+
+test('projects from localStorage move in once, and never over a newer copy', async () => {
+  const idb = fakeIdb();
+  idb.data.rows.set('a', { id: 'a', name: 'newer' });
+  const storage = legacyStorage(LEGACY);
+  const store = createIdbProjectBackend({ idb, storage });
+  const { projects, orphanAppData } = await store.list();
+  assert.deepEqual(projects.map(({ row, appData }) => [row.id, row.name, appData]), [['a', 'newer', null], ['b', 'only here', { score: '5' }]]);
+  assert.deepEqual(orphanAppData, { draft: { note: 'x' } });
+  assert.deepEqual([...storage.map.keys()], ['orion-theme'], 'only the projects are cleared');
+  assert.equal((await store.list()).projects.length, 2);
+});
+
+test('when they cannot be copied they stay in localStorage', async () => {
+  const storage = legacyStorage(LEGACY);
+  const store = createIdbProjectBackend({ idb: fakeIdb({ failWrites: true }), storage });
+  await assert.rejects(store.list(), /disk is full/);
+  assert.deepEqual(Object.fromEntries(storage.map), LEGACY);
+});
+
+test('a save the browser could not store is an error, not a silent loss', async () => {
+  const store = createIdbProjectBackend({ idb: fakeIdb({ failWrites: true }), storage: null });
+  await assert.rejects(store.save({ id: 'a', name: 'x' }), { name: 'QuotaExceededError' });
 });

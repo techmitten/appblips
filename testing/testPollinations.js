@@ -10,8 +10,8 @@ import vm from 'node:vm';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import { passSecretFor, signModerationPass } from '../electron/server/moderationPass.js';
 import { createModerationApi } from '../electron/server/moderationApi.js';
-import { POLLINATIONS_APP_KEY, POLLINATIONS_EARNINGS, POLLINATIONS_VISITOR_FEE_NOTE } from '../src/lib/pollinationsApp.js';
-import { findImageRequests, imagePrompt, resolveImages } from '../src/lib/pollinations.js';
+import { MAX_IMAGES_PER_BUILD, POLLINATIONS_APP_KEY, POLLINATIONS_EARNINGS, POLLINATIONS_VISITOR_FEE_NOTE } from '../src/lib/pollinationsApp.js';
+import { checkSiteKey, findImageRequests, imagePrompt, resolveImages } from '../src/lib/pollinations.js';
 import { injectPollinationsHelper, scrambleKey, usesPollinationsHelper } from '../src/lib/pollinationsHelper.js';
 import { collectSiteImages, inlineImages, pointAtCopies, SITE_IMAGE_PATH_RE } from '../src/lib/siteImages.js';
 import {
@@ -77,7 +77,7 @@ test('sign-in: device code with AppBlips’s App Key, polls, then saves the key 
   assert.ok(!JSON.stringify(done.body).includes('sk_user'));
 });
 
-test('sign-in: polling faster than the interval doesn’t reach Pollinations; a refusal ends it', async () => {
+test('sign-in: polling faster than the interval doesn’t reach Pollinations', async () => {
   const tokens = memoryTokens();
   let tokenCalls = 0;
   const fetch = async (url) => {
@@ -89,6 +89,22 @@ test('sign-in: polling faster than the interval doesn’t reach Pollinations; a 
   assert.deepEqual((await call('/api/pollinations/login/check', { method: 'POST', body: {} }, tokens, fetch)).body, { pending: true });
   assert.equal(tokenCalls, 0);
   assert.equal((await call('/api/pollinations/login/check', { method: 'POST', body: {} }, tokens, fetch)).body.pending, true);
+  assert.equal(tokenCalls, 0);
+});
+
+test('sign-in: a refusal on Pollinations ends it', async () => {
+  const tokens = memoryTokens();
+  const fetch = async (url) => (url.endsWith('/api/device/code')
+    ? jsonResponse({ device_code: 'd', user_code: 'U', verification_uri: 'https://enter.pollinations.ai/device', interval: 0.001 })
+    : jsonResponse({ error: 'access_denied' }, 400));
+  const check = () => call('/api/pollinations/login/check', { method: 'POST', body: {} }, tokens, fetch);
+  await call('/api/pollinations/login', { method: 'POST', body: {} }, tokens, fetch);
+  await new Promise((r) => setTimeout(r, 5));
+  const refused = await check();
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.error, /declined/);
+  assert.match((await check()).body.error, /cancelled/, 'nothing is waiting any more');
+  assert.equal(tokens.describe().hasKey, false);
 });
 
 test('sign-in: a verification address off Pollinations is refused', async () => {
@@ -416,63 +432,7 @@ test('connector state: sign-in status, the site key only once accepted, and what
   assert.match(buildConnectorDirective([{ id: 'pollinations', key: 'none' }], 'game'), /one exception to the "no external image assets" rule/);
 });
 
-test('image gate: holds Pollen call without a signed pass and holds media.pollinations.ai URL until output clears moderation', async () => {
-  const MOD_ENV = { OPENAI_MODERATION_API_KEY: 'sk-mod-test' };
-  const secret = passSecretFor(MOD_ENV);
-  let pollenCalls = 0;
-  let modCalls = 0;
-  let modFlag = false;
-
-  const fetchImpl = async (url) => {
-    if (String(url).startsWith('https://api.openai.com/v1/moderations')) {
-      modCalls += 1;
-      return jsonResponse({
-        results: [{
-          flagged: modFlag,
-          categories: { sexual: modFlag, 'violence/graphic': false, 'self-harm': false, 'self-harm/intent': false, 'self-harm/instructions': false },
-          category_scores: { sexual: modFlag ? 0.9 : 0.01 },
-        }],
-      });
-    }
-    pollenCalls += 1;
-    return new Response('jpegbytes', {
-      headers: { 'content-type': 'image/jpeg', link: `<https://media.pollinations.ai/${MEDIA_ID}>; rel="enclosure"` },
-    });
-  };
-
-  // Missing passToken refuses before touching user's Pollen key.
-  const noPass = await handlePollinationsApi(
-    request('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/red%20apple' } }),
-    MOD_ENV, memoryTokens('octo', 'sk_user'), { fetch: fetchImpl },
-  );
-  assert.equal(noPass.status, 403);
-  assert.equal(pollenCalls, 0);
-
-  // Valid signed pass allows Pollinations call; blocked output holds back media URL.
-  const passToken = await signModerationPass({ secret, text: 'red apple' });
-  modFlag = true;
-  const blockedImg = await handlePollinationsApi(
-    request('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/red%20apple', moderationPass: passToken } }),
-    MOD_ENV, memoryTokens('octo', 'sk_user'), { fetch: fetchImpl },
-  );
-  assert.equal(blockedImg.status, 422);
-  const blockedBody = await blockedImg.json();
-  assert.equal(blockedBody.blocked, true);
-  assert.equal(blockedBody.url, undefined, 'media.pollinations.ai URL must not leak before image clears');
-
-  // Cleared output returns media.pollinations.ai URL marked moderated: true.
-  modFlag = false;
-  const cleared = await handlePollinationsApi(
-    request('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/red%20apple', moderationPass: passToken } }),
-    MOD_ENV, memoryTokens('octo', 'sk_user'), { fetch: fetchImpl },
-  );
-  assert.equal(cleared.status, 200);
-  const clearedBody = await cleared.json();
-  assert.equal(clearedBody.url, `https://media.pollinations.ai/${MEDIA_ID}`);
-  assert.equal(clearedBody.moderated, true);
-  assert.equal(modCalls, 2);
-
-  // resolveImages skips redundant client image moderation when server already returned moderated: true.
+test('images the server already checked are not checked again by the page', async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => jsonResponse({ url: `https://media.pollinations.ai/${MEDIA_ID}`, image: 'data:image/jpeg;base64,AA==', moderated: true });
   const checkedKinds = [];
@@ -491,6 +451,69 @@ test('image gate: holds Pollen call without a signed pass and holds media.pollin
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('image gate: the pass secret can come from the moderation key alone', async () => {
+  const modEnv = { OPENAI_MODERATION_API_KEY: 'sk-mod-test' };
+  const passToken = await signModerationPass({ secret: passSecretFor(modEnv), text: 'red apple' });
+  let imageCheck = () => jsonResponse({}, 500);
+  let made = 0;
+  const fetchImpl = async (url) => {
+    if (String(url).startsWith('https://api.openai.com/')) return imageCheck();
+    made += 1;
+    return new Response('jpeg', { headers: { 'content-type': 'image/jpeg', link: `<https://media.pollinations.ai/${MEDIA_ID}>; rel="enclosure"` } });
+  };
+  const post = (moderationPass) => handlePollinationsApi(
+    request('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/red%20apple', moderationPass } }),
+    modEnv, memoryTokens('octo', 'sk_user'), { fetch: fetchImpl },
+  );
+  assert.equal((await post(`${passToken}x`)).status, 403);
+  assert.equal(made, 0);
+  // The image was made, but a check that can't run must not hand it over.
+  const unchecked = await post(passToken);
+  assert.ok([429, 502].includes(unchecked.status), String(unchecked.status));
+  const body = await unchecked.json();
+  assert.equal(body.unavailable, true);
+  assert.ok(!JSON.stringify(body).includes(MEDIA_ID));
+  imageCheck = () => jsonResponse({ results: [{ flagged: false, categories: {}, category_scores: {} }] });
+  assert.equal((await post(passToken)).status, 200);
+});
+
+test('one build makes at most MAX_IMAGES_PER_BUILD images', async (t) => {
+  let made = 0;
+  t.mock.method(globalThis, 'fetch', async () => { made += 1; return jsonResponse({ url: `https://media.pollinations.ai/${MEDIA_ID}`, moderated: true }); });
+  const html = Array.from({ length: MAX_IMAGES_PER_BUILD + 3 }, (_, i) => `<img src="https://gen.pollinations.ai/image/apple%20${i}">`).join('\n');
+  const out = await resolveImages({ 'index.html': html }, { check: async () => ({ allowed: true }) });
+  assert.equal(made, MAX_IMAGES_PER_BUILD);
+  assert.deepEqual([out.generated, out.failed], [MAX_IMAGES_PER_BUILD, 3]);
+  assert.match(out.error, new RegExp(`first ${MAX_IMAGES_PER_BUILD} images`));
+  assert.equal(out.files['index.html'].match(/gen\.pollinations\.ai/g).length, 3, 'the others keep their address');
+});
+
+test('a site key is refused when anyone who finds it could empty or manage the account', async (t) => {
+  const good = { valid: true, type: 'secret', pollenBudget: 5, expiresAt: '2027-01-01', permissions: { models: ['flux'], account: [] } };
+  let answer;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(url, 'https://gen.pollinations.ai/account/key');
+    assert.equal(init.headers.authorization, 'Bearer sk_site');
+    return answer();
+  });
+  const check = (info, status) => { answer = () => jsonResponse(info, status); return checkSiteKey('sk_site'); };
+
+  assert.deepEqual(await check(good), { ok: true, warnings: [], budget: 5, expiresAt: '2027-01-01' });
+  for (const [change, message] of [
+    [{ pollenBudget: null }, /no Pollen budget/], [{ type: 'publishable' }, /publishable/],
+    [{ permissions: { account: ['machines'] } }, /manage your Pollinations account/], [{ valid: false }, /doesn’t recognise/],
+  ]) {
+    const result = await check({ ...good, ...change });
+    assert.equal(result.ok, false);
+    assert.match(result.error, message);
+  }
+  assert.equal((await check({}, 401)).ok, false);
+  assert.equal((await check(good, 500)).ok, false);
+  answer = () => { throw new TypeError('offline'); };
+  assert.equal((await checkSiteKey('sk_site')).ok, false);
+  assert.equal((await check({ ...good, expiresAt: null, permissions: {} })).warnings.length, 2);
 });
 
 test('image gate: requires signed pass before calling Pollinations, and holds media.pollinations.ai URL until output passes moderation', async () => {

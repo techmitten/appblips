@@ -53,6 +53,15 @@ test('a browser keeps the same store object across requests (pending sign-ins)',
   assert.equal(seen[0], seen[1]);
   assert.notEqual(seen[0], seen[2]);
   assert.notEqual(seen[3], seen[4]);
+  // Past maxSessions the least recently used one goes; the others stay.
+  const other = SESSION.replaceAll('a', 'b');
+  await grab(SESSION);
+  await grab(other);
+  await grab(SESSION);
+  await grab(SESSION, 'surge');
+  assert.equal(seen[5], seen[0]);
+  assert.equal(seen[7], seen[0]);
+  assert.notEqual(seen[8], seen[2], 'evicted when a third session came in');
 });
 
 test('malformed key headers count as nothing saved', () => {

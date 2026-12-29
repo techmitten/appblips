@@ -2,7 +2,7 @@
 // publishing to Vercel via VercelPublishDialog. Supports full-stack Node.js,
 // React/Vite/Next.js, Python (FastAPI/Flask/etc.) projects as well as static
 // single-file or multi-page HTML sites (including nested dist/ or site/ folders).
-import { LANDING_PAGE, MAX_FILES_BYTES, MAX_PAGES, validatePageName } from './pages.js';
+import { LANDING_PAGE } from './pages.js';
 import { bytesToBase64 } from './siteImages.js';
 
 const PREFERRED_ROOT_DIRS = new Map([
@@ -39,12 +39,10 @@ const SKIP_FILES = new Set([
 ]);
 
 const ASSET_SEGMENT_RE = /^[A-Za-z0-9._][A-Za-z0-9._@+ -]{0,99}$/;
-const MAX_PUBLISH_PAGES_BYTES = MAX_FILES_BYTES * 2;
 const MAX_VERCEL_FILES = 250;
 const MAX_VERCEL_SINGLE_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_VERCEL_TOTAL_BYTES = 15 * 1024 * 1024;
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 const fitsUstar = (relPath) => {
   const full = `site/${relPath}`;
@@ -251,56 +249,5 @@ export async function buildAgentVercelBundle(plan, readBytes) {
     kind,
     projectSettings,
     totalBytes,
-  };
-}
-
-/**
- * Legacy static-site bundle helper (splits flat HTML pages from static assets).
- */
-export async function buildAgentPublishBundle(plan, readBytes) {
-  if (!plan?.entries?.length) throw new Error('Nothing to publish.');
-
-  // Read index.html first so it is always placed in `pages`.
-  const ordered = [
-    ...plan.entries.filter((entry) => entry.publishPath === LANDING_PAGE),
-    ...plan.entries.filter((entry) => entry.publishPath !== LANDING_PAGE),
-  ];
-
-  const pages = {};
-  const assets = {};
-  let pagesCount = 0;
-  let pagesBytes = 0;
-
-  for (const { file, publishPath } of ordered) {
-    const bytes = await readBytes(file);
-    if (!(bytes instanceof Uint8Array)) continue;
-
-    const isLanding = publishPath === LANDING_PAGE;
-    if (isLanding || (validatePageName(publishPath) && pagesCount < MAX_PAGES)) {
-      const html = decoder.decode(bytes);
-      if (isLanding) {
-        if (html.length > MAX_PUBLISH_PAGES_BYTES) {
-          throw new Error('This project’s index.html is too big to publish.');
-        }
-        pages[LANDING_PAGE] = html;
-        pagesCount += 1;
-        pagesBytes += html.length;
-        continue;
-      }
-      if (pagesBytes + html.length <= MAX_PUBLISH_PAGES_BYTES) {
-        pages[publishPath] = html;
-        pagesCount += 1;
-        pagesBytes += html.length;
-        continue;
-      }
-    }
-
-    assets[publishPath] = bytesToBase64(bytes);
-  }
-
-  if (!pages[LANDING_PAGE]) throw new Error('Nothing to publish.');
-  return {
-    pages,
-    assets: Object.keys(assets).length ? assets : null,
   };
 }

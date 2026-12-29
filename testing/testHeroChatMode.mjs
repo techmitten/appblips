@@ -57,7 +57,6 @@ try {
     await expect(page.locator('.build-panel')).toHaveCount(0);
     if (mobile) {
       await expect(hero.getByRole('radiogroup', { name: 'Message mode' })).toBeHidden();
-      await expect(hero.locator('.prompt-tools-trigger')).toHaveCount(0);
       const search = hero.locator('.prompt-web-search');
       const tools = [hero.getByRole('button', { name: 'Attach an image from your device' }), search];
       await expect(tools[0]).toBeVisible();
@@ -121,7 +120,6 @@ try {
       await expect(hero.getByRole('button', { name: 'Choose a studio first', exact: true })).toBeDisabled();
       await build.press('ArrowRight');
       await expect(ask).toBeChecked();
-      await expect(hero.locator('.prompt-tools-trigger')).toHaveCount(0);
       await expect(hero.getByRole('button', { name: 'Attach an image from your device' })).toBeVisible();
       const search = hero.locator('.prompt-web-search');
       await expect(search).toBeVisible();

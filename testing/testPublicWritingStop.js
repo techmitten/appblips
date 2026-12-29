@@ -109,6 +109,7 @@ try {
     return workingFetch(url, options);
   };
   result = await generate('Add a poll');
+  assert.equal(failIntro, false, 'the opening reply was asked for, and failed');
   assert.match(result.code, /<h1>Hi<\/h1>/);
   globalThis.fetch = workingFetch;
 

@@ -1,4 +1,4 @@
-import { applySurgicalEdits, listSections, viewCode, sanitizeHtmlResponse, extractLeadingReply, extractUserNotes, invalidArgumentsError } from './edits';
+import { sanitizeHtmlResponse, extractLeadingReply, extractUserNotes } from './edits';
 import { messageHeaders } from './messageId';
 import { EFFORT_SCALE } from '../../electron/server/reasoning.js';
 import { isDesktop, webProviderStore } from './desktop';
@@ -18,7 +18,7 @@ import {
 } from './unsplash';
 import { logWarn } from './errorLog';
 import { trackRequest } from './tokenUsage';
-import { executeFilesTool, checkSyntaxFiles, checkStudioBuildFiles, buildBrokenLinkInstruction, buildMissingAssetsInstruction, modelEditFailure } from './pageTools';
+import { executeFilesTool, checkSyntaxFiles, checkStudioBuildFiles, buildBrokenLinkInstruction, buildMissingAssetsInstruction } from './pageTools';
 import { StudioBuildValidationError, extractReasoningDetailsText } from './buildMessages';
 import {
   MAX_RESEARCH_SEARCHES, formatWebResearch, isWebFetchCall, isWebToolCall, researchPage, startWebSearch,
@@ -1057,32 +1057,6 @@ export const describeToolCall = (toolCall) => {
   if (name === 'create_file') return 'Adding a file…';
   if (name === 'delete_file') return 'Removing a file…';
   return 'Working on your changes…';
-};
-
-// Executes one tool call against workingCode. Returns the (possibly updated) code plus
-// the JSON-able result to report back to the model as a tool message.
-export const executeRefinementTool = (workingCode, toolCall) => {
-  const name = toolCall.function?.name;
-  let args;
-  try {
-    args = JSON.parse(toolCall.function?.arguments || '{}');
-  } catch (e) {
-    logWarn(`${name || 'Tool'} arguments were not valid JSON, reported back to the model. Model sent: ${String(toolCall.function?.arguments ?? '').slice(0, 300)}`, e);
-    return { code: workingCode, applied: false, result: { success: false, error: invalidArgumentsError(e) } };
-  }
-
-  if (name === 'list_sections') {
-    return { code: workingCode, applied: false, result: { success: true, sections: listSections(workingCode) } };
-  }
-  if (name === 'view_code') {
-    return { code: workingCode, applied: false, result: viewCode(workingCode, args) };
-  }
-  if (name === 'apply_surgical_edits') {
-    const result = applySurgicalEdits(workingCode, args.edits);
-    if (!result.success) return { code: workingCode, applied: false, result: modelEditFailure(result) };
-    return { code: result.code, applied: true, result: { success: true, changed: result.code !== workingCode } };
-  }
-  return { code: workingCode, applied: false, result: { success: false, error: `Unknown tool: ${name}` } };
 };
 
 // Website initial builds emit only index.html. If its navigation links to

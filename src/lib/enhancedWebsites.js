@@ -280,14 +280,6 @@ ${formatRouterStyles(ordered)}
 Reply with the style id only (one word from the list above, no punctuation or explanation).`;
 };
 
-// Static router prompt exported for callers/tests that inspect all style ids.
-export const ENHANCED_STYLE_ROUTER_SYSTEM_PROMPT = `You pick the visual style for a new website from a fixed list of modern web design directions. Read the user's request (and any follow-up answers) and choose the one style whose look best fits the business, audience and mood. If the request asks for a specific look (colours, "minimal", "dark", "playful", "luxury", "brutalist", "organic"...), pick the style closest to that look. When several styles fit well, favor a fresh, distinctive choice rather than defaulting to the same safe option.
-
-Styles:
-${formatRouterStyles(ENHANCED_STYLES)}
-
-Reply with the style id only (one word from the list above, no punctuation or explanation).`;
-
 // The style named in the router's reply, or null.
 export const parseEnhancedStyle = (reply) => {
   const text = String(reply || '').toLowerCase();

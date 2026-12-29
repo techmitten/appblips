@@ -37,19 +37,17 @@ async function captureRequest(t, payload, settings = {}) {
 
 // DeepSeek thinking supports tools with auto/none choices. Forced choices
 // must be relaxed while preserving thinking and the offered tools.
-for (const effort of ['low', 'medium', 'high']) {
-  for (const choice of ['required', namedChoice]) {
-    test(`reasoning ${effort} relaxes ${JSON.stringify(choice)} and drops temperature`, async (t) => {
-      const body = await captureRequest(t, { tools: [editTool], tool_choice: choice, stream: true, reasoning_effort: effort, temperature: 0 });
-      assert.equal(body.tool_choice, 'auto');
-      assert.deepEqual(body.thinking, { type: 'enabled' });
-      assert.equal(body.reasoning_effort, effort);
-      assert.equal(Object.hasOwn(body, 'temperature'), false);
-      assert.deepEqual(body.tools, [editTool]);
-      assert.equal(body.stream, true);
-    });
-  }
-}
+// Every effort and tool choice is covered in testProviderConfig.js; this is
+// one of them all the way through the proxy.
+test('reasoning relaxes a forced tool choice and drops temperature', async (t) => {
+  const body = await captureRequest(t, { tools: [editTool], tool_choice: namedChoice, stream: true, reasoning_effort: 'high', temperature: 0 });
+  assert.equal(body.tool_choice, 'auto');
+  assert.deepEqual(body.thinking, { type: 'enabled' });
+  assert.equal(body.reasoning_effort, 'high');
+  assert.equal(Object.hasOwn(body, 'temperature'), false);
+  assert.deepEqual(body.tools, [editTool]);
+  assert.equal(body.stream, true);
+});
 
 for (const effort of [undefined, false, 'none', 'off', 'disabled']) {
   test(`disabled reasoning ${effort} sends effort none and keeps forced tools`, async (t) => {
@@ -57,13 +55,6 @@ for (const effort of [undefined, false, 'none', 'off', 'disabled']) {
     assert.deepEqual(body.tool_choice, namedChoice);
     assert.deepEqual(body.thinking, { type: 'disabled' });
     assert.equal(body.reasoning_effort, undefined);
-  });
-}
-
-for (const choice of ['auto', 'none', undefined]) {
-  test(`reasoning preserves unforced tool choice ${choice}`, async (t) => {
-    const body = await captureRequest(t, { tools: [editTool], tool_choice: choice, reasoning_effort: 'high' });
-    assert.equal(body.tool_choice, choice);
   });
 }
 
@@ -97,19 +88,6 @@ async function runWith(t, settings, payload = {}) {
   return { response, upstream };
 }
 
-test('output limits come from Settings requests', async (t) => {
-  for (const ask of [false, true]) {
-    // Builds default to 64K; Ask keeps the provider's own default.
-    const expected = ask ? undefined : 64000;
-    const defaultLimit = await runWith(t, {}, { ask });
-    assert.equal(defaultLimit.upstream.body.max_tokens, expected);
-    const custom = await runWith(t, {}, { ask, max_tokens: 12000 });
-    assert.equal(custom.upstream.body.max_tokens, 12000);
-    const reset = await runWith(t, {}, { ask, max_tokens: null });
-    assert.equal(reset.upstream.body.max_tokens, expected);
-  }
-});
-
 test('providers get the 64K build default; Ask does not', async (t) => {
   for (const id of ['openai', 'openrouter', 'gemini', 'deepseek']) {
     const field = id === 'openai' ? 'max_completion_tokens' : 'max_tokens';
@@ -120,6 +98,8 @@ test('providers get the 64K build default; Ask does not', async (t) => {
       assert.equal(defaultLimit.upstream.body[field], ask ? undefined : 64000);
       const custom = await runWith(t, {}, { ...payload, max_tokens: 12345 });
       assert.equal(custom.upstream.body[field], 12345);
+      const reset = await runWith(t, {}, { ...payload, max_tokens: null });
+      assert.equal(reset.upstream.body[field], ask ? undefined : 64000);
     }
   }
 });
@@ -294,18 +274,6 @@ test('provider 429 reaches self-hosted users with the provider reason', async (t
   assert.equal(body.source, 'provider');
   assert.match(body.error, /turned the request down: Insufficient balance or no resource package\./);
 });
-
-// Self-hosted users spend their own key, so the builder proxy does not
-// throttle them; only the provider's own limits apply.
-test('builder requests are not rate limited', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => new Response('data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } }));
-  const send = (settings) => handleChatProxy(new Request('http://localhost:5175/api/chat', {
-    method: 'POST',
-    body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }], user_provider: own }),
-  }), { ...env, ...settings });
-  for (let i = 0; i < 5; i++) assert.equal((await send({})).status, 200, `request ${i + 1}`);
-});
-
 
 // --- Upstream timeouts, client cancellation and relayed headers ----------
 

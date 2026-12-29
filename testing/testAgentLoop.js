@@ -8,7 +8,7 @@ import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import { createMemoryAgentAbuseLimiter, MAX_AGENT_BODY_BYTES, resetAgentLeases } from '../electron/server/agentApi.js';
 import { conversationBytes, MAX_CONTEXT_BYTES, repairConversation } from '../electron/server/agentContext.js';
 import {
-  AgentError, agentStatus, createComputer, downloadOutputFile, forgetAgentStatus, runAgent, uploadInputFile,
+  AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, forgetAgentStatus, runAgent, uploadInputFile,
 } from '../src/lib/agent.js';
 
 const ORIGIN = 'https://web.appblips.com';
@@ -659,4 +659,29 @@ test('a file on a computer that is gone is not tried twice', async () => {
   const err = await downloadOutputFile({ sandboxId: '' }, 'video.mp4', { size: 5_000_000 }).then(() => null, (e) => e);
   assert.ok(err instanceof AgentError);
   assert.equal(err.ended, true);
+});
+
+test('the moderation pass goes with every step, not only the first', async () => {
+  const seen = world({ model: (_body, n) => (n < 3 ? calls(['run_command', { command: `echo ${n}` }]) : { content: 'Done.' }) });
+  await runAgent({ messages: [{ role: 'user', content: 'go' }], computer: createComputer(), moderationPass: 'signed' });
+  const chats = seen.requests.filter((r) => r.url.endsWith('/chat'));
+  assert.deepEqual(chats.map((r) => r.body.moderationPass), ['signed', 'signed', 'signed']);
+});
+
+test('a preview the Agent opens is announced with its address', async () => {
+  world({ model: (_body, n) => (n === 1 ? calls(['open_preview', { port: 5173, path: '/app' }]) : { content: 'Done.' }) });
+  const events = [];
+  await runAgent({ messages: [{ role: 'user', content: 'go' }], computer: { sandboxId: 'sb1' }, onEvent: (e) => events.push(e) });
+  assert.deepEqual(events.filter((e) => e.type === 'preview'), [{ type: 'preview', url: 'https://5173-sb1.pollinations.app/app', port: 5173, path: '/app' }]);
+});
+
+test('ending a chat stops its computer once, even while the page closes', async () => {
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push([url, JSON.parse(init.body), init.keepalive]); throw new TypeError('page is closing'); };
+  const computer = { sandboxId: 'sb1' };
+  await endComputer(computer);
+  await endComputer(computer);
+  await endComputer(null);
+  assert.deepEqual(sent, [['/api/pollinations/agent/computer', { action: 'end', sandboxId: 'sb1' }, true]]);
+  assert.equal(computer.sandboxId, '');
 });

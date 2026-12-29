@@ -28,10 +28,11 @@ function fakeD1() {
 
 const PAGE = '<!DOCTYPE html><html><head><title>t</title></head><body><h1>Hello</h1><script>localStorage.setItem("a","1")</script></body></html>';
 
-function setup({ allowed = true, writesPerHour, moderateThrows = false } = {}) {
+function setup({ allowed: startAllowed = true, writesPerHour, moderateThrows = false } = {}) {
   const db = fakeD1();
   const store = createD1DraftStore(db);
   let clock = 1_800_000_000_000;
+  let allowed = startAllowed;
   const checked = [];
   const handle = createMcpApi({
     store,
@@ -55,7 +56,7 @@ function setup({ allowed = true, writesPerHour, moderateThrows = false } = {}) {
     return response.json();
   };
   const call = async (name, args) => (await rpc('tools/call', { name, arguments: args })).result;
-  return { db, store, handle, rpc, call, checked, tick: (ms) => { clock += ms; }, now: () => clock };
+  return { db, store, handle, rpc, call, checked, tick: (ms) => { clock += ms; }, allow: (value) => { allowed = value; }, now: () => clock };
 }
 
 test('initialize negotiates the protocol version and lists tools with annotations', async () => {
@@ -149,9 +150,11 @@ test('content policy, failed checks and the hourly cap refuse to save', async ()
   let ctx = setup({ allowed: false });
   let result = await ctx.call('create_project', { title: 'A', studio: 'app', html: PAGE });
   assert.match(result.content[0].text, /content policy/);
+  assert.equal(await ctx.store.writesSince(0), 0, 'nothing was saved');
   ctx = setup({ moderateThrows: true });
   result = await ctx.call('create_project', { title: 'A', studio: 'app', html: PAGE });
   assert.match(result.content[0].text, /couldn’t check/);
+  assert.equal(await ctx.store.writesSince(0), 0);
   ctx = setup({ writesPerHour: 2 });
   await ctx.call('create_project', { title: 'A', studio: 'app', html: PAGE });
   await ctx.call('create_project', { title: 'B', studio: 'app', html: PAGE });
@@ -160,6 +163,18 @@ test('content policy, failed checks and the hourly cap refuse to save', async ()
   ctx.tick(60 * 60 * 1000 + 1);
   result = await ctx.call('create_project', { title: 'C', studio: 'app', html: PAGE });
   assert.equal(result.isError, undefined);
+});
+
+test('an update is checked like a new draft: refused content leaves the saved page alone', async () => {
+  const ctx = setup();
+  const { project_id: id, edit_key: key } = (await ctx.call('create_project', { title: 'A', studio: 'app', html: PAGE })).structuredContent;
+  ctx.allow(false);
+  const changed = PAGE.replace('Hello', 'Something bad');
+  const result = await ctx.call('update_project', { project_id: id, edit_key: key, html: changed });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /content policy/);
+  assert.match(ctx.checked.at(-1), /Something bad/);
+  assert.equal((await ctx.call('get_project', { project_id: id })).structuredContent.html, PAGE);
 });
 
 test('the editor loads a draft as a project', async () => {

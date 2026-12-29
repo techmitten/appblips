@@ -88,7 +88,6 @@ try {
   await onboarding.route(PROVIDER_MODELS, fakeModels([{ id: 'onboarding-coder', label: 'Onboarding Model' }]));
   await onboarding.goto(process.env.MODEL_TEST_URL || 'http://127.0.0.1:5182');
   await onboarding.getByRole('button', { name: 'I agree', exact: true }).click();
-  await onboarding.getByRole('button', { name: 'Continue', exact: true }).click();
   await onboarding.getByRole('textbox', { name: 'Your name' }).fill('Tester');
   await onboarding.getByRole('button', { name: 'Continue', exact: true }).click();
   await onboarding.getByRole('button', { name: 'I understand', exact: true }).click();
@@ -97,6 +96,7 @@ try {
   await onboarding.locator('input[type="password"]').fill('test-key');
   await onboarding.locator('.model-combobox input').click();
   await onboarding.getByRole('option', { name: /Onboarding Model/ }).click();
+  await onboarding.getByRole('button', { name: 'Continue', exact: true }).click();
   await onboarding.getByRole('button', { name: 'Start building', exact: true }).click();
   await onboarding.locator('.desktop-onboarding').waitFor({ state: 'detached' });
   const saved = await onboarding.evaluate(() => JSON.parse(localStorage.getItem('appblips-web-provider')));

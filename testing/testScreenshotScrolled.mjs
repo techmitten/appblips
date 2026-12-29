@@ -39,7 +39,7 @@ const check = (name, ok, detail = '') => {
 
 try {
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
-  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  page.on('pageerror', (e) => { failures++; console.log('[pageerror]', e.message); });
   await page.setContent('<!DOCTYPE html><html><body style="margin:0"></body></html>');
   await page.addScriptTag({ content: attachmentsSource });
 

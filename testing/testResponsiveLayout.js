@@ -47,7 +47,8 @@ async function assertTapTargets(page, width, label) {
       // Build/Ask is a header-sized 32px key (prompt-input.css).
       if (el.closest('.hero-rail .header-view-switch, .hero-rail-mode')) return false;
       const rect = hitArea(el);
-      return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+      // Rounded: browser zoom steps leave a 44px key at 43.99.
+      return rect.width > 0 && rect.height > 0 && (Math.round(rect.width) < 44 || Math.round(rect.height) < 44);
     }).map(el => (el.getAttribute('aria-label') || el.textContent.trim()).slice(0, 40) + ' ' + Math.round(hitArea(el).width) + 'x' + Math.round(hitArea(el).height));
   });
   assert.deepEqual(small, [], label + ' has no sub-44px tap targets');
@@ -143,7 +144,7 @@ async function assertOnboardingFits() {
       await page.goto(url, { waitUntil: 'domcontentloaded' });
       const footer = page.locator('.onboarding-footer');
       // Every step keeps its action in the footer.
-      for (const label of ['I agree', 'Continue', 'Continue', 'I understand']) {
+      for (const label of ['I agree', 'Continue', 'I understand']) {
         const action = footer.getByRole('button', { name: label, exact: true });
         await action.waitFor();
         await assertFits(action, viewport, label);
@@ -161,7 +162,7 @@ async function assertOnboardingFits() {
         const input = document.activeElement.getBoundingClientRect();
         return input.top >= stage.top && input.bottom <= stage.bottom;
       });
-      await assertFits(footer.getByRole('button', { name: 'Start building' }), { width: viewport.width, height: 184 }, 'Start building with the keyboard open');
+      await assertFits(footer.getByRole('button', { name: 'Continue', exact: true }), { width: viewport.width, height: 184 }, 'Continue with the keyboard open');
     } finally {
       await context.close();
     }

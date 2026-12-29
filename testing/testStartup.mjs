@@ -34,19 +34,19 @@ try {
     let page = await context.newPage();
     await page.goto(url);
     await expect(page.locator('.hero-stage-first')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /^Let's build an? / })).toBeVisible();
+    await expect(page.getByRole('heading', { name: "Let's build the future" })).toBeVisible();
     assert.ok(await page.evaluate(() => localStorage.getItem('orion-pending-job')), 'Cold start preserves interrupted work');
 
     if (pendingProjectId) {
       await page.reload();
-      await expect(page.getByRole('heading', { name: /^Let's build an? / })).toBeVisible();
+      await expect(page.getByRole('heading', { name: "Let's build the future" })).toBeVisible();
     }
 
     // The rail starts folded to icons, so Saved projects opens the Saved
     // projects window. The pointer is still over the rail, which peeks open
     // and lists the same project inline behind the window's scrim, so pick
     // the row inside the window.
-    await page.getByRole('button', { name: 'Saved projects', exact: true }).click();
+    await page.getByRole('button', { name: /^Saved projects/ }).click();
     await page.getByRole('dialog', { name: 'Your projects' }).getByRole('button', { name: /^Saved startup project/ }).click();
     await expect(page.locator('.hero-stage-workspace')).toBeVisible();
     await expect(page.locator('#prompt')).toBeVisible();
@@ -62,7 +62,7 @@ try {
     await page.close();
     page = await context.newPage();
     await page.goto(url);
-    await expect(page.getByRole('heading', { name: /^Let's build an? / })).toBeVisible();
+    await expect(page.getByRole('heading', { name: "Let's build the future" })).toBeVisible();
     if (!pendingProjectId) {
       // A reload while a draft build was interrupted still recovers its studio.
       await page.evaluate(() => {

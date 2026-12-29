@@ -15,7 +15,7 @@ globalThis.localStorage = {
 const server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 const savedFetch = globalThis.fetch;
 try {
-  const { requestFullText, generateAppCode, executeRefinementTool, CONTINUE_INSTRUCTION, MAX_CONTINUATIONS, REDUCED_EFFORT } = await server.ssrLoadModule('/src/lib/llm.js');
+  const { requestFullText, generateAppCode, CONTINUE_INSTRUCTION, MAX_CONTINUATIONS, REDUCED_EFFORT } = await server.ssrLoadModule('/src/lib/llm.js');
   const { sanitizeHtmlResponse, extractLeadingReply } = await server.ssrLoadModule('/src/lib/edits.js');
   const { checkSyntax } = await server.ssrLoadModule('/src/lib/syntaxCheck.js');
 
@@ -129,7 +129,7 @@ try {
 
   // A new game is written through the edit loop, one file per turn with
   // create_file, never as one reply holding every file.
-  const { NEW_GAME_MISSING_INDEX_INSTRUCTION } = await server.ssrLoadModule('/src/lib/prompts.js');
+  const { missingIndexInstruction } = await server.ssrLoadModule('/src/lib/prompts.js');
   const gameIndex = '<!DOCTYPE html><html><head><title>Shooter</title></head><body><canvas></canvas><script src="main.js"></script></body></html>';
   const gameMain = 'window.Game = window.Game || {};\n';
   const createFile = (name, content) => ({ message: { content: '', tool_calls: [{ id: `call_${name}`, type: 'function', function: { name: 'create_file', arguments: JSON.stringify({ name, content }) } }] }, finish: 'tool_calls' });
@@ -198,7 +198,7 @@ try {
   requests = [];
   result = await buildGame();
   assert.equal(responses.length, 0);
-  assert.equal(requests[2].messages.at(-1).content, NEW_GAME_MISSING_INDEX_INSTRUCTION);
+  assert.equal(requests[2].messages.at(-1).content, missingIndexInstruction('game'));
   assert.deepEqual(Object.keys(result.files).sort(), ['index.html', 'main.js']);
 
   // A new game turn that burns its entire output limit on reasoning retries at
@@ -304,7 +304,8 @@ try {
   assert.equal(result.reply, '');
 
   // A tool call cut off mid-arguments tells the model how to recover.
-  const cutOff = executeRefinementTool('<html></html>', { id: 'c1', type: 'function', function: { name: 'apply_surgical_edits', arguments: '{"edits":[{"search":"<ht' } });
+  const { executeFilesTool } = await server.ssrLoadModule('/src/lib/pageTools.js');
+  const cutOff = executeFilesTool({ 'index.html': '<html></html>' }, { id: 'c1', type: 'function', function: { name: 'apply_surgical_edits', arguments: '{"edits":[{"search":"<ht' } });
   assert.equal(cutOff.applied, false);
   assert.match(cutOff.result.error, /cut off by the output limit/);
   assert.match(cutOff.result.error, /smaller tool calls/);

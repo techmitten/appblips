@@ -6,7 +6,6 @@ import {
   buildInitialGenerationPrompt,
   buildWebsiteInitialGenerationPrompt,
   buildGameInitialGenerationPrompt,
-  buildCreatePageInstruction,
   buildCreatePageParts,
 } from '../src/lib/prompts.js';
 
@@ -16,7 +15,7 @@ const cases = [
   { name: 'Sunrise Bakery', prompt: buildGameInitialGenerationPrompt('a platformer', 'Sunrise Bakery') },
   {
     name: 'Nebula Blaster',
-    prompt: buildCreatePageInstruction({ pageName: 'about.html', request: 'a bakery site', landingHtml: '', projectName: 'Nebula Blaster' }),
+    prompt: buildCreatePageParts({ pageName: 'about.html', request: 'a bakery site', landingHtml: '', projectName: 'Nebula Blaster' }).shared,
   },
 ];
 

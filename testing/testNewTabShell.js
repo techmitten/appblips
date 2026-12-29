@@ -17,7 +17,7 @@ const FILES = {
 const extract = (html, open) => html.split(open)[1].split(CLOSE)[0];
 
 // Boots the shell script against fakes. Returns hooks to drive it.
-function boot(options, { fetchImpl } = {}) {
+function boot(options) {
   const html = buildNewTabShell({ files: FILES, title: 'My app', ...options });
   const data = JSON.parse(extract(html, '<script type="application/json" id="aicodezero-shell-data">'));
   const posted = [];
@@ -28,10 +28,11 @@ function boot(options, { fetchImpl } = {}) {
     set srcdoc(value) { loads.push(value); },
   };
   const listeners = [];
-  const fetches = [];
+  const opened = [];
   const win = {
     opener: { secret: true },
     addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); },
+    open: (...args) => { opened.push(args); },
   };
   const doc = {
     title: '',
@@ -40,19 +41,17 @@ function boot(options, { fetchImpl } = {}) {
   const context = vm.createContext({
     window: win,
     document: doc,
-    JSON, Object, Array, String, Promise, TextDecoder, Uint8Array,
-    fetch: (url, init) => { fetches.push({ url, init }); return fetchImpl(url, init); },
+    JSON, Object, Array, String, Promise, TextDecoder, Uint8Array, URL,
   });
   vm.runInContext(extract(html, '<script>'), context);
   const tokenOf = (page) => data.pages[page].token;
   const message = (type, payload, { token = tokenOf('index.html'), source = contentWindow, channel = BRIDGE_CHANNEL } = {}) => {
     listeners.forEach((fn) => fn({ source, data: { __orion: channel, v: BRIDGE_PROTOCOL_VERSION, token, type, payload } }));
   };
-  return { html, data, posted, loads, fetches, win, doc, message, tokenOf };
+  return { html, data, posted, loads, opened, win, doc, message, tokenOf };
 }
 
 const storageSeedOf = (srcdoc) => JSON.parse(/var INITIAL_STORAGE = (\{.*?\});/.exec(srcdoc)[1]);
-const flush = () => new Promise((r) => setTimeout(r, 10));
 
 test('the app is sandboxed without same-origin or top navigation', () => {
   const { html } = boot({});
@@ -103,11 +102,17 @@ test('ignores other windows, stale tokens, other channels and non-page links', (
   assert.equal(loads.length, 1);
 });
 
-test('AI requests from the page are ignored and never fetched', async () => {
-  const { posted, message, fetches } = boot({}, { fetchImpl: () => assert.fail('no fetch') });
-  const before = posted.length;
-  message('ai-chat-request', { requestId: 'r1', messages: [{ role: 'user', content: 'hi' }] });
-  await flush();
-  assert.equal(fetches.length, 0);
-  assert.equal(posted.length, before);
+test('links the page asks to open are checked first: the shell runs in AppBlips’s own origin', () => {
+  const { opened, message } = boot({});
+  for (const url of ['javascript:alert(1)', 'data:text/html,<script>', 'file:///etc/passwd', '/api/provider', 'https://user:pass@example.com/', `https://example.com/${'a'.repeat(5000)}`, 5, null]) message('open-link', { url });
+  for (const payload of [{ kind: 'video', id: 'short' }, { kind: 'video', id: 'abcdefghij&' }, { kind: 'list', id: 'a/../b' }, { kind: 'other', id: 'dQw4w9WgXcQ' }, {}]) message('open-youtube', payload);
+  message('open-link', { url: 'https://example.com/' }, { token: 'not-a-token' });
+  message('no-such-message', { url: 'https://example.com/' });
+  assert.deepEqual(opened, []);
+
+  message('open-link', { url: 'https://example.com/a?b=1' });
+  message('open-youtube', { kind: 'video', id: 'dQw4w9WgXcQ' });
+  message('open-youtube', { kind: 'list', id: 'PL_abc-123' });
+  assert.deepEqual(opened.map(([url]) => url), ['https://example.com/a?b=1', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/playlist?list=PL_abc-123']);
+  assert.ok(opened.every(([, target, features]) => target === '_blank' && /noopener/.test(features)));
 });

@@ -37,14 +37,14 @@ test('malformed entries are skipped, not half-applied', () => {
     format: 'aicodezero-backup',
     version: 1,
     projects: [
-      { row: good, appData: { a: '1', __proto__: 'x', n: 5 } },
+      { row: good, appData: { a: '1', constructor: 'x', prototype: 'x', PROTO: 'x', n: 5 } },
       { row: { ...good, id: '../escape' } },
       { row: row('bad-page', null, { '../x.html': 'nope' }) },
       { row: row('bad-html', null, { 'index.html': 42 }) },
       { row: { ...good, id: 'bad-date', updatedAt: 'whenever' } },
       'junk',
     ],
-  });
+  }).replace('"PROTO"', '"__proto__"'); // a real key, which an object literal can't have
   const { projects, skipped } = parseBackup(text);
   assert.deepEqual(projects.map((p) => p.row.id), ['ok']);
   assert.deepEqual(projects[0].appData, { a: '1' });

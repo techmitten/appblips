@@ -17,8 +17,8 @@ for (const scenario of ['copied', 'empty', 'fresh']) {
   const home = await mkdtemp(join(tmpdir(), 'aicodezero-snap-save-'));
   const revision = join(home, 'snap', 'aicodezero', '2');
   const common = join(home, 'snap', 'aicodezero', 'common');
-  const config = join(revision, '.config', 'aicodezero');
-  const previous = join(home, 'snap', 'aicodezero', '1', '.config', 'aicodezero', 'Projects');
+  const config = join(revision, '.config', 'appblips');
+  const previous = join(home, 'snap', 'aicodezero', '1', '.config', 'appblips', 'Projects');
   const expected = saved ? join(config, 'Projects') : join(common, 'Projects');
   let app;
   try {

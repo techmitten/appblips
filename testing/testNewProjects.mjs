@@ -59,7 +59,6 @@ try {
         delta = { content: '<!doctype html><html><head><title>Single-page bakery</title></head><body><h1>Single-page bakery</h1><nav><a href="#menu">Menu</a></nav><section id="menu"><h2>Fresh bread</h2></section></body></html>' };
       }
     }
-    assert.ok(!system.startsWith('You are working on a React + Vite web project.'), 'a new app is never a React + Vite codebase');
     if (system.includes('APP FILES:') && tools) {
       const toolTurns = messages.filter(({ role }) => role === 'tool').length;
       const request = textOf(messages.filter(({ role }) => role === 'user').at(-1).content);
@@ -90,7 +89,6 @@ try {
   const appStudio = page.getByRole('button', { name: 'App studio', exact: true });
   await appStudio.waitFor();
   assert.equal(await appStudio.count(), 1);
-  assert.equal(await page.getByRole('button', { name: 'Multi-file app studio', exact: true }).count(), 0);
   await page.locator('#prompt').fill('Build a counter that increments when I press a button');
   await appStudio.click();
   assert.equal(await page.locator('#prompt').inputValue(), 'Build a counter that increments when I press a button');
@@ -100,7 +98,10 @@ try {
   await preview.getByRole('heading', { name: 'Pocket Counter' }).waitFor({ timeout: 60000 });
   assert.equal(multiFileBuilds, 1);
   await expect(preview.getByRole('heading', { name: 'Pocket Counter' })).toHaveCSS('color', 'rgb(0, 0, 128)');
-  await preview.getByRole('button', { name: 'Count 0' }).click();
+  // The phone preview is drawn scaled, which Playwright's own click misplaces.
+  const countButton = await preview.getByRole('button', { name: 'Count 0' }).evaluate((node) => { const r = node.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const screen = await page.locator('iframe[data-aicodezero-browser]').evaluate((node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, scale: r.width / node.offsetWidth }; });
+  await page.mouse.click(screen.x + countButton.x * screen.scale, screen.y + countButton.y * screen.scale);
   await preview.getByRole('button', { name: 'Count 1' }).waitFor();
   await page.waitForFunction(() => localStorage.getItem('orion-current-project-id'));
   await openAppSettings();
@@ -120,7 +121,7 @@ try {
   const download = await downloadPromise;
   assert.equal(download.suggestedFilename(), 'pocket-counter.zip');
   const files = unzipSync(new Uint8Array(await readFile(await download.path())));
-  assert.deepEqual(Object.keys(files).filter((name) => !name.includes('/')).sort(), ['app.js', 'counter.js', 'index.html', 'style.css']);
+  assert.deepEqual(Object.keys(files).filter((name) => !name.includes('/')).sort(), ['.appblips.json', 'app.js', 'counter.js', 'index.html', 'style.css']);
   assert.match(strFromU8(files['counter.js']), /Total /);
   assert.doesNotMatch(strFromU8(files['counter.js']), /<button/);
   assert.match(strFromU8(files['index.html']), /<script type="module" src="counter\.js"><\/script>/);

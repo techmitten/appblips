@@ -18,9 +18,6 @@ const TYPE_ATTR_RE = /(\stype\s*=\s*)(["']?)text\/jsx\2/i;
 
 const countNewlines = (str) => (str.match(/\n/g) || []).length;
 
-export const hasJsxScripts = (html) =>
-  typeof html === 'string' && extractInlineScripts(html, { jsx: true }).some((b) => b.type === JSX_TYPE);
-
 // Sucrase's automatic runtime imports 'react/jsx-runtime', which models often
 // leave out of the import map. Add it (or a whole React map) without adding a
 // newline, so line numbers in runtime errors still match the stored source.

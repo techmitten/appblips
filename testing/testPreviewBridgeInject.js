@@ -18,7 +18,7 @@ test('storage values with dollar patterns or placeholder names do not corrupt th
   assert.ok(srcDoc.includes(seed), 'the storage seed is not written as given');
   assert.equal(srcDoc.split(seed).length, 2, 'the storage seed appears more than once');
   assert.ok(!srcDoc.includes('__ORION_TOKEN__') && !srcDoc.includes('__ORION_INITIAL_STORAGE__'), 'a placeholder was left unfilled');
-  assert.ok(!srcDoc.includes('__ORION_PROJECT_MODE__') && !srcDoc.includes('__ORION_SOURCE_FP__ '), 'a later placeholder was left unfilled');
+  assert.ok(srcDoc.includes('var SOURCE_FP = null;') && srcDoc.includes('var desiredEnabled = true;'), 'a later placeholder was left unfilled');
   assert.ok(srcDoc.includes(token));
 });
 

@@ -88,6 +88,19 @@ test('a multi-page zip becomes flat Website Studio pages', async () => {
   assert.ok(!result.warnings.some((w) => /aren't in the zip/.test(w)), result.warnings.join('\n'));
 });
 
+test('pages and stylesheets in an older encoding keep their accents', async () => {
+  // windows-1252: one byte per letter, é is 0xE9.
+  const old = (text) => Uint8Array.from(text, (char) => char.charCodeAt(0));
+  const { files } = await importStaticZip(zip({
+    [EXPORT_MANIFEST_FILE]: buildExportManifest('website'),
+    'index.html': old('<html><head><meta charset="windows-1252"><link rel="stylesheet" href="a.css"></head><body>Café</body></html>'),
+    'a.css': old('@charset "iso-8859-1"; p::after { content: "né" }'),
+  }), { sourceName: 'old.zip' });
+  assert.match(files['index.html'], /<body>Café/);
+  assert.match(files['index.html'], /content: "né"/);
+  assert.match(files['index.html'], /<meta charset="utf-8">/);
+});
+
 // A multi-file App as Export writes it: index.html plus the stylesheet and
 // scripts the studio keeps as their own files.
 const APP_EXPORT = (studio) => ({

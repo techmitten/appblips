@@ -7,6 +7,7 @@ import {
   injectRemixWidget,
   parseRemixUrl,
 } from '../src/lib/remix.js';
+import { MAX_FILES_BYTES } from '../src/lib/pages.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 
 describe('remix utilities', () => {
@@ -90,5 +91,20 @@ describe('/api/remix handler', () => {
     const handle = createRemixApi({ fetchImpl: async () => new Response('Not found', { status: 404 }) });
     const res = await handle(new Request('http://localhost/api/remix?url=https%3A%2F%2Fno-remix.surge.sh'));
     assert.equal(res.status, 404);
+  });
+
+  it('keeps only usable files, and refuses manifests that are broken or too large', async () => {
+    const answer = async (body) => {
+      const handle = createRemixApi({ fetchImpl: async () => new Response(typeof body === 'string' ? body : JSON.stringify(body)) });
+      const res = await handle(new Request('http://localhost/api/remix?url=https%3A%2F%2Fa.surge.sh'));
+      return { status: res.status, body: await res.json() };
+    };
+    const mixed = await answer({ name: ' ', studioMode: 'codebase', files: { 'index.html': 'ok', '../evil.html': 'x', 'a/b.html': 'x', 'about.html': 5 } });
+    assert.equal(mixed.status, 200);
+    assert.deepEqual(mixed.body, { name: 'a.surge.sh', studioMode: 'app', files: { 'index.html': 'ok' }, sourceUrl: 'https://a.surge.sh' });
+    for (const bad of ['<html>', '[]', 'null', {}, { files: [] }, { files: {} }, { files: { '../x.html': 'x' } }]) {
+      assert.equal((await answer(bad)).status, 502, JSON.stringify(bad));
+    }
+    assert.equal((await answer({ files: { 'index.html': 'x'.repeat(MAX_FILES_BYTES + 1) } })).status, 413);
   });
 });
