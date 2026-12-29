@@ -1277,52 +1277,51 @@
   background: radial-gradient(circle, rgb(255 255 255 / 0.85), rgb(255 232 214 / 0.45) 26%, rgb(217 71 47 / 0.1) 46%, transparent 68%);
 }
 
-/* Fade the rings in as the planet moves. They scale with its orbit. */
+/* The rings: a flat, prerendered disc of ice and dust, tilted almost edge-on.
+   .cosmos-ring leans it and cuts out the part behind the planet (the upper
+   half of the planet's 590px disc); .cosmos-ring-disc squashes the circle
+   into an ellipse. */
 .cosmos-ring {
   position: absolute;
-  left: -26.27%;
-  top: 24.58%;
-  width: 152.54%;
-  height: 50.85%;
-  overflow: visible;
+  left: -310px;
+  top: 290px;
+  width: 1800px;
+  height: 600px;
+  clip-path: path(evenodd, "M0 0H1800V600H0ZM310 300A590 590 0 0 1 1490 300Z");
+  transform: rotate(-22deg);
   opacity: 0;
   transition: opacity 0.8s ease 0.3s;
 }
-.cosmos-ring ellipse { fill: none; }
-.cosmos-ring-band { stroke: rgb(255 255 255 / 0.06); stroke-width: 22; }
-.cosmos-ring-line { stroke: rgb(255 226 214 / 0.5); stroke-width: 1.5; }
-.cosmos-ring-line.is-inner { stroke: rgb(236 100 82 / 0.45); stroke-width: 1; }
 .has-rings .cosmos-ring { opacity: 1; }
-:root:not(.dark) .cosmos-ring-band { stroke: rgb(15 23 42 / 0.06); }
-:root:not(.dark) .cosmos-ring-line { stroke: rgb(15 23 42 / 0.34); }
-:root:not(.dark) .cosmos-ring-line.is-inner { stroke: rgb(217 71 47 / 0.45); }
-/* The rings turn while the storage step shows them. A ring seen at an angle
-   can't simply be rotated, so dashes travel along it instead. Each loop moves
-   them by exactly one dash pattern (--lap, in hundredths of the ring; the
-   px are needed for it to move smoothly), so it
-   repeats without a jump. Several per ring keep one in view, as the left of
-   the ring is off the card and the far side is behind the planet. */
-.cosmos-ring-flow { opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0s 0.5s; }
-[data-step="storage"] .cosmos-ring-flow { opacity: 1; visibility: visible; transition: opacity 1s ease 0.9s, visibility 0s; }
-.cosmos-ring-flow ellipse {
-  stroke: rgb(255 236 226);
-  stroke-linecap: round;
-  stroke-dashoffset: var(--from, 0px);
-  animation: cosmos-ring-flow var(--turn) linear infinite;
+.cosmos-ring-disc {
+  position: absolute;
+  left: 15px;
+  top: -585px;
+  width: 1770px;
+  height: 1770px;
+  background: url("../../assets/onboarding-ring.webp") center / 100% 100% no-repeat;
+  transform: scaleY(0.19);
 }
-.cosmos-ring-flow .is-dust { --lap: 10px; --turn: 7s; stroke-width: 3.5; stroke-opacity: 0.42; stroke-dasharray: 0 1.3 0 2.9 0 0.8 0 3.4 0 1.6; }
-.cosmos-ring-flow .is-dust.is-fine { --turn: 5.5s; stroke-width: 2.5; stroke-opacity: 0.3; stroke-dasharray: 0 2.3 0 1.1 0 3.7 0 0.9 0 2; }
-/* The glint is the bright front end of its tail. */
-.cosmos-ring-flow .is-tail { --lap: 25px; --turn: 6s; stroke-width: 2.5; stroke-opacity: 0.45; stroke-dasharray: 7 18; }
-.cosmos-ring-flow .is-glint { --lap: 25px; --turn: 6s; --from: -5px; stroke-width: 4.5; stroke-dasharray: 2 23; }
-.cosmos-ring-flow .is-inner { --turn: 4.5s; stroke: rgb(236 100 82); }
-.cosmos-ring-flow .is-tail.is-inner { stroke-width: 2; }
-.cosmos-ring-flow .is-glint.is-inner { stroke-width: 3.5; }
-:root:not(.dark) .cosmos-ring-flow ellipse:not(.is-inner) { stroke: rgb(15 23 42); }
-:root:not(.dark) .cosmos-ring-flow .is-inner { stroke: rgb(217 71 47); }
-@keyframes cosmos-ring-flow {
-  from { stroke-dashoffset: var(--from, 0px); }
-  to { stroke-dashoffset: calc(var(--from, 0px) - var(--lap)); }
+/* The shadow the rings cast on the planet, just below them. */
+.cosmos-ring-shadow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.8s ease 0.3s;
+}
+.has-rings .cosmos-ring-shadow { opacity: 1; }
+.cosmos-ring-shadow::before {
+  content: '';
+  position: absolute;
+  left: -295px;
+  top: -295px;
+  width: 1770px;
+  height: 1770px;
+  background: radial-gradient(closest-side, transparent 70%, rgb(8 3 2 / 0.62) 78%, rgb(8 3 2 / 0.62) 90%, transparent 100%);
+  clip-path: inset(50% 0 0);
+  transform: translate(14px, 34px) rotate(-22deg) scaleY(0.215);
 }
 
 /* The signal: pulses off the planet's surface, across the card. */
@@ -1390,8 +1389,8 @@
   .onboarding-cosmos { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cosmos-orbit, .cosmos-sun, .cosmos-ring, .cosmos-satellite { transition: none; }
-  .cosmos-ping, .cosmos-ring-flow { display: none; }
+  .cosmos-orbit, .cosmos-sun, .cosmos-ring, .cosmos-ring-shadow, .cosmos-satellite { transition: none; }
+  .cosmos-ping { display: none; }
   .cosmos-satellite > i { animation: none; opacity: 1; }
 }
 

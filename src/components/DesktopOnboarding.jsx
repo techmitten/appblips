@@ -1091,31 +1091,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           <div className="onboarding-cosmos" aria-hidden="true">
             <span className="cosmos-sun" />
             <div className="cosmos-orbit">
-              <svg className="cosmos-ring" viewBox="0 0 1800 600" focusable="false">
-                <defs>
-                  {/* The far half of the ring passes behind the planet. */}
-                  <mask id="onboarding-ring-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1800" height="600">
-                    <rect width="1800" height="600" fill="#fff" />
-                    <path d="M310 300A590 590 0 0 1 1490 300Z" fill="#000" />
-                  </mask>
-                </defs>
-                <g transform="rotate(-22 900 300)" mask="url(#onboarding-ring-mask)">
-                  <ellipse className="cosmos-ring-band" cx="900" cy="300" rx="880" ry="156" />
-                  <ellipse className="cosmos-ring-line" cx="900" cy="300" rx="810" ry="140" />
-                  <ellipse className="cosmos-ring-line is-inner" cx="900" cy="300" rx="740" ry="126" />
-                  {/* What makes the rings turn on the storage step: dust in the
-                      band and glints on the lines. pathLength makes each
-                      lap 100 units, so the CSS dashes loop without a jump. */}
-                  <g className="cosmos-ring-flow">
-                    <ellipse className="is-dust" pathLength="100" cx="900" cy="300" rx="884" ry="157" />
-                    <ellipse className="is-dust is-fine" pathLength="100" cx="900" cy="300" rx="875" ry="154" />
-                    <ellipse className="is-tail" pathLength="100" cx="900" cy="300" rx="810" ry="140" />
-                    <ellipse className="is-glint" pathLength="100" cx="900" cy="300" rx="810" ry="140" />
-                    <ellipse className="is-tail is-inner" pathLength="100" cx="900" cy="300" rx="740" ry="126" />
-                    <ellipse className="is-glint is-inner" pathLength="100" cx="900" cy="300" rx="740" ry="126" />
-                  </g>
-                </g>
-              </svg>
+              <span className="cosmos-ring-shadow" />
+              <div className="cosmos-ring"><span className="cosmos-ring-disc" /></div>
               {step === 'ai' && slide.dir === 'forward' && <span className="cosmos-ping"><i /><i /><i /></span>}
             </div>
             <span className="cosmos-satellite"><i /></span>
