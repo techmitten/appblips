@@ -1,0 +1,94 @@
+---
+title: "Work with the AI"
+sidebarTitle: "Use the AI"
+description: "Ask questions about a PDF, let the AI suggest changes you approve one by one, or have it write a new document."
+---
+
+The **AI** panel on the right is a chat about your document. The AI can answer questions, suggest changes and write new pages. It never changes your document on its own: you decide on every suggestion.
+
+You need an [AI provider](/ai-providers) and its API key. Your provider bills you for what you use, and long documents use more.
+
+## Ask about your document
+
+Type a question and press **Enter**. For example:
+
+- "Summarize this in five sentences."
+- "When does this contract end, and how do I cancel it?"
+- "Explain section 4 in plain words."
+
+The AI can be wrong. For anything important, such as a contract, check its answer against the document.
+
+## Ask for changes
+
+<Steps>
+  <Step title="Say what you want">
+    For example: "Move the deposit date back a week and redact the phone numbers."
+  </Step>
+  <Step title="Look at the suggestions">
+    Each one is listed in the panel and marked on the page with a dashed outline. Click a suggestion to jump to it.
+  </Step>
+  <Step title="Accept or reject">
+    Click the check mark to accept a suggestion, or the cross to reject it. **Accept all** and **Reject all** handle the whole list at once.
+  </Step>
+</Steps>
+
+<Frame caption="Three suggestions waiting for a decision. Nothing has changed in the document yet.">
+  <img src="/images/screens/document-ai.webp" alt="The AI panel lists a text change and two redactions, each with a reject and accept button, and the page shows dashed outlines in the same places" width="1440" height="900" />
+</Frame>
+
+Long texts are shortened in the list. To read the full new wording, accept the suggestion and look at the page. If you don't like it, press `Ctrl+Z`.
+
+Suggestions you haven't decided on are kept with the project, but they aren't in the exported file.
+
+### Things to try
+
+| You want to | Try writing |
+| --- | --- |
+| Correct a text | "Fix spelling and grammar mistakes. Don't change the style." |
+| Update details | "Change every 2026 date to the same day in 2027." |
+| Shorten | "Make the introduction half as long." |
+| Translate | "Translate page 1 into Spanish." |
+| Mark things | "Highlight every deadline and amount." |
+| Hide private details | "Redact all phone numbers, email addresses and account numbers." |
+| Fill in a form | "Fill in the form. My name is Sam Reed and I live at 12 Mill Lane, York." |
+| Make a form | "Add text boxes for name, date and email under the last paragraph." |
+| Tidy pages | "Delete the empty pages and move the summary to the front." |
+| Add pages | "Add a cover page with the title and today's date." |
+
+<Tip>
+  Name the page or section, and say what should stay the same. "On page 2, shorten the paragraph about payment" works better than "make it shorter".
+</Tip>
+
+## Write a new document
+
+On the home page, choose **Document**, describe what you need and press **Enter**. You can also write to the AI panel in a blank document.
+
+A good description says what the document is for, who will read it and what must be in it:
+
+> A one-page quote for repainting a shop front. From Reed Painters to Hearth & Crumb Bakery. Include a table with preparation, two coats of paint and cleaning up, with prices and a total. Friendly but professional. Prices are valid for 30 days.
+
+The AI uses headings, paragraphs, lists, tables and dividing lines. It puts details it doesn't know in square brackets, such as **[your phone number]**. Look for those and fill them in before you send the document.
+
+The result is an ordinary document. Edit it yourself, or keep asking the AI for changes.
+
+## What the AI can't do
+
+- **Read scans or pictures.** It works with text. If you can't select the words with your mouse, the AI can't see them either.
+- **Add pictures, drawings or shapes**, or sign for you.
+- **Make single words bold.** A text's look applies to the whole paragraph.
+- **Help with forgeries.** It turns down requests to make or fake IDs, certificates, bank statements, prescriptions and similar papers, or to change a document from someone else so it passes as genuine. Everyday paperwork, such as your own contracts, letters and invoices, is fine.
+
+## What the AI sees
+
+- **Your AI provider** gets your messages and the text of the pages the AI reads, including what's in their form fields. It opens the pages it needs for your request, which can be all of them. The PDF file itself isn't sent.
+- **AppBlips's content check** gets the message you type, as in the other studios. It doesn't get your document's text. See [Content checks](/self-hosting/configuration#content-checks) if you run your own copy.
+
+Not allowed to share a document with an AI company? Then don't use the AI panel with it. Every other tool works without it.
+
+<Note>
+  If you've marked something for redaction but haven't exported yet, it's still in the project, and the AI can still read it. To keep private details away from the AI, redact and export first, then open the exported file as a new document.
+</Note>
+
+## Stop a reply
+
+Click the square button to stop. Suggestions made so far stay in the list, so you can still accept or reject them.

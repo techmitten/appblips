@@ -39,8 +39,20 @@
               "features/publishing",
               "features/importing-sites",
               "features/agent",
-              "features/documents",
               "features/cancel-or-delete"
+            ]
+          },
+          {
+            "group": "Document studio",
+            "pages": [
+              "features/documents",
+              "documents/editing",
+              "documents/forms-and-signing",
+              "documents/pages",
+              "documents/redacting",
+              "documents/ai",
+              "documents/exporting",
+              "documents/help"
             ]
           },
           {

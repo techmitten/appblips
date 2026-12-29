@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { seedProjects } from './docsScreenshots/fixtures.js';
+import { documentPdf, fakeDocumentAi } from './docsScreenshots/documentPdf.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = process.env.DOCS_SHOTS_OUT ? path.resolve(process.env.DOCS_SHOTS_OUT) : path.join(root, 'docs/images/screens');
@@ -83,6 +84,29 @@ async function openSettings(page, tab) {
   await dialog.getByRole('tab', { name: tab, exact: true }).click().catch(() => dialog.getByRole('button', { name: tab, exact: true }).first().click());
   await settle(page, 800);
   return dialog;
+}
+
+// The Document studio with the sample PDF open.
+async function openDocument(browser) {
+  const page = await openPage(browser, { viewport: { width: 1440, height: 900 } });
+  await fakeDocumentAi(page);
+  await page.getByRole('button', { name: 'Document studio', exact: true }).click();
+  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(await documentPdf());
+  await page.locator('.doc-page canvas[data-ready="true"]').first().waitFor();
+  await page.locator('.doc-text-area').first().waitFor();
+  await settle(page, 1500);
+  const textBox = async (words) => {
+    // Found by searching, which marks exactly those words.
+    await page.keyboard.press('Control+f');
+    await page.getByLabel('Find in document').fill(words);
+    await page.locator('.doc-found').first().waitFor();
+    const box = await page.locator('.doc-found').first().boundingBox();
+    await page.keyboard.press('Escape');
+    await settle(page, 200);
+    return box;
+  };
+  const drag = async (from, to) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2); await page.mouse.move(...to); await page.mouse.up(); await settle(page, 200); };
+  return { page, textBox, drag };
 }
 
 // A clip around several elements, padded and kept inside the viewport.
@@ -239,6 +263,94 @@ const shots = {
     await page.getByRole('button', { name: /^Agent/ }).first().click();
     await settle(page, 1200);
     await save(page, 'agent-studio');
+    return page;
+  },
+
+  async 'document-start'(browser) {
+    const page = await openPage(browser, { railOpen: true });
+    await page.getByRole('button', { name: 'Document studio', exact: true }).click();
+    await settle(page, 1200);
+    await save(page, 'document-start');
+    return page;
+  },
+
+  async 'document-editor'(browser) {
+    const { page, textBox, drag } = await openDocument(browser);
+    const marked = await textBox('freshly baked on the day');
+    await page.keyboard.press('h');
+    await drag([marked.x + 1, marked.y + 6], [marked.x + marked.width - 1, marked.y + 6]);
+    await page.keyboard.press('v');
+    const text = await textBox('A deposit of');
+    await page.mouse.click(text.x + 20, text.y + 6);
+    await settle(page);
+    await save(page, 'document-editor');
+    return page;
+  },
+
+  async 'document-ai'(browser) {
+    const { page } = await openDocument(browser);
+    await page.getByLabel('Message the AI').fill('Move the deposit date back a week and redact the phone numbers');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByText('3 suggested changes').waitFor();
+    await page.getByText(/Check each one/).waitFor();
+    await save(page, 'document-ai');
+    return page;
+  },
+
+  async 'document-redact'(browser) {
+    const { page, textBox, drag } = await openDocument(browser);
+    for (const words of ['555-0142', 'maya@example.com', '555-0199']) {
+      const box = await textBox(words);
+      await page.keyboard.press('r');
+      await drag([box.x - 1, box.y], [box.x + box.width + 1, box.y + box.height]);
+      await page.keyboard.press('v');
+    }
+    await page.locator('[data-op-type="redact"]').first().click();
+    await settle(page);
+    await save(page, 'document-redact');
+    return page;
+  },
+
+  async 'document-forms'(browser) {
+    const { page, textBox, drag } = await openDocument(browser);
+    const line = await textBox('By signing below');
+    const [x, y] = [line.x, line.y + 30];
+    const field = async (kind, from, to, name) => {
+      await page.getByRole('button', { name: 'Form fields' }).click();
+      await page.getByRole('menuitem', { name: kind }).click();
+      await drag(from, to);
+      await page.locator('.doc-prop input[type="text"]').first().fill(name);
+    };
+    await field('Text box', [x, y], [x + 190, y + 24], 'Full name');
+    await field('Checkbox', [x, y + 38], [x + 15, y + 53], 'I agree');
+    await page.getByRole('button', { name: 'Add text', exact: true }).click();
+    await page.mouse.click(x + 24, y + 38);
+    await page.getByLabel('Edit text').fill('I agree to the terms');
+    await page.mouse.click(x + 300, y + 90);
+    await field('Dropdown', [x + 215, y], [x + 390, y + 24], 'Payment method');
+    await settle(page);
+    await save(page, 'document-forms');
+    return page;
+  },
+
+  async 'document-pages'(browser) {
+    const { page } = await openDocument(browser);
+    await page.getByRole('button', { name: 'Page 2', exact: true }).click();
+    await page.keyboard.down('Control');
+    await page.getByRole('button', { name: 'Page 3', exact: true }).click();
+    await page.keyboard.up('Control');
+    await settle(page);
+    await save(page, 'document-pages', await around(page, [page.locator('.doc-thumbs')], 0));
+    return page;
+  },
+
+  async 'document-export'(browser) {
+    const { page } = await openDocument(browser);
+    await page.getByRole('button', { name: 'Export', exact: true }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Export' });
+    await dialog.getByLabel('Protect with a password').check();
+    await settle(page);
+    await save(page, 'document-export', await around(page, [dialog], 24));
     return page;
   },
 };

@@ -1,68 +1,90 @@
 ---
 title: "Document studio"
-sidebarTitle: "Document studio"
-description: "Edit PDFs, fill in and create forms, sign, redact, and export to PDF, Word or pictures. The AI can suggest changes or write a new document."
+sidebarTitle: "Overview"
+description: "Open a PDF and change it, or describe a document and let the AI write it. Edit text, fill in forms, sign, redact and export, all in AppBlips."
 ---
 
-The **Document studio** is a PDF editor. Open a PDF and change it, or describe a document and let the AI write it. Your PDFs are edited on your own device: nothing is uploaded unless you use the AI.
+The **Document studio** is a PDF editor. Open a PDF to change its text, fill in a form, sign it, black out private details or rearrange its pages. You can also ask the AI for help, or have it write a new document for you.
 
-## Start a document
+Editing a PDF by hand is free and needs no API key. Only the AI needs an [AI provider](/ai-providers).
 
-On the home page, click **Document** in the studio bar above the prompt box. Then:
+<Frame caption="The Document studio. Pages on the left, your document in the middle, the AI and the selected item's options on the right.">
+  <img src="/images/screens/document-editor.webp" alt="A catering agreement open in the Document studio, with one paragraph selected, a highlighted phrase, the page list on the left and text options on the right" width="1440" height="900" />
+</Frame>
 
-- Click **Open PDF**, or drop a PDF on the page. If it has a password, AppBlips asks for it.
-- Click **Blank page** to start from nothing.
-- Or describe a document, such as "a one-page project proposal", and press **Enter**. The AI writes it, and you can edit the result like any other PDF.
+## Open or start a document
 
-A document saves itself as a project while you work. Find it again under **Projects**. A document project can hold up to 50 MB of PDFs.
+On the home page, click **Document** in the row of studio buttons above the prompt box. Then choose how to start.
 
-## Edit a page
+<Tabs>
+  <Tab title="Open a PDF">
+    Click **Open PDF** and pick a file, or drag a PDF onto the page.
 
-| Tool | What it does |
+    If the PDF has a password, AppBlips asks for it. The password is never saved, so you're asked again each time you open the project.
+  </Tab>
+  <Tab title="Start with a blank page">
+    Click **Blank page**. You get one empty A4 page to add text, pictures and form fields to.
+  </Tab>
+  <Tab title="Let the AI write it">
+    Describe the document in the prompt box, such as "a one-page proposal for repainting a shop front, with a price table", and press **Enter**.
+
+    The AI writes and lays out the pages. You can then edit them like any other PDF. See [Write a new document](/documents/ai#write-a-new-document).
+  </Tab>
+</Tabs>
+
+<Frame caption="The Document tab on the home page.">
+  <img src="/images/screens/document-start.webp" alt="The home page with the Document tab selected, the prompt box, and the Open PDF and Blank page buttons below it" width="1280" height="800" />
+</Frame>
+
+## Find your way around
+
+| Part of the screen | What it's for |
 | --- | --- |
-| **Select and edit** (V) | Click text to select it and double-click to change it. Drag a selected item to move it, and drag its corners to resize it. Its options are under **Selected** in the side panel. |
-| **Add text** (T) | Click where the text should go. |
-| **Highlight** (H) | Drag over words to mark them. |
-| **Draw** (D), **Shapes** | Draw by hand, or add rectangles, ellipses, lines and arrows. |
-| **Add a picture**, **Sign** | Place a picture, or a signature that you draw, type or pick from a file. |
-| **Add a link** | Make an area of the page clickable. |
-| **Form fields** | Add text boxes, checkboxes and dropdowns that others can fill in. Fields already in the PDF can be filled in right on the page. |
-| **Redact** (R) | Remove what is under a box for good. |
+| **Top row** | The document's name (click it to rename), the page number, zoom, **Find** and **Export**. |
+| **Tools row** | **Undo**, **Redo** and all the editing tools. Point at a button to see its name. |
+| **Pages**, on the left | Every page in small. Click one to go to it, or [rearrange pages](/documents/pages). |
+| **AI**, on the right | [Ask about the document or for changes](/documents/ai). |
+| **Selected**, on the right | Options for whatever you've clicked on the page, such as its font or color. |
 
-Undo and redo with **Ctrl+Z** and **Ctrl+Y**, find text with **Ctrl+F**, and zoom with **Ctrl** and the mouse wheel. On a Mac, use **Cmd**.
+The buttons at both ends of the top row hide and show the side panels. On a phone, the panels start hidden and slide over the page. Swipe the tools row sideways to reach every tool.
 
-Changed text uses the closest of three built-in fonts, because most PDFs hold only the letters they already use. It can look slightly different from the text around it. You can add Latin, Greek, Cyrillic and Hebrew letters.
+## What do you want to do?
 
-## Redact
+<CardGroup cols={2}>
+  <Card title="Edit text and add things" icon="pen-to-square" href="/documents/editing">
+    Change wording, add text and pictures, highlight, draw and link.
+  </Card>
+  <Card title="Fill in, create and sign forms" icon="signature" href="/documents/forms-and-signing">
+    Type into a form, add your own fields, or place a signature.
+  </Card>
+  <Card title="Arrange pages" icon="copy" href="/documents/pages">
+    Move, turn, delete, merge and split pages.
+  </Card>
+  <Card title="Redact private details" icon="eye-slash" href="/documents/redacting">
+    Remove names, numbers and pictures for good.
+  </Card>
+  <Card title="Work with the AI" icon="wand-magic-sparkles" href="/documents/ai">
+    Get summaries, corrections and whole new documents.
+  </Card>
+  <Card title="Export" icon="file-export" href="/documents/exporting">
+    Save as PDF, Word or pictures, with a password if you like.
+  </Card>
+</CardGroup>
 
-Drag a box over what must go. In the exported PDF, the words under it are deleted, not covered. The export also removes hidden copies of the text: the title and description, bookmarks and accessibility tags. If a box covers part of a picture or a drawing, that whole page becomes a picture, so nothing can be recovered from it. AppBlips checks the result and stops the export if text is still readable under a box.
+## Where your documents are kept
 
-<Warning>
-  Redaction happens when you export. The project itself keeps the original PDF, so share the exported file, not a project backup.
-</Warning>
+Your document saves itself as a project a moment after each change. There's no save button. To open it again, click **Projects** in the side panel. To leave the editor, click **Exit**.
 
-## Pages
+- **Your original file is never changed.** AppBlips keeps its own copy. To get a PDF with your changes, [export it](/documents/exporting).
+- **PDFs stay on your device.** In the desktop app they're in your projects folder, and in the browser version they're in your browser. Only the AI sends anything out, and you can edit without it. See [What the AI sees](/documents/ai#what-the-ai-sees).
+- **Undo lasts while the document is open.** After you close it, your edits stay but the undo steps are gone.
+- **Backups include your PDFs.** Use **Settings → Data → Export all projects**. **Download all projects as a .zip** leaves documents out.
+- **Deleting the project deletes its PDFs.** In the desktop app, the project's folder goes to your system's trash where there is one.
 
-The page list on the left shows every page. Drag a page to move it. Hold **Ctrl** or **Shift** while clicking to pick several, then turn, duplicate or delete them, or save them as a new PDF. **Blank** and **Add PDF** insert pages after the picked ones. Form fields in a PDF you add become plain content.
+<Tip>
+  In the browser version, clearing your browser's data also deletes your documents. Export the ones you need.
+</Tip>
 
-## Use the AI
+One document project can hold up to 50 MB of PDFs, including any you add to it.
 
-Open the **AI** panel and ask about the document or for changes, such as "Fix spelling mistakes" or "Redact all phone numbers". Every change is a suggestion: it is marked on the page and listed in the panel, and nothing happens until you accept it.
-
-The AI uses the provider you chose in [Settings → AI](/ai-providers). The text of the pages it reads is sent to that provider, together with your message. It can't read scanned pages, because they have no text.
-
-Check the AI's redaction suggestions yourself before you export. It can miss something.
-
-## Export
-
-Click **Export** and choose a format:
-
-- **PDF**, with a password if you want one. AppBlips can't recover the password.
-- **Word**: paragraphs, headings, simple tables and pictures. Complex layouts will look different.
-- **PNG** or **JPEG**: one picture per page, in a zip file when there are several.
-
-## Good to know
-
-- **Sign** places a picture of your signature. It is not a certificate-based digital signature. Changing a PDF that carries one makes that signature invalid.
-- If the author of a PDF doesn't allow changes, you need its owner password to edit it.
-- Passwords are never saved. AppBlips asks again when you reopen a protected document.
+If something doesn't work, see [Shortcuts and help](/documents/help).

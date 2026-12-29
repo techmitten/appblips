@@ -1,0 +1,115 @@
+---
+title: "Document studio shortcuts and help"
+sidebarTitle: "Shortcuts and help"
+description: "Keyboard shortcuts for the PDF editor, and answers when a PDF won't open, edit or export as you expect."
+---
+
+## Keyboard shortcuts
+
+On a Mac, use `Cmd` instead of `Ctrl`.
+
+| Tools | |
+| --- | --- |
+| `V` | Select and edit |
+| `T` | Add text |
+| `H` | Highlight |
+| `D` | Draw |
+| `R` | Redact |
+| `Esc` | Back to Select and edit |
+
+| Editing | |
+| --- | --- |
+| `Enter` | Edit the selected text |
+| `Ctrl+Enter` | Finish typing |
+| `Esc` | Stop typing without changing anything |
+| `Delete` | Remove the selected item |
+| `Ctrl+D` | Duplicate the selected item |
+| Arrow keys | Move the selected item a little (`Shift` for more) |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
+
+| Getting around | |
+| --- | --- |
+| `Ctrl+F` | Find text |
+| `Ctrl++` / `Ctrl+-` | Zoom in / out |
+| `Ctrl` + mouse wheel | Zoom |
+| `Alt+↑` / `Alt+↓` | Move the page you clicked in the page list |
+
+Letter shortcuts work when you're not typing in a text or a box.
+
+## Opening a PDF
+
+<AccordionGroup>
+  <Accordion title="It asks for a password I don't have">
+    Ask the person who sent the file. AppBlips can't open a protected PDF without it.
+  </Accordion>
+  <Accordion title="&quot;The author of this PDF doesn't allow changing it&quot;">
+    Some PDFs can be read by anyone but only changed with a second password, the **owner password**. AppBlips respects that. Ask the author for that password, or for a version you can edit.
+  </Accordion>
+  <Accordion title="&quot;This file can't be read as a PDF. It may be damaged.&quot;">
+    The download may have stopped halfway, or the file may be something else with a `.pdf` name. Try opening it in your browser. If that doesn't work either, get a new copy.
+  </Accordion>
+  <Accordion title="&quot;A document project can hold up to 50 MB of PDFs.&quot;">
+    Large PDFs are usually full of big pictures. Make the file smaller with a PDF compression tool, or split it and work on the parts as separate projects.
+  </Accordion>
+  <Accordion title="&quot;This document can't be opened&quot; for a saved project">
+    The message below it says why. If a PDF is missing from the project's storage, the browser's data may have been cleared, or files removed from the projects folder. Restore the project from a backup with **Settings → Data → Import projects**, or start again from your original PDF.
+  </Accordion>
+</AccordionGroup>
+
+## Editing
+
+<AccordionGroup>
+  <Accordion title="I can't click or change the text">
+    First choose **Select and edit** (`V`). If no outline appears around the words, the page is probably a scan: a photo of paper, with no real text in it. You can cover the old words with a white filled rectangle (**Shapes**) and write new ones on top with **Add text**.
+
+    Covering isn't the same as removing. For private details, use [**Redact**](/documents/redacting).
+  </Accordion>
+  <Accordion title="A text can be selected but has no Edit button">
+    It's turned sideways or slanted, or it's the hidden text layer of a scan. You can highlight, redact or delete it, but not retype it.
+  </Accordion>
+  <Accordion title="Text I changed runs into the text below">
+    Other paragraphs don't move out of the way. Shorten the text, choose a smaller **Size**, lower the **Line height**, or drag the paragraph below it further down.
+  </Accordion>
+  <Accordion title="Some characters were left out">
+    The built-in fonts have Latin, Greek, Cyrillic and Hebrew letters and common symbols. Emoji and other scripts can't be added to a PDF.
+  </Accordion>
+  <Accordion title="One sentence is split into several pieces">
+    PDFs don't store paragraphs, so AppBlips works them out from the spacing. Now and then it splits one in two, or joins two that belong apart. Edit the pieces one by one.
+  </Accordion>
+</AccordionGroup>
+
+## Using the AI
+
+<AccordionGroup>
+  <Accordion title="The AI says it can't read a page">
+    The page is a scan or a picture, so it has no text. AppBlips can't turn pictures of text into text. Run the file through a text recognition (OCR) tool first, then open the result.
+  </Accordion>
+  <Accordion title="&quot;This request may violate our Terms of Use&quot;">
+    The check that runs before each request turned it down. That happens with papers such as IDs, certificates or bank statements, and with changes that would make someone else's document look genuine. If it's a mistake, reword the request to say what it's for, or contact us through **Help → Contact**.
+  </Accordion>
+  <Accordion title="Changes &quot;no longer fit the document&quot;">
+    You changed or deleted that part after the AI made its suggestion, so it was left out. Ask again and the AI reads the document as it is now.
+  </Accordion>
+  <Accordion title="Errors about a key, credit or limits">
+    These come from your AI provider. See [AI and build errors](/reference/troubleshooting#ai-and-build-errors).
+  </Accordion>
+</AccordionGroup>
+
+## Exporting
+
+<AccordionGroup>
+  <Accordion title="&quot;The redaction on page … could not be made permanent&quot;">
+    AppBlips could still read text under a box, so it didn't create a file. Make the box a little larger, or delete that text with **Select and edit**, and export again.
+  </Accordion>
+  <Accordion title="The Word file looks different from my PDF">
+    That's expected with complex pages. See [Word files](/documents/exporting#word-files). If the look matters more than editing, send the PDF.
+  </Accordion>
+  <Accordion title="Exporting takes a long time">
+    Long documents, 300 dpi pictures and redactions on pages with pictures take the longest. Keep the window open until it's done.
+  </Accordion>
+  <Accordion title="A field &quot;takes at most … characters&quot;">
+    The form's author set a limit on that field. Shorten what you typed in it.
+  </Accordion>
+</AccordionGroup>
+
+Still stuck? See [Find the error details](/reference/troubleshooting#find-the-error-details), or use **Help → Contact** in the side panel.

@@ -1,0 +1,70 @@
+---
+title: "Redact private details"
+sidebarTitle: "Redact"
+description: "Remove names, phone numbers, account details or pictures from a PDF for good, so nobody can uncover them."
+---
+
+Redacting removes something from a document so it can't be recovered. A black rectangle drawn in an ordinary editor often only covers the words, and anyone can still copy them from underneath. In the Document studio, the exported PDF no longer contains them.
+
+## Redact something
+
+<Steps>
+  <Step title="Click Redact">
+    It's in the tools row. You can also press `R`.
+  </Step>
+  <Step title="Drag a box over what has to go">
+    Cover each word completely. The tool stays on, so you can mark several places in a row.
+  </Step>
+  <Step title="Check your boxes">
+    You can still see faintly through the boxes in the editor, so you can check what's under them. Choose **Select and edit** to move, resize or delete a box.
+  </Step>
+  <Step title="Export">
+    Click **Export** and choose a format. The words are removed now. In the exported file, the boxes are solid black.
+  </Step>
+</Steps>
+
+<Frame caption="Two phone numbers and an email address marked for redaction.">
+  <img src="/images/screens/document-redact.webp" alt="Black boxes over two phone numbers and an email address in the editor, with an explanation of redaction in the panel on the right" width="1440" height="900" />
+</Frame>
+
+To redact a whole paragraph, click it with **Select and edit**, then click **Redact** under **Selected**.
+
+<Warning>
+  Share the **exported file**, not the project. The project keeps your original PDF with everything still in it, and so does a backup made with **Export all projects**.
+</Warning>
+
+## Find everything that has to go
+
+The same name or number often appears more than once.
+
+- Press `Ctrl+F` and search for it. AppBlips shows every place in the text.
+- Or [ask the AI](/documents/ai), for example "Redact all phone numbers and email addresses". It marks each one for you to approve. The AI can miss something, so look through the pages yourself too.
+
+Neither can read scans or pictures. Check those by eye.
+
+## What gets removed
+
+- **The words under each box**, including invisible text, such as the hidden text layer of a scan.
+- **Anything you added** under a box, such as text or pictures.
+- **Form fields and comments** a box touches, with everything written in them.
+- **Hidden copies** elsewhere in the file: its old title and description, bookmarks, attached files and the tags that screen readers use. Removing those tags makes the PDF less accessible to people who use a screen reader.
+
+AppBlips then checks the finished file. If text can still be read under a box, it stops and doesn't export.
+
+<AccordionGroup>
+  <Accordion title="Why did a page turn into a picture?">
+    When a box covers part of a picture or a drawing, AppBlips turns that whole page into a picture with the box painted in. That way nothing can be recovered from it. The page looks the same, but its text can no longer be selected or searched. Other pages aren't affected.
+  </Accordion>
+  <Accordion title="Can someone guess what was there?">
+    The length of a box can give a hint about a short word or a name. Draw it a little longer than the word, as long as it doesn't cover anything you want to keep. Also read the text around it: "the CEO, ▇▇▇▇" still says who it is.
+  </Accordion>
+  <Accordion title="Does the document's name matter?">
+    Yes. The project's name becomes the file name and the title inside the PDF. If the name gives something away, change it before you export: click it in the top row.
+  </Accordion>
+</AccordionGroup>
+
+## Before you send it
+
+1. Open the exported file, not the project.
+2. Search it for the names and numbers you removed.
+3. Look through every page, including headers, footers and pictures.

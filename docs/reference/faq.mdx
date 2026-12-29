@@ -17,6 +17,10 @@ Short answers to the questions people ask most.
     AppBlips doesn't build native phone apps or apps that need their own server. To save what visitors send, such as RSVPs or votes, try the [Google Sheets Backend](/features/connectors#google-sheets-backend) extension.
   </Accordion>
 
+  <Accordion title="Can AppBlips edit PDFs?">
+    Yes, in the [Document studio](/features/documents). You can change text, fill in and create forms, sign, redact, and merge or split pages, then export to PDF, Word or pictures. Editing by hand needs no API key. The AI can suggest changes or write a new document.
+  </Accordion>
+
   <Accordion title="Do I need to know how to code?">
     No. If you can describe what you want, you can build it. If you do code, you can read, change and export everything AppBlips writes. Clear, specific prompts give better first results.
   </Accordion>
@@ -53,7 +57,7 @@ Short answers to the questions people ask most.
 
 <AccordionGroup>
   <Accordion title="Do I need an API key?">
-    Yes. An API key is a secret code from an AI provider that lets AppBlips use your account there. Paste it into AppBlips once. See [Choose an AI provider](/ai-providers).
+    Yes, for anything the AI does. Only editing PDFs by hand in the [Document studio](/features/documents) works without one. An API key is a secret code from an AI provider that lets AppBlips use your account there. Paste it into AppBlips once. See [Choose an AI provider](/ai-providers).
   </Accordion>
 
   <Accordion title="Which AI providers can I use?">
@@ -107,7 +111,7 @@ Short answers to the questions people ask most.
 
     **Always, or as part of normal use**
 
-    - **Your AI provider** (the one in **Settings → AI**): receives your prompts, your project's code and any images you attach, to build your app.
+    - **Your AI provider** (the one in **Settings → AI**): receives your prompts, your project's code and any images you attach, to build your app. In the [Document studio](/documents/ai#what-the-ai-sees), it receives your messages and the text of the pages the AI reads, never when you edit without the AI.
     - **The AppBlips server** (browser version): the server the page was opened from. For a copy you run yourself, that's your own computer. On web.appblips.com it's AppBlips's server. AI requests and Tavily and Pixabay searches go straight from your browser to those services, not through the server. The server runs photo library searches (Unsplash) and passes on Publish (Surge) and Pollinations requests, which those services don't accept from a browser. It doesn't store your projects or keys.
     - **GitHub:** to check for new versions at startup and every hour. The AppImage also downloads updates from there. Turn this off in **Settings → Workspace → Check for updates**. The Snap version checks the Snap Store instead, and the Microsoft Store version only checks GitHub for announcements. web.appblips.com doesn't check, since it always runs the latest version.
     - **AppBlips website (appblips.com):** the app checks the date of the Privacy Policy and Terms of Service so it can ask you to agree again if they change. Links to the policies open there.
