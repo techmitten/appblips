@@ -1,6 +1,5 @@
 // The slide tour on computers, tablets and phones, and the "Your build is ready" toast.
 // Run against the local dev server: TOUR_TEST_URL=http://127.0.0.1:5175 node testing/testGuidedTour.js
-// Only some of it, while working on a change: node testing/testGuidedTour.js slides-1440x900 (or slides, setup, ready, 390x844)
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
@@ -401,29 +400,26 @@ async function testBuildReady(browser, viewport) {
   await context.close();
 }
 
-const only = process.argv.slice(2);
 const browser = await chromium.launch({ headless: true });
 try {
   // Each has its own context, so a few can run side by side (more than that
   // only slows a small machine down). The long ones go first.
-  const allRuns = [
-    ['slides-1440x900', () => testSlides(browser, { width: 1440, height: 900, hasTouch: false })],
-    ['slides-1024x768', () => testSlides(browser, { width: 1024, height: 768, hasTouch: false })],
-    ['slides-768x1024', () => testSlides(browser, { width: 768, height: 1024, hasTouch: true })],
-    ['slides-390x844', () => testSlides(browser, { width: 390, height: 844, hasTouch: true })],
-    ['slides-360x640', () => testSlides(browser, { width: 360, height: 640, hasTouch: true })],
-    ['slides-667x375', () => testSlides(browser, { width: 667, height: 375, hasTouch: true })],
-    ['setup-1440x900', () => testAfterSetup(browser, { width: 1440, height: 900, reducedMotion: 'no-preference' })],
-    ['setup-1024x768', () => testAfterSetup(browser, { width: 1024, height: 768, reducedMotion: 'reduce', skip: true })],
-    ['setup-390x844', () => testAfterSetup(browser, { width: 390, height: 844, reducedMotion: 'reduce' })],
-    ['ready-390x844', () => testBuildReady(browser, { width: 390, height: 844, hasTouch: true })],
-    ['ready-667x375', () => testBuildReady(browser, { width: 667, height: 375, hasTouch: true })],
+  const runs = [
+    () => testSlides(browser, { width: 1440, height: 900, hasTouch: false }),
+    () => testSlides(browser, { width: 1024, height: 768, hasTouch: false }),
+    () => testSlides(browser, { width: 768, height: 1024, hasTouch: true }),
+    () => testSlides(browser, { width: 390, height: 844, hasTouch: true }),
+    () => testSlides(browser, { width: 360, height: 640, hasTouch: true }),
+    () => testSlides(browser, { width: 667, height: 375, hasTouch: true }),
+    () => testAfterSetup(browser, { width: 1440, height: 900, reducedMotion: 'no-preference' }),
+    () => testAfterSetup(browser, { width: 1024, height: 768, reducedMotion: 'reduce', skip: true }),
+    () => testAfterSetup(browser, { width: 390, height: 844, reducedMotion: 'reduce' }),
+    () => testBuildReady(browser, { width: 390, height: 844, hasTouch: true }),
+    () => testBuildReady(browser, { width: 667, height: 375, hasTouch: true }),
   ];
-  const runs = allRuns.filter(([name]) => !only.length || only.some((part) => name.includes(part)));
-  if (!runs.length) throw new Error(`No case matches ${only.join(' ')}. Cases: ${allRuns.map(([name]) => name).join(', ')}`);
   const results = [];
   const worker = async () => {
-    while (runs.length) results.push(...await Promise.allSettled([runs.shift()[1]()]));
+    while (runs.length) results.push(...await Promise.allSettled([runs.shift()()]));
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   const failed = results.filter((result) => result.status === 'rejected');
