@@ -25,7 +25,7 @@ assert.notEqual(HOME_TOUR_KEY, TOUR_KEY);
 // Slide tour (computers and tablets): every slide has a scene, and a
 // touch-only device, which has no preview size switch, skips that one.
 const scenes = readFileSync('src/components/tour/TourScenes.jsx', 'utf8').match(/const SCENES = \{([^}]+)\}/)[1];
-const slideIds = ['describe', 'studios', 'build', 'refine', 'devices', 'versions', 'share', 'yours'];
+const slideIds = ['studios', 'describe', 'build', 'refine', 'devices', 'versions', 'share', 'yours'];
 assert.deepEqual(buildSlideTourSteps().map((step) => step.id), slideIds);
 assert.deepEqual(buildSlideTourSteps({ isForcedMobile: true }).map((step) => step.id), slideIds.filter((id) => id !== 'devices'));
 for (const step of buildSlideTourSteps()) {
@@ -34,17 +34,17 @@ for (const step of buildSlideTourSteps()) {
 }
 // Narration files exist, and the app's own server sends them as audio (it
 // also sends nosniff, so an unknown type wouldn't play).
-assert.equal(buildSlideTourSteps()[0].audio, '/tour_audio/1.mp3');
+assert.equal(buildSlideTourSteps().find((step) => step.id === 'describe').audio, '/tour_audio/1.mp3');
 for (const { id, audio } of buildSlideTourSteps().filter((step) => step.audio)) {
   assert.ok(existsSync(`public${audio}`), `${id} narration file exists`);
   assert.match(MIME_TYPES[extname(audio)] || '', /^audio\//, `${id} narration is served as audio`);
 }
 assert.ok(SLIDE_TOUR_INTRO.title && SLIDE_TOUR_INTRO.body, 'introduction has words');
 
-// Phone home tour: the composer and studio switch, then one step for the menu.
+// Phone home tour: the studio switch and composer, then one step for the menu.
 {
   const steps = buildHomeTourSteps();
-  assert.deepEqual(steps.map((step) => step.id), ['idea', 'studios', 'finish'], 'home: steps');
+  assert.deepEqual(steps.map((step) => step.id), ['studios', 'idea', 'finish'], 'home: steps');
   for (const step of steps) {
     for (const target of step.target) assert.ok(anchors.has(target), `home: ${step.id} targets missing anchor "${target}"`);
     // Home steps never switch the workspace's Chat/Preview pane.

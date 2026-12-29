@@ -96,7 +96,7 @@ async function testSlides(browser, viewport) {
   const next = await tour.getByRole('button', { name: 'Continue', exact: true }).boundingBox();
   assert.ok(Math.abs(next.x + next.width - intro.button[2]) <= 1 && Math.abs(next.y + next.height / 2 - (intro.button[1] + intro.button[3]) / 2) <= 1, `Continue takes the start button's place ${at}`);
   assert.equal(await tour.locator('.splash-lockup').count(), 0);
-  await heading('Describe what you want').waitFor();
+  await heading('First, pick a studio').waitFor();
   assert.deepEqual(await page.locator('.slide-tour-stage').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), intro.stage, `Picture stays put on starting ${at}`);
   assert.equal(await page.locator('#root').evaluate((el) => el.inert), true);
   const total = await page.locator('.slide-tour-dot').count();
@@ -138,14 +138,17 @@ async function testSlides(browser, viewport) {
   await fromMenu(page, narrow, 'tour');
   await start.focus();
   await page.keyboard.press('Enter');
-  await heading('Describe what you want').waitFor();
+  await heading('First, pick a studio').waitFor();
 
   // Narration: silent until the speaker is clicked, stops on a second click,
-  // when it ends, and on leaving the slide. Only the first slide has it.
+  // when it ends, and on leaving the slide. Only the prompt slide has it.
   const speaker = tour.getByRole('button', { name: 'Play narration', exact: true });
   const sounds = () => page.evaluate(() => window.tourAudio.map(({ audio }) => [new URL(audio.src).pathname, audio.paused]));
   const heard = () => page.waitForFunction(() => window.tourAudio.at(-1)?.audio.currentTime > 0);
   assert.deepEqual(await sounds(), [], `Silent until asked ${at}`);
+  assert.equal(await speaker.count(), 0, `No narration on the studio slide ${at}`);
+  await tour.getByRole('button', { name: 'Continue', exact: true }).click();
+  await heading('Describe what you want').waitFor();
   await speaker.click();
   await heard();
   assert.deepEqual(await sounds(), [['/tour_audio/1.mp3', false]]);
@@ -160,11 +163,13 @@ async function testSlides(browser, viewport) {
   await speaker.click();
   await heard();
   await tour.getByRole('button', { name: 'Continue', exact: true }).click();
-  await heading('Pick a studio').waitFor();
+  await heading('Watch it come to life').waitFor();
   assert.ok((await sounds()).every(([, paused]) => paused), `Leaving the slide stops it ${at}`);
   assert.equal(await speaker.count(), 0);
   await tour.getByRole('button', { name: 'Back', exact: true }).click();
   await heading('Describe what you want').waitFor();
+  await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('First, pick a studio').waitFor();
   await tour.evaluate((el) => el.focus());
 
   // Keyboard: arrows, dots, focus kept inside, Escape.
@@ -174,14 +179,14 @@ async function testSlides(browser, viewport) {
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Skip');
   await page.keyboard.press('ArrowRight');
-  await heading('Pick a studio').waitFor();
+  await heading('Describe what you want').waitFor();
   // Back goes away on the first slide; the arrow keys must still work.
   await tour.getByRole('button', { name: 'Back', exact: true }).click();
-  await heading('Describe what you want').waitFor();
+  await heading('First, pick a studio').waitFor();
   await page.keyboard.press('ArrowRight');
-  await heading('Pick a studio').waitFor();
-  await page.keyboard.press('ArrowLeft');
   await heading('Describe what you want').waitFor();
+  await page.keyboard.press('ArrowLeft');
+  await heading('First, pick a studio').waitFor();
   await page.getByRole('button', { name: /^Go to step \d: Every change is a version$/ }).click();
   await heading('Every change is a version').waitFor();
 
@@ -239,7 +244,7 @@ async function testAfterSetup(browser, { width, height, reducedMotion, skip = fa
   assert.equal(await tour.locator('.slide-tour-greeting').count(), 0);
   await page.waitForFunction(() => document.activeElement?.classList.contains('slide-tour'));
   await tour.getByRole('button', { name: 'Start the tour', exact: true }).click();
-  await tour.getByRole('heading', { name: 'Describe what you want', exact: true }).waitFor();
+  await tour.getByRole('heading', { name: 'First, pick a studio', exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await tour.waitFor({ state: 'detached' });
   assert.equal(await page.locator('#root').evaluate((el) => el.inert), false);
@@ -282,7 +287,7 @@ async function testPhone(browser, viewport) {
 
   await homeInvitation.getByRole('button', { name: 'Yes, start tour' }).click();
   await homeInvitation.waitFor({ state: 'detached' });
-  await page.getByRole('dialog', { name: 'Describe what you want', exact: true }).waitFor();
+  await page.getByRole('dialog', { name: 'First, pick a studio', exact: true }).waitFor();
 
   const card = page.locator('.tour-card');
   const walk = async (total) => {

@@ -197,6 +197,13 @@ html.dark .slide-tour-wordmark.is-dark { display: block; }
 .mk-studio { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 0; border-radius: 12px; color: var(--mk-dim); transition: background-color 0.3s ease, color 0.3s ease; }
 .mk-studio.is-on { color: var(--mk-ink); background: var(--mk-raised); }
 .mk-studio.is-on svg { color: var(--st-accent); }
+/* No studio picked yet: the row asks for one. */
+.mk-studios { border-radius: 13px; }
+.mk-studios.is-waiting { animation: mk-waiting 1.3s ease-in-out infinite; }
+.mk-studios.is-waiting .mk-studio { color: var(--mk-ink); }
+.mk-home-hint { margin-top: 16px; font-size: 13px; color: var(--mk-dim); opacity: 0; transition: opacity 0.3s ease; }
+.mk-home-hint.is-on { opacity: 1; }
+@keyframes mk-waiting { 50% { box-shadow: 0 0 0 2px var(--st-accent); } }
 .mk-prompt { border: 1px solid var(--mk-line); border-radius: 14px; background: var(--mk-card); }
 .mk-prompt-text { height: 74px; padding: 14px 16px 0; font-size: 14px; }
 .mk-tools { display: flex; align-items: center; gap: 13px; padding: 8px 12px 10px 16px; color: var(--mk-dim); }

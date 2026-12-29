@@ -146,6 +146,9 @@ const STUDIOS = [
   ['game', Gamepad2, 'Game', 'a game'], ['agent', Layers, 'Agent', 'Agent'],
 ];
 
+// Before a studio is picked: the page asks for one and Send stays off.
+const NO_PICK = 'none';
+
 function Home({ studio = 'app', sending = false, ready = false, children }) {
   const noun = STUDIOS.find(([id]) => id === studio)?.[3] || 'the future';
   return (
@@ -155,7 +158,7 @@ function Home({ studio = 'app', sending = false, ready = false, children }) {
         <h2>{studio === 'agent' ? 'Live ' : 'Let’s build '}<em key={noun}>{noun}</em></h2>
         <p>Describe it. Build it. Publish it.</p>
         <div className="mk-composer is-home" data-spot="composer">
-          <div className="mk-studios">
+          <div className={`mk-studios${on(studio === NO_PICK, 'is-waiting')}`}>
             {STUDIOS.map(([id, Icon, label]) => (
               <span key={id} className={`mk-studio${on(studio === id)}`} data-spot={`studio-${id}`}><Icon size={15} />{label}</span>
             ))}
@@ -171,6 +174,7 @@ function Home({ studio = 'app', sending = false, ready = false, children }) {
             </div>
           </div>
         </div>
+        <p className={`mk-home-hint${on(studio === NO_PICK)}`}>Choose App, Website, Game or Agent above to start.</p>
       </div>
     </>
   );
@@ -257,22 +261,24 @@ const Working = ({ children }) => <p className="mk-working"><LoaderCircle size={
 const IDEA = 'A tip calculator. I enter the bill, pick a tip and it shows what each person pays.';
 const CHANGE = 'Make the total card dark and the amount bigger.';
 
+// Nothing is picked or typed yet. Each studio gets a turn, then it settles on
+// App, where DescribeScene picks up.
+function StudiosScene() {
+  const { beat, loop } = useBeats([1000, 1900, 1500, 1500, 1500, 1500, 1000, 2600]);
+  const studio = [NO_PICK, NO_PICK, 'app', 'website', 'game', 'agent', 'agent', 'app'][beat];
+  const next = ['app', 'app', 'app', 'website', 'game', 'agent', 'app', 'app'][beat];
+  return (
+    <Mock key={loop} point={beat < 1 ? null : `studio-${next}`} click={beat >= 2 && beat !== 6} zoom={beat >= 1 ? 'composer' : null} scale={1.25}>
+      <Home studio={studio} />
+    </Mock>
+  );
+}
+
 function DescribeScene() {
   const { beat, loop } = useBeats([900, 700, 3400, 900, 500, 2400]);
   return (
     <Mock key={loop} point={beat < 1 ? null : beat < 3 ? 'composer' : 'send'} click={beat === 1 || beat === 4} zoom={beat >= 1 ? 'composer' : null}>
       <Home ready={beat >= 3} sending={beat >= 5}>{beat >= 2 && <Typed text={IDEA} />}</Home>
-    </Mock>
-  );
-}
-
-function StudiosScene() {
-  const { beat, loop } = useBeats([1000, 1700, 1700, 1700, 1700, 1200, 2200]);
-  const studio = ['none', 'app', 'website', 'game', 'agent', 'agent', 'app'][beat];
-  const next = ['app', 'app', 'website', 'game', 'agent', 'app', 'app'][beat];
-  return (
-    <Mock key={loop} point={`studio-${next}`} click={beat !== 0 && beat !== 5} zoom={beat >= 1 ? 'composer' : null} scale={1.25}>
-      <Home studio={studio}>A tip calculator for splitting the bill with friends.</Home>
     </Mock>
   );
 }
@@ -419,7 +425,7 @@ function YoursScene() {
 }
 
 const SCENES = {
-  describe: DescribeScene, studios: StudiosScene, build: BuildScene, refine: RefineScene,
+  studios: StudiosScene, describe: DescribeScene, build: BuildScene, refine: RefineScene,
   devices: DevicesScene, versions: VersionsScene, share: ShareScene, yours: YoursScene,
 };
 

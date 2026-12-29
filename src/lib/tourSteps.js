@@ -61,23 +61,24 @@ export const TOUR_GREETING = [
 export const SLIDE_TOUR_INTRO = {
   id: 'welcome',
   title: 'Welcome to AppBlips',
-  body: 'Turn an idea into something you can use and share, just by describing it. This quick tour shows you how, from your first prompt to publishing.',
+  body: 'Turn an idea into something you can use and share, just by describing it. This quick tour shows you how, from picking a studio to publishing.',
 };
 
-// The slide tour. Each id names its scene (components/tour/TourScenes.jsx).
+// The slide tour, in the order things are done: the home page can't send a
+// prompt until a studio is picked, so that comes first. Each id names its scene (components/tour/TourScenes.jsx).
 // `audio` is a narration of the slide (in public/), played from its speaker button.
 export function buildSlideTourSteps({ isForcedMobile = false } = {}) {
   return [
+    {
+      id: 'studios',
+      title: 'First, pick a studio',
+      body: 'Select App, Website, Game or Agent above the prompt box. It decides how AppBlips builds your idea, and you can’t send a prompt until you’ve picked one.',
+    },
     {
       id: 'describe',
       title: 'Describe what you want',
       body: 'Say who it’s for and what it should do. Type it, speak it, or attach an image to show what you mean.',
       audio: '/tour_audio/1.mp3',
-    },
-    {
-      id: 'studios',
-      title: 'Pick a studio',
-      body: 'Choose App, Website, Game or Agent. It decides how AppBlips builds your idea, and switching keeps what you’ve typed.',
     },
     {
       id: 'build',
@@ -117,20 +118,19 @@ export function buildSlideTourSteps({ isForcedMobile = false } = {}) {
 export function buildHomeTourSteps() {
   return [
     {
+      id: 'studios',
+      icon: 'studios',
+      target: ['studios', 'prompt'],
+      title: 'First, pick a studio',
+      body: 'Select App, Website, Game or Agent. It decides how AppBlips builds your idea, and you can’t send a prompt until you’ve picked one.',
+    },
+    {
       id: 'idea',
       icon: 'idea',
       target: ['prompt'],
       title: 'Describe what you want',
       body: 'Say who it is for and what it should do. AppBlips builds it and runs it right here, then you refine it one message at a time.',
       tips: ['Attach an image to show what you mean, or use the mic to speak.'],
-    },
-    {
-      id: 'studios',
-      icon: 'studios',
-      target: ['studios', 'prompt'],
-      title: 'Pick a studio',
-      body: 'Choose App, Website, Game or Agent before you send your first prompt. It decides how AppBlips builds your idea.',
-      tips: ['Switching keeps what you have typed.'],
     },
     // One step for the whole drawer: highlighting the same closed hamburger
     // twice in a row reads as the tour being stuck.
