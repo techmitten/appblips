@@ -2,19 +2,39 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, Loader2, Sparkles, Square, TriangleAlert, X } from 'lucide-react';
 import ErrorText from '../ErrorText';
 import Markdown from '../Markdown';
+import { wordChange } from '../../lib/document/wordChange';
 
 const IDEAS = ['Summarize this document', 'Fix spelling and grammar mistakes', 'Redact all phone numbers and email addresses', 'Highlight every deadline'];
+
+// What a suggestion does. New wording is shown in full, with the changed words
+// marked and the old ones under it.
+function ProposalDetail({ proposal: { detail, before, after } }) {
+  if (after === undefined) return <span className="doc-proposal-detail">{detail}</span>;
+  if (before === undefined) return <span className="doc-proposal-new">{after}</span>;
+  const { start, removed, added, end } = wordChange(before, after);
+  return (
+    <>
+      <span className="doc-proposal-new">{start}{added && <ins>{added}</ins>}{end}</span>
+      {removed && <span className="doc-proposal-old">{added ? 'Was: ' : 'Removed: '}<del>{removed}</del></span>}
+    </>
+  );
+}
 
 // The chat with the document's AI, and the changes it suggests. Nothing in
 // that list is in the document until it is accepted.
 export default function AiPanel({ chat, proposals, draft, onDraft, onSend, onStop, running, status, empty, activeProposal, onShowProposal, onAccept, onReject, pageNumberOf }) {
   const listRef = useRef(null);
+  const inputRef = useRef(null);
   const [text, setText] = [draft, onDraft];
   const [noteOpen, setNoteOpen] = useState(true);
+  // The latest request goes to the top, with its answer and changes under it.
   useEffect(() => {
     const node = listRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
-  }, [chat.length, running, proposals.length]);
+    const request = [...(node?.querySelectorAll('.doc-ai-message.is-user') || [])].at(-1);
+    if (request) node.scrollTop += request.getBoundingClientRect().top - node.getBoundingClientRect().top - 10;
+  }, [chat.length, running]);
+  const ideas = (!running && chat.at(-1)?.ideas) || [];
+  const pickIdea = (idea) => { setText(text.trim() ? `${text.trimEnd()}\n${idea}` : idea); inputRef.current?.focus(); };
   const send = () => { if (text.trim() && !running) onSend(text.trim()); };
 
   return (
@@ -44,7 +64,7 @@ export default function AiPanel({ chat, proposals, draft, onDraft, onSend, onSto
                 <li key={proposal.id} className={proposal.id === activeProposal ? 'is-active' : ''}>
                   <button type="button" className="doc-proposal-text" onClick={() => onShowProposal(proposal)}>
                     <strong>{proposal.label}{pageNumberOf(proposal.pageId) ? <span> · page {pageNumberOf(proposal.pageId)}</span> : null}</strong>
-                    <span>{proposal.detail}</span>
+                    <ProposalDetail proposal={proposal} />
                   </button>
                   <button type="button" className="doc-icon-btn" aria-label={`Reject: ${proposal.label}`} title="Reject" disabled={running} onClick={() => onReject([proposal])}><X size={15} /></button>
                   <button type="button" className="doc-icon-btn is-accept" aria-label={`Accept: ${proposal.label}`} title="Accept" disabled={running} onClick={() => onAccept([proposal])}><Check size={15} /></button>
@@ -53,9 +73,17 @@ export default function AiPanel({ chat, proposals, draft, onDraft, onSend, onSto
             </ul>
           </section>
         )}
+        {ideas.length > 0 && (
+          <section className="doc-ideas" aria-label="Other ideas">
+            <h3>Other ideas</h3>
+            <p>Optional, and not part of your request. Click one to put it in the message box.</p>
+            {ideas.map((idea) => <button key={idea} type="button" onClick={() => pickIdea(idea)}>{idea}</button>)}
+          </section>
+        )}
       </div>
       <form className="doc-ai-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
         <textarea
+          ref={inputRef}
           id="doc-ai-prompt"
           rows={2}
           value={text}

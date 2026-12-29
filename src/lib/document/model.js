@@ -244,10 +244,13 @@ export function readDocument(raw) {
   const pageIds = new Set(pages.map((p) => p.id));
   const seen = new Set();
   const ops = list(raw.ops).slice(0, MAX_OPS).map((op) => readOp(op, pageIds)).filter((op) => op && !seen.has(op.id) && seen.add(op.id));
-  const chat = list(raw.chat).filter((m) => m && ['user', 'assistant', 'error'].includes(m.role) && typeof m.text === 'string').slice(-200).map((m) => ({ role: m.role, text: m.text.slice(0, 50_000) }));
+  const chat = list(raw.chat).filter((m) => m && ['user', 'assistant', 'error'].includes(m.role) && typeof m.text === 'string').slice(-200).map((m) => {
+    const ideas = m.role === 'assistant' ? list(m.ideas).filter((idea) => typeof idea === 'string' && idea).slice(0, 3).map((idea) => idea.slice(0, 300)) : [];
+    return { role: m.role, text: m.text.slice(0, 50_000), ...(ideas.length ? { ideas } : {}) };
+  });
   const proposals = list(raw.proposals).slice(0, 2000).map((p) => {
     const command = p?.command && Object.hasOwn(COMMAND_READERS, p.command.kind) ? COMMAND_READERS[p.command.kind](p.command, pageIds) : null;
-    return command && isId(p.id) ? { id: p.id, label: str(p.label, 500), detail: str(p.detail, 2000), pageId: pageIds.has(p.pageId) ? p.pageId : null, command } : null;
+    return command && isId(p.id) ? { id: p.id, label: str(p.label, 500), detail: str(p.detail, 2000), ...(typeof p.before === 'string' ? { before: p.before.slice(0, 50_000) } : {}), ...(typeof p.after === 'string' ? { after: p.after.slice(0, 50_000) } : {}), pageId: pageIds.has(p.pageId) ? p.pageId : null, command } : null;
   }).filter(Boolean);
   const doc = { sources, pages, ops, chat, proposals };
   return { ...doc, files: [...storedHashes({ ...doc, files: raw.files })] };

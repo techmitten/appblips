@@ -10,6 +10,7 @@ import { carryRuns, matchFont, restyle, textRects, toParagraphs, wrapText } from
 import { pageText, replaceParagraph } from '../src/lib/document/opLayout.js';
 import { unsupportedLetters } from '../src/lib/document/fontCoverage.js';
 import { DOCUMENT_TOOLS, readSpec, runDocumentAi } from '../src/lib/document/documentAi.js';
+import { wordChange } from '../src/lib/document/wordChange.js';
 import { composePdf } from '../src/lib/document/composePdf.js';
 import { buildDocx, docxBytes } from '../src/lib/document/exportDocx.js';
 import { fontBytes, pdfium, samplePdf } from './helpers/documentPdf.js';
@@ -147,6 +148,33 @@ test('a second change to the same text builds on the first and stays one proposa
   ]);
   assert.equal(proposals.length, 1);
   assert.match(proposals[0].command.ops[0].text, /April 9, 2028/);
+});
+
+test('new wording is kept in full, and extra ideas stay apart from the reply', async () => {
+  const { host, run } = await aiHost();
+  let ideas = [];
+  const longer = 'more words '.repeat(60).trim();
+  const { reply, proposals, seen } = await run([
+    [['replace_text', { page: 1, id: 't2', find: 'March 1, 2027', replace: longer }], ['offer_ideas', { ideas: ['Add the year: [year]', ' ', 'b', 'c', 'd'] }]],
+    'I suggested new wording.',
+  ], { offer: (list) => { ideas = list; }, chat: [{ role: 'assistant', text: 'Earlier.', ideas: ['Shorten it'] }] });
+  assert.equal(reply, 'I suggested new wording.');
+  assert.deepEqual(ideas, ['Add the year: [year]', 'b', 'c']);
+  assert.match(seen[0][1].content, /Earlier\.[^]*1\. Shorten it/);
+  assert.equal(proposals.length, 1);
+  assert.match(proposals[0].before, /March 1, 2027/);
+  assert.ok(proposals[0].after.includes(longer));
+  const saved = readDocument(JSON.parse(JSON.stringify({ ...host.doc(), proposals, chat: [{ role: 'assistant', text: reply, ideas }] })));
+  assert.equal(saved.proposals[0].after, proposals[0].after);
+  assert.deepEqual(saved.chat[0].ideas, ideas);
+});
+
+test('a wording change is narrowed to the words that differ', () => {
+  assert.deepEqual(wordChange('Expert who helps people. Award', 'Expert troubleshooting issues. Award'), { start: 'Expert ', removed: 'who helps people.', added: 'troubleshooting issues.', end: ' Award' });
+  assert.deepEqual(wordChange('a b', 'a b c'), { start: 'a b', removed: '', added: ' c', end: '' });
+  assert.deepEqual(wordChange('same', 'same'), { start: 'same', removed: '', added: '', end: '' });
+  const { start, end } = wordChange(`${'x '.repeat(90)}old ${'y '.repeat(90)}`, `${'x '.repeat(90)}new ${'y '.repeat(90)}`);
+  assert.ok(start.startsWith('…') && start.length <= 61 && end.endsWith('…') && end.length <= 61);
 });
 
 test('mistakes come back to the AI as errors, not as changes', async () => {

@@ -16,7 +16,7 @@ export default function useDocumentAi({ session, name, onRename, measure }) {
   const abortRef = useRef(null);
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const say = useCallback((role, text) => patch((now) => ({ chat: [...now.chat, { role, text }].slice(-200) })), [patch]);
+  const say = useCallback((role, text, ideas = []) => patch((now) => ({ chat: [...now.chat, { role, text, ...(ideas.length ? { ideas } : {}) }].slice(-200) })), [patch]);
 
   const send = useCallback(async (text) => {
     if (abortRef.current || !docRef.current) return;
@@ -38,6 +38,7 @@ export default function useDocumentAi({ session, name, onRename, measure }) {
       const chatHistory = before.filter((m) => m.role !== 'error').map((m) => ({ role: m.role, content: m.text }));
       const policy = await checkRequestPolicy({ prompt: text, chatHistory, signal, studioMode: 'document' });
       if (!policy.allowed) throw new Error(policy.reason);
+      let ideas = [];
       const reply = await runDocumentAi({
         prompt: text,
         chat: before,
@@ -53,6 +54,7 @@ export default function useDocumentAi({ session, name, onRename, measure }) {
           isEmpty: () => isBlank(docRef.current),
         },
         propose: (proposal) => { if (!signal.aborted) patch((now) => ({ proposals: now.proposals.some((p) => p.id === proposal.id) ? now.proposals.map((p) => (p.id === proposal.id ? proposal : p)) : [...now.proposals, proposal] })); },
+        offer: (list) => { ideas = list; },
         fill: (written, title) => {
           if (signal.aborted) return;
           const blank = docRef.current.pages.map((page) => page.id);
@@ -60,7 +62,7 @@ export default function useDocumentAi({ session, name, onRename, measure }) {
           if (title && name.startsWith(STUDIO_MODES.document.untitledName)) onRename(title);
         },
       });
-      if (!signal.aborted) say('assistant', reply);
+      if (!signal.aborted) say('assistant', reply, ideas);
     } catch (err) {
       if (err?.name === 'AbortError' || signal.aborted) { if (docRef.current) say('assistant', 'Stopped.'); } else say('error', err?.message || 'Something went wrong. Please try again.');
     } finally {
