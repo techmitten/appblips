@@ -63,6 +63,7 @@ export const SLIDE_TOUR_INTRO = {
 // On a phone the size buttons are in a menu, so only their own slide mentions them.
 // `isCompact` is the layout with a menu instead of the sidebar (COMPACT_LAYOUT_QUERY).
 // `audio` is a narration of the slide (in public/), played from its speaker button.
+// The last slide has none.
 export function buildSlideTourSteps({ isForcedMobile = false, isPhone = false, isCompact = isPhone || isForcedMobile } = {}) {
   return [
     {
@@ -118,7 +119,6 @@ export function buildSlideTourSteps({ isForcedMobile = false, isPhone = false, i
       id: 'ready',
       title: 'You’re all set',
       body: `Pick a studio, describe your first idea, and AppBlips will build it with you. You can change anything as you go. If you ever need help, open the help documentation from ${isCompact ? 'the menu' : 'Help & Docs in the sidebar'}.`,
-      audio: '/tour_audio/8.mp3',
     },
   ];
 }

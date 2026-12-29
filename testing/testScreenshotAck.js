@@ -60,8 +60,17 @@ try {
   assert.equal(await describeAttachment({ attachment: null }), '');
   assert.equal(requests.length, 0);
   const working = globalThis.fetch;
-  globalThis.fetch = async () => new Response('nope', { status: 500 });
-  assert.equal(await describeAttachment({ attachment: shot }), '');
+  let failures = 0;
+  globalThis.fetch = async () => { failures++; return new Response('nope', { status: 500 }); };
+  // The retries are real, but without the half minute of waiting between them.
+  const savedSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, _ms, ...args) => savedSetTimeout(fn, 0, ...args);
+  try {
+    assert.equal(await describeAttachment({ attachment: shot }), '');
+  } finally {
+    globalThis.setTimeout = savedSetTimeout;
+  }
+  assert.ok(failures > 1, 'a server error is retried before giving up');
   globalThis.fetch = working;
 
   console.log('testScreenshotAck: all checks passed');

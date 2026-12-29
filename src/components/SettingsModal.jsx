@@ -154,6 +154,7 @@ export default function SettingsModal({
   onDeleteAllProjects,
   onResetApp,
   onRestartOnboarding,
+  onReplayTour,
   projectCount = 0,
   initialTab = null,
   seoProject = null,
@@ -389,6 +390,19 @@ export default function SettingsModal({
                     type="button"
                     onClick={() => leaveAfterCheck(onRestartOnboarding)}
                     aria-labelledby="set-onboarding"
+                    className={SECONDARY_BUTTON}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Replay
+                  </button>
+                </SettingRow>
+              )}
+              {onReplayTour && (
+                <SettingRow id="set-tour" title="Replay tour" description="Take the guided tour of AppBlips again. Your projects stay as they are.">
+                  <button
+                    type="button"
+                    onClick={() => leaveAfterCheck(onReplayTour)}
+                    aria-labelledby="set-tour"
                     className={SECONDARY_BUTTON}
                   >
                     <RotateCcw size={14} aria-hidden="true" />

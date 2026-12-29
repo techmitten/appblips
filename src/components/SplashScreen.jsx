@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const HOLD_MS = 1100;
+const HOLD_MS = 2200; // matches the splash-progress animation in index.css
 const REDUCED_HOLD_MS = 550;
 const FADE_MS = 320;
 
@@ -64,7 +64,7 @@ export default function SplashScreen({ onDone }) {
       }`}
     >
       <SplashArt>
-        <div className="splash-track mt-[clamp(32px,3.6vw,52px)] w-[clamp(240px,17vw,320px)] h-[clamp(6px,0.55vw,9px)] rounded-full">
+        <div className="splash-track mt-[clamp(32px,3.6vw,52px)] w-[clamp(240px,17vw,320px)] h-1.5 lg:h-2 rounded-full">
           <div className="splash-bar h-full rounded-full" />
         </div>
       </SplashArt>

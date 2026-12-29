@@ -14,6 +14,8 @@ import TourScene from './tour/TourScenes';
 const LEAVE_MS = 480;
 // And how long the whole tour takes to open onto the app (.is-finishing).
 const FINISH_MS = 900;
+// Skipping is the same idea, but quicker (.is-skipping).
+const SKIP_MS = 400;
 
 function Greeting({ onDone }) {
   const { index, phase } = useTitleSequence({ holds: [2300, 2900], startDelay: 400, reducedHold: 2200, onDone });
@@ -39,7 +41,8 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
   const [started, setStarted] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [opening, setOpening] = useState(false);
-  const [finishing, setFinishing] = useState(false);
+  // On the way out: 'finishing' (Start building) or 'skipping' (Skip, Escape).
+  const [exit, setExit] = useState(null);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [index, setIndex] = useState(0);
   const step = started ? steps[Math.min(index, steps.length - 1)] : SLIDE_TOUR_INTRO;
@@ -54,10 +57,10 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
   }, [greeting, started, index]);
 
   useEffect(() => {
-    if (!leaving) return undefined;
+    if (!leaving || exit) return undefined;
     const timer = setTimeout(() => { setLeaving(false); setOpening(true); setStarted(true); }, LEAVE_MS);
     return () => clearTimeout(timer);
-  }, [leaving]);
+  }, [leaving, exit]);
   const start = () => (reducedMotion ? setStarted(true) : setLeaving(true));
 
   // Marks both parts of the tour this one replaced (tourSteps.js).
@@ -65,20 +68,22 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
     setTourState(state, 'home');
     setTourState(state, 'build');
   };
-  const close = (state) => { markSeen(state); onClose(); };
-  // Start building: the tour fades away over the app, then closes.
-  const finish = () => {
-    if (reducedMotion) { close('completed'); return; }
-    markSeen('completed');
-    setFinishing(true);
+  // The tour counts as seen at once, fades away over the app, then closes.
+  const leave = (state, how) => {
+    if (exit) return;
+    markSeen(state);
+    if (reducedMotion) onClose();
+    else setExit(how);
   };
+  const finish = () => leave('completed', 'finishing');
+  const skip = () => leave('dismissed', 'skipping');
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
   useEffect(() => {
-    if (!finishing) return undefined;
-    const timer = setTimeout(() => onCloseRef.current(), FINISH_MS);
+    if (!exit) return undefined;
+    const timer = setTimeout(() => onCloseRef.current(), exit === 'skipping' ? SKIP_MS : FINISH_MS);
     return () => clearTimeout(timer);
-  }, [finishing]);
+  }, [exit]);
   const go = (next) => {
     const target = Math.max(0, Math.min(steps.length - 1, next));
     if (target !== index) setOpening(false);
@@ -87,7 +92,7 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
 
   const handleKeyDown = (event) => {
     // Already on its way out.
-    if (finishing) { event.preventDefault(); return; }
+    if (exit) { event.preventDefault(); return; }
     if (greeting) {
       // Like the launch splash: these keys (or a click) skip ahead. There is
       // nothing to Tab to yet.
@@ -95,7 +100,7 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
       if (['Escape', 'Enter', ' '].includes(event.key) && !event.repeat) setGreeting(false);
       return;
     }
-    if (event.key === 'Escape') { event.preventDefault(); close('dismissed'); return; }
+    if (event.key === 'Escape') { event.preventDefault(); skip(); return; }
     if (!started) { trapTab(event); return; }
     if (event.key === 'ArrowRight') { event.preventDefault(); go(index + 1); return; }
     if (event.key === 'ArrowLeft') { event.preventDefault(); go(index - 1); return; }
@@ -130,13 +135,13 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
       aria-modal="true"
       aria-labelledby="slide-tour-title"
       aria-describedby="slide-tour-text"
-      className={`slide-tour${greet && !started && !leaving ? ' is-arriving' : ''}${leaving ? ' is-leaving' : ''}${opening ? ' is-opening' : ''}${finishing ? ' is-finishing' : ''}`}
+      className={`slide-tour${greet && !started && !leaving ? ' is-arriving' : ''}${leaving ? ' is-leaving' : ''}${opening ? ' is-opening' : ''}${exit ? ` is-${exit}` : ''}`}
       onKeyDown={handleKeyDown}
     >
       <header className="slide-tour-top">
         <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="slide-tour-wordmark is-dark" draggable={false} />
         <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="slide-tour-wordmark is-light" draggable={false} />
-        <button type="button" className="slide-tour-key" onClick={() => close('dismissed')}>Skip</button>
+        {!last && <button type="button" className="slide-tour-key" onClick={skip}>Skip</button>}
       </header>
 
       <div className="slide-tour-copy" aria-live="polite" aria-atomic="true">
@@ -173,7 +178,7 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
             </div>
             <div className="slide-tour-keys">
               {index > 0 && <button type="button" className="slide-tour-key" onClick={() => go(index - 1)}>Back</button>}
-              <button type="button" className="slide-tour-next" onClick={() => (last ? finish() : go(index + 1))}>
+              <button type="button" className={`slide-tour-next${last ? ' is-last' : ''}`} onClick={() => (last ? finish() : go(index + 1))}>
                 {last ? 'Start building' : 'Continue'}
               </button>
             </div>

@@ -1,5 +1,6 @@
 // The slide tour on computers, tablets and phones, and the "Your build is ready" toast.
 // Run against the local dev server: TOUR_TEST_URL=http://127.0.0.1:5175 node testing/testGuidedTour.js
+// Only some of it, while working on a change: node testing/testGuidedTour.js slides-1440x900 (or slides, setup, ready, 390x844)
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
@@ -44,12 +45,12 @@ async function reloadHome(page) {
 async function fromMenu(page, narrow, name) {
   if (narrow) {
     await page.getByRole('button', { name: 'Open menu', exact: true }).click();
-    await page.locator('#hero-mobile-menu').getByRole('button', { name: name === 'tour' ? 'Take the tour' : /^All projects/ }).click();
+    await page.locator('#hero-mobile-menu').getByRole('button', { name: { tour: 'Take the tour', settings: 'Settings' }[name] ?? /^All projects/ }).click();
   } else if (name === 'tour') {
     await page.locator('.hero-rail [data-tour="help"]').click();
     await page.getByRole('menu', { name: 'Help' }).getByRole('menuitem', { name: /tour/ }).click();
   } else {
-    await page.locator('.hero-rail [data-tour="apps"]').click();
+    await page.locator(`.hero-rail [data-tour="${name === 'settings' ? 'settings' : 'apps'}"]`).click();
   }
 }
 
@@ -148,7 +149,7 @@ async function testSlides(browser, viewport) {
 
   // Narration: silent until the speaker is clicked, stops on a second click,
   // when it ends, and on leaving the slide. Every slide
-  // has its own.
+  // but the last has its own.
   const speaker = tour.getByRole('button', { name: 'Play narration', exact: true });
   const sounds = () => page.evaluate(() => window.tourAudio.map(({ audio }) => [new URL(audio.src).pathname, audio.paused]));
   const heard = () => page.waitForFunction(() => window.tourAudio.at(-1)?.audio.currentTime > 0);
@@ -208,10 +209,24 @@ async function testSlides(browser, viewport) {
   await heading('You’re all set').waitFor();
   assert.match(await tour.locator('#slide-tour-text').textContent(), narrow ? /from the menu/ : /in the sidebar/, `Says where help is ${at}`);
   await tour.locator('.mk-help.is-on').getByText(narrow ? 'Documentation' : 'Help & Docs').waitFor();
-  await speaker.click();
-  await heard();
-  assert.deepEqual((await sounds()).at(-1), ['/tour_audio/8.mp3', false]);
+  assert.equal(await speaker.count(), 0, `No narration on the last slide ${at}`);
+  const skip = tour.getByRole('button', { name: 'Skip', exact: true });
+  const topHeight = () => tour.locator('.slide-tour-top').evaluate((el) => el.offsetHeight);
+  assert.equal(await skip.count(), 0, `No Skip on the last slide ${at}`);
+  const lastTopHeight = await topHeight();
+  await page.mouse.move(0, 0);
+  assert.equal(await tour.getByRole('button', { name: 'Start building', exact: true }).evaluate((el) => { el.blur(); return getComputedStyle(el).animationName; }), 'slide-tour-blink', `Start building blinks ${at}`);
+  assert.ok((await sounds()).every(([, paused]) => paused), `Leaving the slide stops it ${at}`);
   await tour.getByRole('button', { name: 'Back', exact: true }).click();
+  await heading('Make it yours').waitFor();
+  assert.equal(await skip.count(), 1, `Skip comes back ${at}`);
+  assert.equal(await topHeight(), lastTopHeight, `Nothing moves without Skip ${at}`);
+  // Focus on Skip isn't lost when it goes away.
+  await skip.focus();
+  await page.keyboard.press('ArrowRight');
+  await heading('You’re all set').waitFor();
+  await page.waitForFunction(() => document.activeElement?.classList.contains('slide-tour'));
+  await page.keyboard.press('ArrowLeft');
   await heading('Make it yours').waitFor();
   await tour.getByRole('button', { name: 'Back', exact: true }).click();
   await heading('Share it with anyone').waitFor();
@@ -272,6 +287,8 @@ async function testSlides(browser, viewport) {
     } else {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await tour.getByRole('button', { name: 'Skip', exact: true }).click();
+      // It fades away over the app before closing.
+      assert.equal(await tour.evaluate((el) => getComputedStyle(el).animationName), 'slide-tour-skip', `Skip fades out ${at}`);
       await tour.waitFor({ state: 'detached' });
       assert.deepEqual(await seen(page), ['dismissed', 'dismissed']);
     }
@@ -328,6 +345,19 @@ async function testAfterSetup(browser, { width, height, reducedMotion, skip = fa
   await fromMenu(page, phone, 'tour');
   await tour.waitFor();
   assert.equal(await tour.locator('.slide-tour-greeting').count(), 0, `No titles on replay ${at}`);
+  await page.keyboard.press('Escape');
+  await tour.waitFor({ state: 'detached' });
+  // Settings → Workspace replays it too, closing Settings first.
+  await fromMenu(page, phone, 'settings');
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await settings.getByRole('tab', { name: 'Workspace', exact: true }).click();
+  await settings.getByRole('button', { name: 'Replay tour', exact: true }).click();
+  await tour.getByRole('button', { name: 'Start the tour', exact: true }).waitFor();
+  assert.equal(await settings.count(), 0, `Settings closes for the tour ${at}`);
+  assert.equal(await tour.locator('.slide-tour-greeting').count(), 0, `No titles from Settings ${at}`);
+  await page.keyboard.press('Escape');
+  await tour.waitFor({ state: 'detached' });
+  assert.equal(await page.locator('#root').evaluate((el) => el.inert), false);
   assert.deepEqual(errors, []);
   console.log(`Tour passed ${at}`);
   await context.close();
@@ -371,26 +401,29 @@ async function testBuildReady(browser, viewport) {
   await context.close();
 }
 
+const only = process.argv.slice(2);
 const browser = await chromium.launch({ headless: true });
 try {
   // Each has its own context, so a few can run side by side (more than that
   // only slows a small machine down). The long ones go first.
-  const runs = [
-    () => testSlides(browser, { width: 1440, height: 900, hasTouch: false }),
-    () => testSlides(browser, { width: 1024, height: 768, hasTouch: false }),
-    () => testSlides(browser, { width: 768, height: 1024, hasTouch: true }),
-    () => testSlides(browser, { width: 390, height: 844, hasTouch: true }),
-    () => testSlides(browser, { width: 360, height: 640, hasTouch: true }),
-    () => testSlides(browser, { width: 667, height: 375, hasTouch: true }),
-    () => testAfterSetup(browser, { width: 1440, height: 900, reducedMotion: 'no-preference' }),
-    () => testAfterSetup(browser, { width: 1024, height: 768, reducedMotion: 'reduce', skip: true }),
-    () => testAfterSetup(browser, { width: 390, height: 844, reducedMotion: 'reduce' }),
-    () => testBuildReady(browser, { width: 390, height: 844, hasTouch: true }),
-    () => testBuildReady(browser, { width: 667, height: 375, hasTouch: true }),
+  const allRuns = [
+    ['slides-1440x900', () => testSlides(browser, { width: 1440, height: 900, hasTouch: false })],
+    ['slides-1024x768', () => testSlides(browser, { width: 1024, height: 768, hasTouch: false })],
+    ['slides-768x1024', () => testSlides(browser, { width: 768, height: 1024, hasTouch: true })],
+    ['slides-390x844', () => testSlides(browser, { width: 390, height: 844, hasTouch: true })],
+    ['slides-360x640', () => testSlides(browser, { width: 360, height: 640, hasTouch: true })],
+    ['slides-667x375', () => testSlides(browser, { width: 667, height: 375, hasTouch: true })],
+    ['setup-1440x900', () => testAfterSetup(browser, { width: 1440, height: 900, reducedMotion: 'no-preference' })],
+    ['setup-1024x768', () => testAfterSetup(browser, { width: 1024, height: 768, reducedMotion: 'reduce', skip: true })],
+    ['setup-390x844', () => testAfterSetup(browser, { width: 390, height: 844, reducedMotion: 'reduce' })],
+    ['ready-390x844', () => testBuildReady(browser, { width: 390, height: 844, hasTouch: true })],
+    ['ready-667x375', () => testBuildReady(browser, { width: 667, height: 375, hasTouch: true })],
   ];
+  const runs = allRuns.filter(([name]) => !only.length || only.some((part) => name.includes(part)));
+  if (!runs.length) throw new Error(`No case matches ${only.join(' ')}. Cases: ${allRuns.map(([name]) => name).join(', ')}`);
   const results = [];
   const worker = async () => {
-    while (runs.length) results.push(...await Promise.allSettled([runs.shift()()]));
+    while (runs.length) results.push(...await Promise.allSettled([runs.shift()[1]()]));
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   const failed = results.filter((result) => result.status === 'rejected');

@@ -3478,11 +3478,16 @@ export default function App({ coldStart = false }) {
     }
     : null;
 
+  const closeSettings = () => {
+    setIsSettingsOpen(false);
+    setSettingsInitialTab(null);
+    forgetAgentStatus();
+  };
   const settingsModal = isSettingsOpen && (
     <Suspense fallback={null}>
       <SettingsModal
         initialTab={settingsInitialTab}
-        onClose={() => { setIsSettingsOpen(false); setSettingsInitialTab(null); forgetAgentStatus(); }}
+        onClose={closeSettings}
         themePreference={themePreference}
         onThemePreferenceChange={setThemePreference}
         resolvedTheme={resolvedTheme}
@@ -3519,6 +3524,7 @@ export default function App({ coldStart = false }) {
         onDeleteAllProjects={handleDeleteAllProjects}
         onResetApp={handleResetApp}
         onRestartOnboarding={handleRestartOnboarding}
+        onReplayTour={() => { closeSettings(); startTour(); }}
         projectCount={myProjects.length}
         seoProject={seoProject}
         galleryProject={galleryProject}

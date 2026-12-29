@@ -35,7 +35,7 @@ assert.match(readyBody(), /Help & Docs in the sidebar/);
 for (const options of [{ isCompact: true }, { isPhone: true }, { isForcedMobile: true }]) assert.match(readyBody(options), /help documentation from the menu/);
 // Narration files exist, and the app's own server sends them as audio (it
 // also sends nosniff, so an unknown type wouldn't play).
-assert.deepEqual(buildSlideTourSteps().filter((step) => step.audio).map((step) => [step.id, step.audio]), [['studios', '/tour_audio/0.mp3'], ['describe', '/tour_audio/1.mp3'], ['build', '/tour_audio/2.mp3'], ['refine', '/tour_audio/3.mp3'], ['devices', '/tour_audio/4.mp3'], ['versions', '/tour_audio/5.mp3'], ['share', '/tour_audio/6.mp3'], ['yours', '/tour_audio/7.mp3'], ['ready', '/tour_audio/8.mp3']]);
+assert.deepEqual(buildSlideTourSteps().filter((step) => step.audio).map((step) => [step.id, step.audio]), [['studios', '/tour_audio/0.mp3'], ['describe', '/tour_audio/1.mp3'], ['build', '/tour_audio/2.mp3'], ['refine', '/tour_audio/3.mp3'], ['devices', '/tour_audio/4.mp3'], ['versions', '/tour_audio/5.mp3'], ['share', '/tour_audio/6.mp3'], ['yours', '/tour_audio/7.mp3']]);
 for (const { id, audio } of buildSlideTourSteps().filter((step) => step.audio)) {
   assert.ok(existsSync(`public${audio}`), `${id} narration file exists`);
   assert.match(MIME_TYPES[extname(audio)] || '', /^audio\//, `${id} narration is served as audio`);
