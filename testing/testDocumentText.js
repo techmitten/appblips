@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
 import * as fontkit from 'fontkit';
 import { change, documentHashes, emptyDocument, applyCommand, blankPage, pagesOfSource, readDocument, redo, safeUrl, startHistory, undo } from '../src/lib/document/model.js';
-import { matchFont, textRects, toParagraphs, wrapText } from '../src/lib/document/textLayout.js';
+import { carryRuns, matchFont, restyle, textRects, toParagraphs, wrapText } from '../src/lib/document/textLayout.js';
 import { pageText, replaceParagraph } from '../src/lib/document/opLayout.js';
 import { unsupportedLetters } from '../src/lib/document/fontCoverage.js';
 import { DOCUMENT_TOOLS, readSpec, runDocumentAi } from '../src/lib/document/documentAi.js';
@@ -225,4 +225,25 @@ test('the Word export keeps headings, text, tables and pictures', async () => {
   assert.match(xml, /<w:drawing>/);
   assert.match(xml, /Terms/);
   assert.ok(Object.keys(files).some((name) => name.startsWith('word/media/')));
+});
+
+test('words that stay keep their look, and a changed word takes that of the one it replaces', () => {
+  const runs = [{ n: 7, bold: true }, { n: 10, bold: false }, { n: 6, bold: false, color: 'red' }, { n: 8, bold: false }];
+  const before = 'Managed the teams three offices';
+  const look = (after) => { let at = 0; return carryRuns(before, runs, after).map(({ n, bold, color }) => { at += n; return `${after.slice(at - n, at)}|${bold ? 'b' : ''}${color ? 'r' : ''}`; }); };
+  assert.deepEqual(look('Managed the teams three offices'), ['Managed|b', ' the teams|', ' three|r', ' offices|']);
+  assert.equal(look('Led the teams three offices')[0], 'Led|b');
+  assert.equal(look('Managed all of the big teams three offices')[0], 'Managed|b');
+  assert.ok(look('Managed the teams three sites').includes(' three|r'));
+  const long = 'word '.repeat(3000);
+  assert.equal(carryRuns(long, [{ n: 5, bold: true }, { n: long.length - 5 }], `x${long.replaceAll('w', 'v')}`).reduce((n, run) => n + run.n, 0), long.length + 1);
+  assert.equal(carryRuns('a b', null, 'c'), null);
+});
+
+test('another font, weight or slant leaves the font of the PDF; a color does not', () => {
+  const op = { face: 's/0/1', font: 'sans', bold: false, italic: false, color: '#000000', runs: [{ n: 1, font: 'sans', bold: true, italic: false, color: '#000000', face: 's/0/2' }, { n: 2, font: 'sans', bold: false, italic: false, color: '#000000', face: 's/0/1' }] };
+  assert.deepEqual(restyle(op, { color: '#ff0000' }).runs.map((run) => [run.face, run.color]), [['s/0/2', '#ff0000'], ['s/0/1', '#ff0000']]);
+  assert.equal(restyle(op, { bold: true }).face, null);
+  assert.equal(restyle(op, { bold: true }).runs, null, 'one look needs no parts');
+  assert.deepEqual(restyle(op, { size: 9 }), { size: 9 });
 });

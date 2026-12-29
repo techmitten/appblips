@@ -3,6 +3,7 @@ import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { OpShape } from './OpsLayer';
 import { useFontsVersion } from './useFontsVersion';
 import { fontCss, measureText } from '../../lib/document/fonts';
+import { withText } from '../../lib/document/textLayout';
 import { dragRects, layoutText, movedOp, opBox, replaceParagraph, resizedOp, uprightBox } from '../../lib/document/opLayout';
 
 const MIN_DRAG = 3; // screen pixels before a press counts as a drag
@@ -68,7 +69,7 @@ function TextEditor({ op, zoom, onDone }) {
     field.focus({ preventScroll: true });
     if (op.fresh) field.select(); else field.setSelectionRange(field.value.length, field.value.length);
   }, [op.fresh]);
-  const height = Math.max(op.h, layoutText({ ...op, text: `${text}\n` }, measureText).height);
+  const height = Math.max(op.h, layoutText(withText(op, `${text}\n`), measureText).height);
   return (
     <textarea
       ref={ref}
@@ -85,7 +86,7 @@ function TextEditor({ op, zoom, onDone }) {
       }}
       style={{
         ...fontCss(op), left: op.x * zoom, top: op.y * zoom, width: op.w * zoom + 2, height: height * zoom,
-        fontSize: op.size * zoom, lineHeight: op.lineHeight, color: op.color, textAlign: op.align,
+        fontSize: op.size * zoom, letterSpacing: (op.spacing || 0) * op.size * zoom, lineHeight: op.lineHeight, color: op.color, textAlign: op.align,
         // The first line sits where it will in the PDF, whatever the line height.
         paddingTop: 0, marginTop: `${((1.117 - op.lineHeight) / 2) * op.size * zoom}px`,
         transform: op.angle ? `rotate(${op.angle}deg)` : undefined,

@@ -36,6 +36,47 @@ const common = (chars, pick) => {
   return JSON.parse([...counts].sort((a, b) => b[1] - a[1])[0][0]);
 };
 
+// How a character looks. `face`: which of the PDF's own fonts it is in.
+// `slanted`: that font is upright, and only drawn leaning.
+const styleOf = (char) => ({ ...matchFont(char.font, char.weight), ...(char.slanted ? { italic: true, slanted: true } : {}), color: hex(char.color), ...(Number.isInteger(char.font?.n) ? { face: char.font.n } : {}) });
+
+// The same text with the style of every UTF-16 unit, kept as one shared key
+// per style. Spaces PDFium made up take the style before them.
+function styledUnits(chars) {
+  const units = [];
+  const known = new Map(); // font -> `${weight}${color}` -> key
+  let key = null;
+  for (const char of chars) {
+    if (char.font) {
+      if (!known.has(char.font)) known.set(char.font, new Map());
+      const look = `${char.weight}/${char.color}/${char.slanted}`;
+      if (!known.get(char.font).has(look)) known.get(char.font).set(look, JSON.stringify(styleOf(char)));
+      key = known.get(char.font).get(look);
+    }
+    for (let i = 0; i < char.c.length; i += 1) units.push([char.c[i], key]);
+  }
+  const first = units.find(([, k]) => k)?.[1];
+  return units.map(([c, k]) => [c, k || first]);
+}
+
+// The space the PDF adds between letters beyond their own width, in ems:
+// tracking, or the average of its kerning. Text set again needs it to come out
+// as wide as it was. The gaps between words don't count in justified text,
+// which stretches them.
+function letterSpacing(lines) {
+  const justified = lines.length > 2 && lines.slice(0, -1).every((line) => Math.abs(line.right - lines[0].right) < line.size * 0.1);
+  let sum = 0; let count = 0;
+  for (const { gaps } of lines) for (const { gap, word } of gaps) if (!(word && justified)) { sum += gap; count += 1; }
+  const mean = count ? Math.round((sum / count) * 1e4) / 1e4 : 0;
+  return Math.abs(mean) < 0.0005 ? 0 : mean;
+}
+const gapsOf = (chars, size) => chars.slice(1).flatMap((b, i) => {
+  const a = chars[i];
+  if (!a.loose || !b.origin || a.angle !== 0) return [];
+  const gap = (b.origin[0] - a.loose[2]) / size;
+  return Math.abs(gap) < 0.6 ? [{ gap, word: !a.c.trim() || !b.c.trim() }] : [];
+});
+
 const BULLET = /^(?:[•◦▪‣●○■–—*-]|\(?(?:\d{1,3}|[a-zA-Z]|[ivx]{1,4})[.)])\s/;
 
 // One line of text on the page: a run of characters on the same baseline with
@@ -61,7 +102,9 @@ function toLine(chars) {
     size,
     angle: shown[0].angle,
     hidden: shown.every((char) => char.font?.hidden),
-    style: { ...common(shown, (char) => matchFont(char.font, char.weight)), color: hex(common(shown, (char) => char.color || [0, 0, 0])) },
+    style: common(shown, styleOf),
+    units: styledUnits(chars),
+    gaps: gapsOf(chars, size),
     ...box,
   };
 }
@@ -153,10 +196,42 @@ const alignOf = (lines) => {
   return 'left';
 };
 
+// The lines as one text. A line that ends in a hyphen mid-word is joined back
+// together.
+function joinLines(lines) {
+  let units = [];
+  for (const { units: next } of lines) {
+    if (units.length && units.at(-1)[0] === '-' && /[a-z]/.test(units.at(-2)?.[0] || '') && /[a-z]/.test(next[0][0])) units.pop();
+    else if (units.length) units.push([' ', units.at(-1)[1]]);
+    units = units.concat(next);
+  }
+  const text = [];
+  for (const [c, key] of units) {
+    if (/[\u00ad\ufffe]/.test(c)) continue;
+    const clean = /[\u00a0\u2000-\u200a]/.test(c) ? ' ' : c;
+    if (clean !== ' ' || text.at(-1)?.[0] !== ' ') text.push([clean, key]);
+  }
+  return text;
+}
+
+// Neighbours with the same style as one run: [{ n: how many units, …style }]
+const toRuns = (units) => {
+  const runs = [];
+  let last = null;
+  for (const [, key] of units) {
+    if (key === last) runs.at(-1).n += 1;
+    else runs.push({ n: 1, ...JSON.parse(key) });
+    last = key;
+  }
+  return runs;
+};
+
 // -> [{ id, text, lines, x, y, w, h, size, lineHeight, align, angle, editable,
-//       style: { font, bold, italic, color }, ranges }]
-// `ranges` are the characters to remove when the paragraph is changed.
-export function toParagraphs(chars) {
+//       style: { font, bold, italic, color, face? }, runs?, spacing, ranges }]
+// `ranges` are the characters to remove when the paragraph is changed. `runs`:
+// the styles of its parts, when it has more than one. `source`: names the page
+// the characters are from; without it the PDF's own fonts aren't noted.
+export function toParagraphs(chars, source = '') {
   const groups = [];
   for (const line of splitLines(chars)) {
     const group = groups.at(-1);
@@ -168,9 +243,10 @@ export function toParagraphs(chars) {
     const leading = lines.length > 1 ? (lines.at(-1).baseline - first.baseline) / (lines.length - 1) : first.size * 1.2;
     const x = Math.min(...lines.map((l) => l.x));
     const y = Math.min(...lines.map((l) => l.top));
-    // A line that ends in a hyphen mid-word is joined back together.
-    const text = lines.reduce((all, line) => (!all ? line.text : /[a-z]-$/.test(all) && /^[a-z]/.test(line.text) ? all.slice(0, -1) + line.text : `${all} ${line.text}`), '')
-      .replace(/[\u00a0\u2000-\u200a]/g, ' ').replace(/[\u00ad\ufffe]/g, '').replace(/ {2,}/g, ' ');
+    const units = joinLines(lines);
+    const text = units.map(([c]) => c).join('');
+    const named = ({ face, ...style }) => (source && face !== undefined ? { ...style, face: `${source}/${face}` } : style);
+    const runs = toRuns(units).map(named);
     return {
       id: `t${index + 1}`,
       text,
@@ -187,7 +263,9 @@ export function toParagraphs(chars) {
       // Text that runs up, down or at a slant can be removed and marked, not retyped.
       editable: first.angle === 0 && !first.hidden,
       hidden: lines.every((line) => line.hidden),
-      style: first.style,
+      style: named(first.style),
+      ...(runs.length > 1 ? { runs } : {}),
+      spacing: letterSpacing(lines),
       ranges: mergeRanges(lines.map((line) => line.ranges)),
     };
   });
@@ -234,27 +312,98 @@ export const paragraphRects = (paragraph) => paragraph.lines.map((line) => (line
   ? lineRect(line, line.x, line.right)
   : { x: round(line.x), y: round(line.top), w: round(line.right - line.x), h: round(line.bottom - line.top) }));
 
-// Splits text into the lines it will be drawn as. `measure(text)` gives a
-// width in points at the text's own size.
-export function wrapText(text, width, measure) {
+export const plainText = (text) => String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
+
+// Splits plain text into the lines it will be drawn as. `measure(text, start)`
+// gives a width in points; `start` is where the text begins in the whole.
+// -> [{ text, start }]
+export function wrapLines(text, width, measure) {
   const lines = [];
-  for (const block of String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
+  let start = 0; // of the line being filled
+  for (const block of text.split('\n')) {
     let line = '';
+    const push = (part) => { lines.push({ text: part.trimEnd(), start }); start += part.length; };
     for (const word of block.split(/(?<= )/)) {
       const next = line + word;
-      if (measure(next.trimEnd()) <= width + 0.01) { line = next; continue; }
-      if (line) lines.push(line.trimEnd());
+      if (measure(next.trimEnd(), start) <= width + 0.01) { line = next; continue; }
+      if (line) push(line);
       line = word;
       // A word wider than the box is cut to fit.
-      while (measure(line.trimEnd()) > width + 0.01 && [...line].length > 1) {
+      while (measure(line.trimEnd(), start) > width + 0.01 && [...line].length > 1) {
         const letters = [...line];
         let n = letters.length - 1;
-        while (n > 1 && measure(letters.slice(0, n).join('')) > width + 0.01) n -= 1;
-        lines.push(letters.slice(0, n).join(''));
+        while (n > 1 && measure(letters.slice(0, n).join(''), start) > width + 0.01) n -= 1;
+        push(letters.slice(0, n).join(''));
         line = letters.slice(n).join('');
       }
     }
-    lines.push(line.trimEnd());
+    push(line);
+    start += 1; // the line break
   }
   return lines;
 }
+
+export const wrapText = (text, width, measure) => wrapLines(plainText(text), width, measure).map((line) => line.text);
+
+// --- Text with several styles ---
+const MAX_COMPARED = 600; // words, on each side
+
+// The styles for `after`, when `before` with `runs` was changed into it: words
+// that stayed keep theirs, and a changed word takes that of the one it
+// replaces, or else of the text before it.
+export function carryRuns(before, runs, after) {
+  if (!runs?.length || !after) return null;
+  const styles = runs.flatMap((run) => Array(run.n).fill(run));
+  const words = (text) => text.match(/\s+|[\p{L}\p{M}\p{N}_]+|[^\s\p{L}\p{M}\p{N}_]/gu) || [];
+  const [a, b] = [words(before), words(after)];
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head += 1;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a.at(-1 - tail) === b.at(-1 - tail)) tail += 1;
+  const [rows, columns] = [a.length - head - tail, b.length - head - tail];
+  // How many words both have in common, in the part that differs.
+  const table = rows <= MAX_COMPARED && columns <= MAX_COMPARED ? Array.from({ length: rows + 1 }, () => new Uint16Array(columns + 1)) : null;
+  for (let r = rows - 1; table && r >= 0; r -= 1) {
+    for (let c = columns - 1; c >= 0; c -= 1) table[r][c] = a[head + r] === b[head + c] ? table[r + 1][c + 1] + 1 : Math.max(table[r + 1][c], table[r][c + 1]);
+  }
+  const common = (row, column) => (table ? table[row - head][column - head] : 0); // from here on
+  const out = [];
+  let i = 0; let at = 0; // the word of `before`, and where it starts
+  const skip = () => { at += a[i].length; i += 1; };
+  b.forEach((word, j) => {
+    const middle = j >= head && j < b.length - tail;
+    if (middle) while (i < head + rows && common(i, j) === common(i + 1, j) && common(i, j) > common(i, j + 1)) skip();
+    if (j >= b.length - tail) while (i < a.length - tail) skip();
+    const kept = i < a.length && a[i] === word && (!middle || (i < head + rows && common(i, j) === common(i + 1, j + 1) + 1));
+    if (kept) {
+      out.push(...styles.slice(at, at + word.length));
+      skip();
+      return;
+    }
+    const replaces = i < head + rows && Boolean(word.trim()) === Boolean(a[i].trim()) && common(i, j) === common(i + 1, j);
+    const style = (replaces ? styles[at] : null) || out.at(-1) || styles[at] || styles[0];
+    for (let k = 0; k < word.length; k += 1) out.push(style);
+    if (replaces) skip();
+  });
+  const next = [];
+  for (const style of out) if (next.length && next.at(-1).from === style) next.at(-1).n += 1; else next.push({ from: style, n: 1 });
+  return next.map(({ from, n }) => ({ ...from, n }));
+}
+
+// A text item saying something else.
+export const withText = (op, text) => ({ ...op, text, ...(op.runs ? { runs: carryRuns(op.text, op.runs, text) } : {}) });
+
+// What choosing another look changes in a text item, all through its text.
+export function restyle(op, change) {
+  const look = Object.fromEntries(['font', 'bold', 'italic', 'color'].filter((key) => key in change).map((key) => [key, change[key]]));
+  if (!Object.keys(look).length) return change;
+  // The PDF's own font is only there in the look it has.
+  if ('font' in look || 'bold' in look || 'italic' in look) { look.face = null; look.slanted = false; }
+  const runs = op.runs?.map((run) => ({ ...run, ...look }));
+  const lookOf = ({ font, bold, italic, color, face }) => JSON.stringify([font, bold, italic, color, face || null]);
+  return { ...change, ...look, ...(runs ? { runs: runs.every((run) => lookOf(run) === lookOf(runs[0])) ? null : runs } : {}) };
+}
+
+// The PDF's own fonts to look for a letter in: the one of this part, and,
+// for letters the bundled fonts don't have either, the rest of the text's.
+export const facesOf = (style) => ({ own: style.face || null, others: [...new Set([style.face, ...(style.runs || []).map((run) => run.face)])].filter((face) => face && face !== style.face) });

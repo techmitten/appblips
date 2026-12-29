@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { applyCommand } from '../../lib/document/model';
+import { missingLetters } from '../../lib/document/fonts';
 import { pageText } from '../../lib/document/opLayout';
 import { startUserMessage } from '../../lib/messageId';
 import { STUDIO_MODES } from '../../lib/constants';
@@ -47,6 +48,7 @@ export default function useDocumentAi({ session, name, onRename, measure }) {
           content: async (page, ops) => pageText(page, ops, (await readPage(page)).paragraphs, measure),
           fields: async (page) => (await readPage(page)).fields,
           measure,
+          missing: missingLetters,
           writePages,
           isEmpty: () => isBlank(docRef.current),
         },

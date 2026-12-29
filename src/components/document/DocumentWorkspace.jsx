@@ -12,12 +12,11 @@ import SignatureDialog from './SignatureDialog';
 import useDocument from './useDocument';
 import useDocumentAi from './useDocumentAi';
 import { useFontsVersion } from './useFontsVersion';
-import { measureText } from '../../lib/document/fonts';
-import { unsupportedLetters } from '../../lib/document/fontCoverage';
+import { loadFont, measureText, missingLetters } from '../../lib/document/fonts';
 import { blankPage, newId } from '../../lib/document/model';
 import { eraseParagraph, movedOp, opTextRects, pageText, replaceParagraph, uprightBox } from '../../lib/document/opLayout';
 import { loadImages, storeImage } from '../../lib/document/storage';
-import { FONTS, paragraphRects, textRects } from '../../lib/document/textLayout';
+import { FONTS, paragraphRects, restyle as restyleText, textRects, withText } from '../../lib/document/textLayout';
 import { saveFile } from '../../lib/saveFile';
 
 const MIN_ZOOM = 0.1;
@@ -184,6 +183,8 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
   const selectedOp = selection?.kind === 'op' ? doc?.ops.find((op) => op.id === selection.id) || null : null;
   const selectedPage = pages.find((page) => page.id === selection?.pageId) || null;
   const selectedParagraph = selection?.kind === 'text' ? paragraph : null;
+  // Its font is fetched before it is needed, so editing starts in it.
+  useEffect(() => { if (selectedParagraph?.editable) loadFont({ ...selectedParagraph.style, runs: selectedParagraph.runs }); }, [selectedParagraph]);
 
   const create = useCallback((op, { keepTool = false } = {}) => {
     const full = { id: newId('o'), ...op };
@@ -203,7 +204,7 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
   }, [apply, docRef, select]);
 
   // `text`: what was typed when an editor closes; null when it was dismissed.
-  const edit = (next, text = null) => {
+  const edit = async (next, text = null) => {
     if (next) {
       setSelection(null);
       setEditing(next.kind === 'new' ? { ...next, op: { ...next.op, fresh: true } } : next);
@@ -214,7 +215,7 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
     if (!done || text === null) { if (done?.kind === 'new') setTool('select'); return; }
     const op = { ...done.op };
     delete op.fresh; // only tells the editor to select everything
-    const missing = unsupportedLetters(text);
+    const missing = await missingLetters(op, text);
     if (missing.length) say(`These characters can’t be added to a PDF, so they were left out: ${missing.slice(0, 12).join(' ')}`);
     const clean = missing.length ? [...text].filter((c) => !missing.includes(c)).join('') : text;
     if (done.kind === 'op') {
@@ -223,7 +224,7 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
       else removeOp(op);
     } else if (done.kind === 'text') {
       if (clean === op.text) return;
-      if (clean.trim()) create({ ...op, text: clean });
+      if (clean.trim()) create(withText(op, clean));
       else apply({ kind: 'add', ops: [{ id: newId('o'), type: 'erase', pageId: op.pageId, replaces: op.replaces }] });
     } else if (clean.trim()) create({ ...op, text: clean });
     else setTool('select');
@@ -249,6 +250,7 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
   };
   const changeOp = (change) => {
     // The first line stays where it is when the font or its size changes.
+    if (selectedOp.type === 'text') change = restyleText(selectedOp, change);
     const next = { ...selectedOp, ...change };
     if (selectedOp.type === 'text' && (change.font || change.size)) change = { ...change, y: selectedOp.y + FONTS[selectedOp.font].ascent * selectedOp.size - FONTS[next.font].ascent * next.size };
     apply({ kind: 'update', id: selectedOp.id, change }, `props/${selectedOp.id}/${Object.keys(change).join()}`);

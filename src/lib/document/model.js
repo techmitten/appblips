@@ -3,6 +3,7 @@
 // in `ops`, so undo, saving and the AI's proposals all work on plain data, and
 // the finished PDF is only put together on export (buildPdf.js). Pure.
 import { HASH_RE } from '../projectPaths.js';
+import { withText } from './textLayout.js';
 
 export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 export const MAX_PAGES = 2000;
@@ -48,7 +49,9 @@ export function applyCommand(doc, command) {
     }
     case 'update': {
       if (!doc.ops.some((op) => op.id === command.id)) return doc;
-      return { ...doc, ops: doc.ops.map((op) => (op.id === command.id ? { ...op, ...command.change } : op)) };
+      const { text } = command.change;
+      const changed = (op) => ({ ...(op.type === 'text' && text !== undefined ? withText(op, text) : op), ...command.change });
+      return { ...doc, ops: doc.ops.map((op) => (op.id === command.id ? changed(op) : op)) };
     }
     case 'remove': {
       const gone = new Set(command.ids);
@@ -163,10 +166,21 @@ export const safeUrl = (value) => {
   return /^[^\s:/]+\.[^\s:]{2,}\S*$/.test(text) && !text.includes(':') ? `https://${text}` : '';
 };
 
+// One of the PDF's own fonts: source, page and place on it (pdfFonts.js).
+const look = (value) => ({
+  font: pick(value.font, ['sans', 'serif', 'mono']), bold: value.bold === true, italic: value.italic === true, color: color(value.color),
+  ...(value.slanted === true ? { slanted: true } : {}),
+  ...(typeof value.face === 'string' && /^[A-Za-z0-9_-]{1,64}\/\d{1,5}\/\d{1,4}$/.test(value.face) ? { face: value.face } : {}),
+});
+const runsOf = (op) => {
+  const runs = list(op.runs).filter((run) => Number.isInteger(run?.n) && run.n > 0).map((run) => ({ n: run.n, ...look(run) }));
+  return runs.length > 1 && runs.reduce((sum, run) => sum + run.n, 0) === str(op.text, MAX_TEXT).length ? { runs } : {};
+};
+
 const READERS = {
   text: (op) => ({
-    ...box(op), text: str(op.text, MAX_TEXT), font: pick(op.font, ['sans', 'serif', 'mono']), size: num(op.size, 1, 500, 12),
-    bold: op.bold === true, italic: op.italic === true, color: color(op.color), align: pick(op.align, ['left', 'center', 'right']),
+    ...box(op), text: str(op.text, MAX_TEXT), size: num(op.size, 1, 500, 12), ...look(op), ...runsOf(op),
+    ...(num(op.spacing, -0.6, 2) ? { spacing: num(op.spacing, -0.6, 2) } : {}), align: pick(op.align, ['left', 'center', 'right']),
     lineHeight: num(op.lineHeight, 0.7, 4, 1.2), angle: quarter(op.angle), ...(target(op.replaces) ? { replaces: target(op.replaces) } : {}),
   }),
   erase: (op) => (target(op.replaces) ? { replaces: target(op.replaces) } : null),

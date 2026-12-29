@@ -68,6 +68,8 @@ export function createPdfEngine() {
     bytesOf: (id) => opened.get(id)?.bytes || null,
     render: (id, index, options) => request('render', { id, index, options }),
     read: (id, index) => request('read', { id, index }),
+    // One of a PDF's own fonts (pdfFonts.js), named `${id}/${page}/${n}`.
+    face: (face) => request('face', { face }),
     images: (id, index) => request('images', { id, index }),
     compose: (spec) => request('compose', { spec }),
     build: (doc, options, onProgress) => request('build', { doc, ...options }, onProgress),

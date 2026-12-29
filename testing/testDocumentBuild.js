@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import { PDFDocument } from '@cantoo/pdf-lib';
 import { buildPdf } from '../src/lib/document/buildPdf.js';
 import { applyCommand, blankPage, emptyDocument, pagesOfSource } from '../src/lib/document/model.js';
+import { replaceParagraph } from '../src/lib/document/opLayout.js';
+import { createPdfFonts } from '../src/lib/document/pdfFonts.js';
 import { textRects, toParagraphs } from '../src/lib/document/textLayout.js';
-import { RED_PNG, everythingIn, fontBytes, pdfium, samplePdf } from './helpers/documentPdf.js';
+import { RED_PNG, everythingIn, fontBytes, ownFontsPdf, pdfium, samplePdf } from './helpers/documentPdf.js';
 
 const HASH = 'a'.repeat(64);
 
@@ -176,4 +178,39 @@ test('letters the fonts do not have stop the export with a clear message', async
   const { doc, build } = await setup();
   const text = { type: 'text', x: 10, y: 10, w: 100, h: 20, text: '漢字', font: 'sans', size: 12, color: '#000000', align: 'left', lineHeight: 1.2, angle: 0 };
   await assert.rejects(build(add(doc, text)), /漢 字/);
+});
+
+test('changed text keeps the fonts of the PDF, also those split into drawn letters', async () => {
+  const engine = await pdfium();
+  const source = await ownFontsPdf();
+  const { pages } = engine.open('own', source);
+  const fonts = createPdfFonts(engine);
+  const { chars } = await fonts.describe('own', 0, engine.read('own', 0));
+  const [mixed, drawn] = toParagraphs(chars, 'own/0');
+  assert.equal(mixed.text, 'Remote phone help and notes');
+  assert.deepEqual(mixed.runs.map((run) => [run.n, run.bold, run.color]), [[7, false, '#000000'], [5, true, '#ff0000'], [15, false, '#000000']]);
+  assert.equal(drawn.text, 'ab c');
+  assert.equal(drawn.style.bold, true, 'the weight of a drawn font is read from the file');
+  assert.equal(drawn.runs, undefined, 'its two pieces count as one font');
+
+  const loadFace = (face) => { const [id, page, n] = face.split('/'); return fonts.face(id, Number(page), Number(n)); };
+  assert.deepEqual((await loadFace(drawn.style.face)).letters.sort((a, b) => a - b), [32, 97, 98, 99]);
+
+  const doc = { ...emptyDocument(), sources: [{ id: 'own' }], pages: pagesOfSource('own', pages) };
+  doc.ops = [
+    { id: 'o1', ...replaceParagraph(mixed, doc.pages[0], 'Remote phones help and more notes') },
+    // `z` is not in the PDF's font, so the bundled one writes it.
+    { id: 'o2', ...replaceParagraph(drawn, doc.pages[0], 'cab z') },
+  ];
+  const bytes = await buildPdf(doc, { engine, sources: { own: { bytes: source } }, images: {}, loadFont: async (file) => fontBytes(file), loadFace });
+  engine.open('out', bytes);
+  const out = engine.read('out', 0).chars.filter((char) => char.font);
+  const fontOf = (text) => { const at = out.map((char) => char.c).join('').indexOf(text); return out.slice(at, at + text.length).map((char) => char.font.name.replace(/^[A-Z]{6}\+/, '').replace(/-\d+$/, '')); };
+  assert.ok(fontOf('phones').every((name) => /LiberationMono-Bold/.test(name)), fontOf('phones').join());
+  assert.ok(fontOf('more').every((name) => /LiberationMono(?!-Bold)/.test(name)), fontOf('more').join());
+  assert.ok(fontOf('cab').every((name) => /Boxy/.test(name)), fontOf('cab').join());
+  assert.match(fontOf('z')[0], /LiberationSans-Bold/);
+  // As wide as in the original: 500 + 600 + 800 thousandths of 20 points.
+  const at = (c) => out.find((char) => char.c === c && /Boxy/.test(char.font.name));
+  assert.ok(Math.abs(at('b').origin[0] - at('c').origin[0] - 22) < 0.1);
 });

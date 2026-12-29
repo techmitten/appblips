@@ -1,19 +1,21 @@
 // How an added or changed text sits on the page, shared by the editor, the
 // finished PDF and the AI's tools so all three agree. Pure.
 import { turnedBox } from './geometry.js';
-import { FONTS, wrapText } from './textLayout.js';
+import { FONTS, carryRuns, plainText, restyle, withText, wrapLines } from './textLayout.js';
 
 const PADDING = 18; // kept free at the page's right edge
 
 // The edit that retypes a paragraph of the original in the same place and look.
 export function replaceParagraph(paragraph, page, text, change = {}) {
-  const style = { ...paragraph.style, ...change };
+  const kept = { ...paragraph.style, ...(paragraph.runs ? { runs: paragraph.runs } : {}) };
+  const { runs, ...style } = { ...kept, ...restyle(kept, change) };
   const size = change.size ?? paragraph.size;
   const single = paragraph.lines.length === 1;
-  return {
-    type: 'text', pageId: page.id, text, size,
+  const op = {
+    type: 'text', pageId: page.id, text: paragraph.text, size,
     font: style.font, bold: style.bold, italic: style.italic, color: style.color,
     align: paragraph.align, lineHeight: paragraph.lineHeight, angle: 0,
+    ...(style.face ? { face: style.face } : {}), ...(style.slanted ? { slanted: true } : {}), ...(runs ? { runs } : {}), ...(paragraph.spacing ? { spacing: paragraph.spacing } : {}),
     x: paragraph.x,
     y: paragraph.baseline - FONTS[style.font].ascent * size,
     // One line may grow to the page's edge before it wraps; a paragraph keeps
@@ -22,20 +24,45 @@ export function replaceParagraph(paragraph, page, text, change = {}) {
     h: Math.max(paragraph.h, size * paragraph.lineHeight * paragraph.lines.length),
     replaces: { id: paragraph.id, ranges: paragraph.ranges, text: paragraph.text },
   };
+  return text === op.text ? op : withText(op, text);
 }
 
 export const eraseParagraph = (paragraph, page) => ({
   type: 'erase', pageId: page.id, replaces: { id: paragraph.id, ranges: paragraph.ranges, text: paragraph.text },
 });
 
-// `measure(op, text)`: a width in points. -> { lines: [{ text, x, baseline, w }], height }
-// inside the item's box, before it is turned.
+// `measure(style, text)`: a width in points, without the item's letter spacing.
+// -> { lines: [{ text, x, baseline, w, parts, widthTo }], height } inside the
+// item's box, before it is turned. `parts`: [{ text, style, x }], one for each
+// change of look, with x from the line's start. `widthTo(n)`: of its first n units.
 export function layoutText(op, measure) {
   const { ascent, descent } = FONTS[op.font] || FONTS.sans;
-  const lines = wrapText(op.text, op.w, (text) => measure(op, text)).map((text, i) => {
-    const w = measure(op, text);
+  const text = plainText(op.text);
+  const runs = text === op.text ? op.runs : carryRuns(op.text, op.runs, text);
+  const styles = runs?.map((run) => ({ ...op, ...run }));
+  const spacing = (op.spacing || 0) * op.size;
+  const split = (from, to) => {
+    if (!styles) return to > from ? [{ text: text.slice(from, to), style: op }] : [];
+    const parts = [];
+    let at = 0;
+    for (const style of styles) {
+      const part = text.slice(Math.max(from, at), Math.min(to, at + style.n));
+      if (at < to && at + style.n > from && part) parts.push({ text: part, style });
+      at += style.n;
+      if (at >= to) break;
+    }
+    return parts;
+  };
+  const widthOf = (part) => measure(part.style, part.text) + (spacing ? [...part.text].length * spacing : 0);
+  const width = (from, to) => split(from, to).reduce((sum, part) => sum + widthOf(part), 0);
+  const lines = wrapLines(text, op.w, (part, start) => width(start, start + part.length)).map(({ text: line, start }, i) => {
+    let w = 0;
+    const parts = split(start, start + line.length).map((part) => { const x = w; w += widthOf(part); return { ...part, x }; });
     const spare = op.w - w;
-    return { text, w, x: op.align === 'center' ? spare / 2 : op.align === 'right' ? spare : 0, baseline: ascent * op.size + i * op.lineHeight * op.size };
+    return {
+      text: line, w, parts, widthTo: (n) => width(start, start + n),
+      x: op.align === 'center' ? spare / 2 : op.align === 'right' ? spare : 0, baseline: ascent * op.size + i * op.lineHeight * op.size,
+    };
   });
   return { lines, height: (lines.length - 1) * op.lineHeight * op.size + (ascent + descent) * op.size };
 }
@@ -48,8 +75,8 @@ export function opTextRects(op, query, measure) {
   for (const line of layoutText(op, measure).lines) {
     const lower = line.text.toLowerCase();
     for (let at = lower.indexOf(wanted); at >= 0; at = lower.indexOf(wanted, at + wanted.length)) {
-      const left = measure(op, line.text.slice(0, at));
-      found.push([{ x: op.x + line.x + left, y: op.y + line.baseline - op.size * 0.8, w: measure(op, line.text.slice(at, at + wanted.length)), h: op.size * 1.02 }]);
+      const left = line.widthTo(at);
+      found.push([{ x: op.x + line.x + left, y: op.y + line.baseline - op.size * 0.8, w: line.widthTo(at + wanted.length) - left, h: op.size * 1.02 }]);
     }
   }
   return found;

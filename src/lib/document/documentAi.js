@@ -6,6 +6,7 @@ import { CONTENT_POLICY, DOCUMENT_POLICY_NOTE } from '../prompts.js';
 import { unsupportedLetters } from './fontCoverage.js';
 import { applyCommand, newId } from './model.js';
 import { eraseParagraph, opTextRects, replaceParagraph } from './opLayout.js';
+import { withText } from './textLayout.js';
 import { paragraphRects, textRects } from './textLayout.js';
 
 const MAX_STEPS = 30;
@@ -92,8 +93,8 @@ const isColor = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(v
 export class ToolError extends Error {}
 const fail = (message) => { throw new ToolError(message); };
 
-const checkLetters = (...texts) => {
-  const missing = unsupportedLetters(texts.join(''));
+const checkLetters = (...texts) => refuseLetters(unsupportedLetters(texts.join('')));
+const refuseLetters = (missing) => {
   if (missing.length) fail(`These characters can't be added to the PDF: ${missing.slice(0, 10).join(' ')}. Only Latin, Greek, Cyrillic and Hebrew letters and common symbols can. Use other words or tell the user.`);
 };
 
@@ -130,6 +131,7 @@ export function readSpec(args) {
 //   content(page, ops)          what the page says (opLayout.js pageText), with `ops` applied
 //   fields(page)                the form fields already on it
 //   measure(op, text)           a text's width
+//   missing(op, text)           the letters of `text` that can't be written in that item
 //   writePages(spec)            lays pages out and stores them -> { pages, source }
 //   isEmpty()                   whether nothing is in the document yet
 // `propose(proposal)` hands over one proposal; `replaceAll(command, title)`
@@ -225,10 +227,10 @@ export function createDocumentTools(host, { propose, fill }) {
       }
       if (!text.trim()) return run.delete_text({ page: n, id });
       if (text === item.text) fail('That changes nothing.');
-      checkLetters(text);
       const original = item.paragraph;
       if (original && !original.editable) fail('This text is turned or hidden, so it can only be deleted, highlighted or redacted.');
-      const op = item.op ? { ...item.op, text } : replaceParagraph(original, at, text);
+      const op = item.op ? withText(item.op, text) : replaceParagraph(original, at, text);
+      refuseLetters(host.missing ? await host.missing(op, text) : unsupportedLetters(text));
       const key = `${at.id}/${id}`;
       const detail = `${clip(flat(original?.text ?? item.text), 300)} → ${clip(flat(text), 300)}`;
       if (item.op && !item.op.replaces) {

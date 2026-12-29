@@ -28,11 +28,31 @@ const loadFont = async (file) => {
   return fonts.get(file);
 };
 
+// The fonts inside the open PDFs. `face`: `${source}/${page}/${n}`.
+let pdfFonts = null;
+const fontsOf = async (engine) => {
+  pdfFonts ??= (await import('./pdfFonts.js')).createPdfFonts(engine);
+  return pdfFonts;
+};
+const loadFace = async (engine, face) => {
+  const [, id, page, n] = face.match(/^(.+)\/(\d+)\/(\d+)$/);
+  return (await fontsOf(engine)).face(id, Number(page), Number(n));
+};
+
 const methods = {
   async open(engine, { id, bytes, password }) { return engine.open(id, bytes, password); },
   async close(engine, { id }) { engine.close(id); },
   async render(engine, { id, index, options }) { return engine.render(id, index, options); },
-  async read(engine, { id, index }) { return engine.read(id, index); },
+  async read(engine, { id, index }) {
+    const result = engine.read(id, index);
+    if (!result.chars.some((char) => char.font?.type3)) return result;
+    return (await fontsOf(engine)).describe(id, index, result);
+  },
+  // Copied, as the export needs the font here too.
+  async face(engine, { face }) {
+    const loaded = await loadFace(engine, face);
+    return loaded && { bytes: loaded.bytes.slice(), letters: loaded.letters };
+  },
   async images(engine, { id, index }) { return engine.images(id, index); },
   async compose(_engine, { spec }) {
     const { composePdf } = await import('./composePdf.js');
@@ -41,7 +61,7 @@ const methods = {
   async build(engine, { doc, images, title, password }, progress) {
     const { buildPdf } = await import('./buildPdf.js');
     const sources = Object.fromEntries([...new Set(doc.pages.map((page) => page.sourceId).filter(Boolean))].map((id) => [id, { bytes: engine.bytesOf(id), password: engine.passwordOf(id) }]));
-    return buildPdf(doc, { engine, sources, images, loadFont, title, password, onProgress: progress });
+    return buildPdf(doc, { engine, sources, images, loadFont, loadFace: (face) => loadFace(engine, face), title, password, onProgress: progress });
   },
 };
 

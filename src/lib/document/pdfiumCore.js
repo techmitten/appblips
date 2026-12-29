@@ -14,6 +14,8 @@ const REVERSE_BYTE_ORDER = 0x10; // RGBA instead of BGRA
 const TEXT = 1; const PATH = 2; const IMAGE = 3; const FORM = 5;
 const WIDGET = 20;
 const FIELD_TYPES = { 2: 'checkbox', 3: 'radio', 4: 'dropdown', 5: 'list', 6: 'text' };
+// Pages looked through, around the one in use, for the letters a font has.
+const FONT_PAGES = 40;
 // Whole documents kept ready per edited page, to redraw it at another size.
 const MAX_WORK_DOCS = 6;
 const MAX_PIXELS = 40_000_000;
@@ -296,7 +298,8 @@ export function createPdfium(lib) {
   function readChars(page, geometry) {
     const text = lib.FPDFText_LoadPage(page);
     const chars = [];
-    const fonts = new Map(); // text object -> { name, flags }
+    const fonts = new Map(); // text object -> { name, flags, n… }
+    const order = []; // the page's fonts; `n` is a font's place in it
     try {
       const count = lib.FPDFText_CountChars(text);
       withMem(64, (ptr) => {
@@ -322,12 +325,18 @@ export function createPdfium(lib) {
           char.size = lib.FPDFText_GetFontSize(text, i) * (Math.hypot(mc, md) || 1);
           // Which way the text runs on the page as shown, in degrees clockwise.
           char.angle = ((Math.round((-Math.atan2(mb, ma) * 180) / Math.PI) + geometry.baseRotation) % 360 + 360) % 360;
+          // An upright font leaned over, the way browsers make up an italic.
+          const lean = (ma * mc + mb * md) / Math.max(1e-6, ma * md - mb * mc);
+          if (lean > 0.1 && lean < 0.6) char.slanted = true;
           const object = lib.FPDFText_GetTextObject(text, i);
           let font = fonts.get(object);
           if (!font) {
             const flagsPtr = ptr + 48;
             const name = narrow((buffer, size) => lib.FPDFText_GetFontInfo(text, i, buffer, size, flagsPtr));
-            font = { name, flags: m.HEAP32[flagsPtr >> 2], hidden: lib.FPDFTextObj_GetTextRenderMode(object) === 3 };
+            const flags = m.HEAP32[flagsPtr >> 2];
+            const pointer = lib.FPDFTextObj_GetFont(object);
+            if (!order.includes(pointer)) order.push(pointer);
+            font = { name, flags, hidden: lib.FPDFTextObj_GetTextRenderMode(object) === 3, n: order.indexOf(pointer), type3: isType3(pointer) };
             fonts.set(object, font);
           }
           char.font = font;
@@ -341,6 +350,60 @@ export function createPdfium(lib) {
       lib.FPDFText_ClosePage(text);
     }
     return chars;
+  }
+
+  // A Type 3 font, whose letters are drawings in the PDF, has no font file.
+  const isType3 = (font) => lib.FPDFFont_GetIsEmbedded(font) === 1 && withMem(4, (ptr) => {
+    lib.FPDFFont_GetFontData(font, 0, 0, ptr);
+    return m.HEAPU32[ptr >> 2] === 0;
+  });
+
+  // Every letter on a page with the font that draws it, in readChars' order.
+  function eachLetter(page, fn) {
+    const text = lib.FPDFText_LoadPage(page);
+    try {
+      const count = lib.FPDFText_CountChars(text);
+      for (let i = 0; i < count; i += 1) {
+        const code = lib.FPDFText_GetUnicode(text, i);
+        if (!code || lib.FPDFText_IsGenerated(text, i) === 1) continue;
+        const object = lib.FPDFText_GetTextObject(text, i);
+        if (object) fn(code, lib.FPDFTextObj_GetFont(object));
+      }
+    } finally {
+      lib.FPDFText_ClosePage(text);
+    }
+  }
+
+  // Runs `fn(font)` with the nth font of a page, which lives as long as the page.
+  function withFont(id, index, n, fn) {
+    return withPage(need(id), index, (page) => {
+      const order = [];
+      eachLetter(page, (_code, font) => { if (!order.includes(font)) order.push(font); });
+      return order[n] ? fn(order[n], page) : null;
+    });
+  }
+
+  const glyphWidth = (font, code) => withMem(4, (ptr) => (lib.FPDFFont_GetGlyphWidth(font, code, 1000, ptr) ? f32(ptr, 0) / 1000 : 0));
+
+  // A letter's outline in ems: [['M', x, y], ['L', x, y], ['C', …]…]
+  function glyphPath(font, code) {
+    const glyph = lib.FPDFFont_GetGlyphPath(font, code, 1);
+    const count = glyph ? lib.FPDFGlyphPath_CountGlyphSegments(glyph) : 0;
+    const path = [];
+    withMem(8, (ptr) => {
+      for (let i = 0; i < count; i += 1) {
+        const segment = lib.FPDFGlyphPath_GetGlyphPathSegment(glyph, i);
+        lib.FPDFPathSegment_GetPoint(segment, ptr, ptr + 4);
+        const point = [f32(ptr, 0), f32(ptr, 1)];
+        const type = lib.FPDFPathSegment_GetType(segment); // 0 line, 1 curve (three points), 2 move
+        const last = path.at(-1);
+        if (type === 2) path.push(['M', ...point]);
+        else if (type === 0) path.push(['L', ...point]);
+        else if (last?.[0] === 'C' && last.length < 7) last.push(...point);
+        else path.push(['C', ...point]);
+      }
+    });
+    return path.every((part) => part[0] !== 'C' || part.length === 7) ? path : [];
   }
 
   function readFields(entry, page, geometry) {
@@ -489,6 +552,35 @@ export function createPdfium(lib) {
         fields: readFields(entry, page, geometry),
       }));
     },
+
+    // The nth font of a page (a character's `font.n`), or null when the PDF
+    // doesn't contain it. -> { type3, used: [code point…] } or { look, glyphs:
+    // [{ code, width, path }] } with the letters the PDF draws in it: PDFium
+    // answers for others too, with a letter of some other font.
+    font(id, index, n) {
+      return withFont(id, index, n, (font, page) => {
+        if (lib.FPDFFont_GetIsEmbedded(font) !== 1) return null;
+        const type3 = isType3(font);
+        const used = new Set();
+        const collect = (from) => eachLetter(from, (code, other) => { if (other === font) used.add(code); });
+        collect(page);
+        if (type3) return { type3, used: [...used] };
+        // The same pages every time, so the editor and the export agree.
+        const entry = need(id);
+        const first = Math.max(0, index - FONT_PAGES / 2);
+        const last = Math.min(lib.FPDF_GetPageCount(entry.doc), first + FONT_PAGES);
+        for (let i = first; i < last; i += 1) if (i !== index) try { withPage(entry, i, collect); } catch { /* a damaged page */ }
+        const look = {
+          name: narrow((buffer, size) => lib.FPDFFont_GetBaseFontName(font, buffer, size)),
+          flags: lib.FPDFFont_GetFlags(font),
+          weight: lib.FPDFFont_GetWeight(font),
+        };
+        return { type3, look, glyphs: [...used].map((code) => ({ code, width: glyphWidth(font, code), path: glyphPath(font, code) })) };
+      });
+    },
+
+    // -> the letters' widths in ems, in the order of `codes`
+    glyphWidths: (id, index, n, codes) => withFont(id, index, n, (font) => codes.map((code) => glyphWidth(font, code))) || [],
 
     images: (id, index) => readImages(need(id), index),
 

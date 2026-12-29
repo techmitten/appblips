@@ -38,7 +38,7 @@ function TextStyle({ style, onChange }) {
   return (
     <>
       <label className="doc-prop"><span>Font</span>
-        <select value={style.font} onChange={(e) => onChange({ font: e.target.value })}>{Object.entries(FONTS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}</select>
+        <select value={style.face ? 'own' : style.font} onChange={(e) => onChange({ font: e.target.value })}>{style.face && <option value="own" disabled>From this PDF</option>}{Object.entries(FONTS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}</select>
       </label>
       <NumberInput label="Size" value={style.size} min={1} max={500} step={0.5} onChange={(size) => onChange({ size })} />
       <ColorInput label="Color" value={style.color} onChange={(color) => onChange({ color })} />
@@ -65,7 +65,7 @@ export default function PropertiesPanel({ op, paragraph, onChange, onRestyle, on
         {paragraph.editable ? (
           <>
             <TextStyle style={{ ...paragraph.style, size: paragraph.size, align: paragraph.align }} onChange={onRestyle} />
-            <p className="doc-note">Double-click the text to edit it. Changed text uses the closest matching font, so it can look slightly different.</p>
+            <p className="doc-note">Double-click the text to edit it. It keeps the PDF’s own font; letters the PDF doesn’t contain are written in the closest matching one.</p>
           </>
         ) : <p className="doc-note">{paragraph.hidden ? 'This is the hidden text layer of a scan.' : 'This text is turned.'} It can be marked, redacted or deleted, but not retyped.</p>}
         <div className="doc-prop-actions">

@@ -3,11 +3,12 @@
 // was added. Runs in the studio's worker, and in Node for the tests.
 import {
   BlendMode, LineCapStyle, PDFArray, PDFCheckBox, PDFDict, PDFDocument, PDFDropdown, PDFName, PDFOptionList, PDFRadioGroup, PDFRef, PDFStream, PDFString, PDFTextField, StandardFonts,
-  concatTransformationMatrix, degrees, popGraphicsState, pushGraphicsState, rgb,
+  concatTransformationMatrix, degrees, popGraphicsState, pushGraphicsState, rgb, setCharacterSpacing,
 } from '@cantoo/pdf-lib';
 import * as fontkit from 'fontkit';
 import { drawMatrix, viewRectToUser } from './geometry.js';
-import { FONTS, fontFile, wrapText } from './textLayout.js';
+import { layoutText } from './opLayout.js';
+import { facesOf, fontFile } from './textLayout.js';
 import { PdfError } from './pdfErrors.js';
 import { arrowWings, lineEnds } from './shapes.js';
 
@@ -48,18 +49,59 @@ export const missingLetters = (font, text) => {
   return [...new Set([...text])].filter((c) => !/\s/.test(c) && !known.has(c.codePointAt(0)));
 };
 
-async function drawText(page, op, pageHeight, fontFor) {
-  const font = await fontFor(op);
-  const missing = missingLetters(font, op.text);
-  if (missing.length) throw new PdfError(`These characters can’t be added to a PDF here: ${missing.slice(0, 8).join(' ')}. Remove them from “${op.text.slice(0, 40)}”.`, 'letters');
-  const measure = (text) => font.widthOfTextAtSize(text, op.size);
-  const ascent = (FONTS[op.font] || FONTS.sans).ascent * op.size;
-  wrapText(op.text, op.w, measure).forEach((line, i) => {
-    if (!line) return;
-    const spare = op.w - measure(line);
-    const x = op.x + (op.align === 'center' ? spare / 2 : op.align === 'right' ? spare : 0);
-    page.drawText(line, { x, y: pageHeight - (op.y + ascent + i * op.lineHeight * op.size), size: op.size, font, color: toRgb(op.color) });
-  });
+// The PDF's own fonts, as text items name them. `loadFace(face)`: see
+// pdfFonts.js. -> { font, letters: Set } or null
+export function faceLoader(pdf, loadFace) {
+  const fonts = new Map();
+  return async (face) => {
+    const loaded = face && await loadFace?.(face);
+    if (!loaded) return null;
+    if (!fonts.has(loaded)) fonts.set(loaded, { font: await pdf.embedFont(loaded.bytes, { subset: true, features: FONT_FEATURES }), letters: new Set(loaded.letters) });
+    return fonts.get(loaded);
+  };
+}
+
+const SLANT = 14; // degrees, as browsers lean a font without an italic
+
+async function drawText(page, op, pageHeight, fontFor, faceFor) {
+  // The fonts to write each part of the text with, in the order the editor
+  // looks for a letter (fonts.js fontCss).
+  const known = new Map();
+  const keyOf = (style) => `${style.face || ''}|${fontFile(style)}`;
+  for (const style of [op, ...(op.runs || []).map((run) => ({ ...op, ...run }))]) {
+    if (known.has(keyOf(style))) continue;
+    const { own, others } = facesOf(style);
+    const bundled = await fontFor(style);
+    known.set(keyOf(style), [await faceFor(own), { font: bundled, letters: new Set(bundled.getCharacterSet()), bundled: true }, ...await Promise.all(others.map(faceFor))].filter(Boolean));
+  }
+  const missing = new Set();
+  const bundledFonts = new Set([...known.values()].flat().filter(({ bundled }) => bundled).map(({ font }) => font));
+  // -> [{ font, text }], split where the font changes
+  const pieces = (style, text) => {
+    const out = [];
+    for (const c of text) {
+      const code = c.codePointAt(0);
+      const found = known.get(keyOf(style)).find(({ letters }) => letters.has(code));
+      if (!found && !/\s/.test(c)) missing.add(c);
+      const { font } = found || known.get(keyOf(style)).at(-1);
+      if (out.at(-1)?.font === font) out.at(-1).text += c; else out.push({ font, text: c });
+    }
+    return out;
+  };
+  const measure = (style, text) => pieces(style, text).reduce((sum, piece) => sum + piece.font.widthOfTextAtSize(piece.text, op.size), 0);
+  const { lines } = layoutText(op, measure);
+  if (missing.size) throw new PdfError(`These characters can’t be added to a PDF here: ${[...missing].slice(0, 8).join(' ')}. Remove them from “${op.text.slice(0, 40)}”.`, 'letters');
+  const spacing = (op.spacing || 0) * op.size;
+  if (spacing) page.pushOperators(setCharacterSpacing(spacing));
+  for (const line of lines) {
+    for (const part of line.parts) {
+      let x = op.x + line.x + part.x;
+      for (const { font, text } of pieces(part.style, part.text)) {
+        page.drawText(text, { x, y: pageHeight - (op.y + line.baseline), size: op.size, font, color: toRgb(part.style.color), ...(part.style.slanted && !bundledFonts.has(font) ? { ySkew: degrees(SLANT) } : {}) });
+        x += font.widthOfTextAtSize(text, op.size) + [...text].length * spacing;
+      }
+    }
+  }
 }
 
 function drawShape(page, op, pageHeight) {
@@ -253,8 +295,9 @@ function dropCopies(pdf) {
 
 // `doc`: the document. `engine`: pdfiumCore. `sources`: { [id]: { bytes,
 // password } }. `images`: { [hash]: bytes }. `loadFont(file)`: a font's bytes.
-// `onProgress?.(done, total)`. -> the PDF's bytes.
-export async function buildPdf(doc, { engine, sources, images, loadFont, title = '', password = '', onProgress = null }) {
+// `loadFace(face)`: one of the PDFs' own fonts. `onProgress?.(done, total)`.
+// -> the PDF's bytes.
+export async function buildPdf(doc, { engine, sources, images, loadFont, loadFace = null, title = '', password = '', onProgress = null }) {
   const opsOf = new Map(doc.pages.map((page) => [page.id, []]));
   for (const op of doc.ops) opsOf.get(op.pageId)?.push(op);
   const redactions = (page) => opsOf.get(page.id).filter((op) => op.type === 'redact').flatMap((op) => op.rects);
@@ -334,6 +377,7 @@ export async function buildPdf(doc, { engine, sources, images, loadFont, title =
   // still fit them.
   const anyRedaction = doc.ops.some((op) => op.type === 'redact');
   const fontFor = fontLoader(pdf, loadFont);
+  const faceFor = faceLoader(pdf, loadFace);
   const embedded = new Map();
   const pageRefs = [];
   for (const [i, model] of doc.pages.entries()) {
@@ -346,7 +390,7 @@ export async function buildPdf(doc, { engine, sources, images, loadFont, title =
       for (const op of drawn) {
         page.pushOperators(pushGraphicsState());
         if (op.angle) page.pushOperators(turned(op, model.height));
-        if (op.type === 'text') await drawText(page, op, model.height, fontFor);
+        if (op.type === 'text') await drawText(page, op, model.height, fontFor, faceFor);
         else if (op.type === 'shape') drawShape(page, op, model.height);
         else if (op.type === 'image') {
           if (!embedded.has(op.hash)) {

@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { init } from '@embedpdf/pdfium';
-import { PDFDocument, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib';
+import { PDFDocument, PDFName, StandardFonts, degrees, rgb } from '@cantoo/pdf-lib';
+import * as fontkit from 'fontkit';
 import { createPdfium } from '../../src/lib/document/pdfiumCore.js';
 
 let engine = null;
@@ -49,6 +50,35 @@ export async function samplePdf() {
   const turned = doc.addPage([400, 500]);
   turned.setRotation(degrees(90));
   turned.drawText('Turned page text', { x: 100, y: 100, size: 12, font, rotate: degrees(90) });
+  return doc.save();
+}
+
+// A page in fonts of its own, holding only the letters used: a line in an
+// embedded font with a bold word, and one in a Type 3 font split over two
+// pieces, as browsers write variable fonts. There every letter is a box, `a`
+// and `b` in the first piece, `c` and the space in the second.
+export async function ownFontsPdf() {
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const embed = (file) => doc.embedFont(fontBytes(file), { subset: true });
+  const [regular, bold] = [await embed('LiberationMono-Regular.ttf'), await embed('LiberationMono-Bold.ttf')];
+  const page = doc.addPage([400, 300]);
+  page.drawText('Remote ', { x: 40, y: 250, size: 10, font: regular });
+  page.drawText('phone', { x: 82, y: 250, size: 10, font: bold, color: rgb(1, 0, 0) });
+  page.drawText(' help and notes', { x: 112, y: 250, size: 10, font: regular });
+  const { context } = doc;
+  const descriptor = context.register(context.obj({ Type: 'FontDescriptor', FontName: 'AAAAAA+Boxy', FontWeight: 700, Flags: 4, ItalicAngle: 0 }));
+  const piece = (letters) => context.register(context.obj({
+    Type: 'Font', Subtype: 'Type3', FontMatrix: [0.001, 0, 0, -0.001, 0, 0], FontBBox: [0, 0, 1000, -1000], FirstChar: 1, LastChar: letters.length, FontDescriptor: descriptor,
+    Widths: letters.map(([, width]) => width),
+    Encoding: { Type: 'Encoding', Differences: [1, ...letters.map((_, i) => PDFName.of(`g${i}`))] },
+    CharProcs: Object.fromEntries(letters.map(([c, width], i) => [`g${i}`, context.register(context.stream(`${width} 0 0 -700 ${width} 0 d1\n${c === ' ' ? '' : `50 -700 ${width - 100} 700 re\nf`}`))])),
+    ToUnicode: context.register(context.stream(`/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /X def\n/CMapType 2 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n${letters.length} beginbfchar\n${letters.map(([c], i) => `<0${i + 1}> <${c.charCodeAt(0).toString(16).padStart(4, '0')}>`).join('\n')}\nendbfchar\nendcmap\nend\nend`)),
+  }));
+  page.node.setFontDictionary(PDFName.of('T1'), piece([['a', 600], ['b', 800]]));
+  page.node.setFontDictionary(PDFName.of('T2'), piece([['c', 500], [' ', 300]]));
+  const content = context.register(context.stream('BT /T1 20 Tf 40 200 Td <0102> Tj /T2 20 Tf 28 0 Td <0201> Tj ET'));
+  page.node.addContentStream(content);
   return doc.save();
 }
 

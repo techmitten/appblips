@@ -7,8 +7,12 @@ const turn = (op) => (op.angle ? `rotate(${op.angle} ${op.x + op.w / 2} ${op.y +
 function TextOp({ op }) {
   loadFont(op);
   return (
-    <g transform={turn(op)} fill={op.color} style={{ ...fontCss(op), fontSize: op.size, whiteSpace: 'pre' }}>
-      {layoutText(op, measureText).lines.map((line, i) => <text key={i} x={op.x + line.x} y={op.y + line.baseline}>{line.text}</text>)}
+    <g transform={turn(op)} style={{ fontSize: op.size, letterSpacing: (op.spacing || 0) * op.size, whiteSpace: 'pre' }}>
+      {layoutText(op, measureText).lines.map((line, i) => (
+        <text key={i} y={op.y + line.baseline}>
+          {line.parts.map((part, k) => <tspan key={k} x={op.x + line.x + part.x} fill={part.style.color} style={fontCss(part.style)}>{part.text}</tspan>)}
+        </text>
+      ))}
     </g>
   );
 }

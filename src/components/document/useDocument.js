@@ -5,6 +5,7 @@ import {
 } from '../../lib/document/model';
 import { PdfError } from '../../lib/document/pdfErrors';
 import { loadSource, storeSource } from '../../lib/document/storage';
+import { setFaceSource } from '../../lib/document/fonts';
 import { toParagraphs } from '../../lib/document/textLayout';
 import { deleteBlobs } from '../../lib/blobStore';
 import { isDesktop } from '../../lib/desktop';
@@ -68,6 +69,7 @@ export default function useDocument({ projectId, saved, start, onSave }) {
     const engine = createPdfEngine();
     const content = new Map();
     engineRef.current = engine;
+    setFaceSource(engine.face);
     contentRef.current = content;
     (async () => {
       try {
@@ -101,6 +103,7 @@ export default function useDocument({ projectId, saved, start, onSave }) {
     return () => {
       closed = true;
       setAskingPassword((asking) => { asking?.resolve(null); return null; });
+      setFaceSource(null);
       engine.dispose();
     };
     // A session is opened once: the workspace is remounted for another one.
@@ -142,7 +145,7 @@ export default function useDocument({ projectId, saved, start, onSave }) {
     const key = `${page.sourceId}/${page.index}`;
     const cache = contentRef.current;
     if (!cache.has(key)) {
-      const reading = engineRef.current.read(page.sourceId, page.index).then(({ chars, fields }) => ({ paragraphs: toParagraphs(chars), fields }));
+      const reading = engineRef.current.read(page.sourceId, page.index).then(({ chars, fields }) => ({ paragraphs: toParagraphs(chars, key), fields }));
       reading.catch(() => cache.delete(key));
       cache.set(key, reading);
     }
