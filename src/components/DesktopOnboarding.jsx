@@ -1,21 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import '../styles/app/desktop-onboarding.css';
-import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sun, TriangleAlert, UserRound, X,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
+  FileText, FolderOpen, HardDrive, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sun, TriangleAlert, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop, isAndroid, isSelfHostedWeb } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
 import { AVATAR_IDS, AVATAR_LABELS, MAX_NAME_LENGTH, cleanName, loadProfile, saveProfile } from '../lib/profile';
 import { serverAddress, userProviderOptions } from '../../electron/server/providers.js';
-import Modal from './Modal';
 import ProfileAvatar from './ProfileAvatar';
 import ModelCombobox from './ModelCombobox';
-import MobilePickerModal from './MobilePickerModal';
 import useProviderModels from '../hooks/useProviderModels';
-import useAnchoredList from '../hooks/useAnchoredList';
-import useCompactLayout from '../hooks/useCompactLayout';
 import useTitleSequence from '../hooks/useTitleSequence';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { COMPACT_LAYOUT_QUERY } from '../lib/config';
@@ -29,10 +24,10 @@ const COMPACT_ONBOARDING_QUERY = COMPACT_LAYOUT_QUERY;
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
-function SetupField({ title, optional, error, children }) {
+function SetupField({ title, optional, action, error, children }) {
   return (
     <div className={`onboarding-field ${error ? 'is-invalid' : ''}`}>
-      <span className="onboarding-field-label">{title}{optional && <em>Optional</em>}</span>
+      <span className="onboarding-field-label">{title}{optional && <em>Optional</em>}{action}</span>
       {children}
       {error && <p className="onboarding-field-error" role="alert"><CircleAlert size={15} /> {error}</p>}
     </div>
@@ -46,169 +41,36 @@ function ProviderGlyph({ id }) {
   return Logo ? <span className="onboarding-provider-logo"><Logo size={20} /></span> : <Cpu size={18} />;
 }
 
-// A native <select> here let some phone browsers open their picker at the top
-// of the screen, nowhere near the field (the page scrolls inside a fixed
-// layer), so this is a small listbox placed the same way as the model list.
-// Nothing is chosen until the user picks (a replay starts on the saved one),
-// so the button shows a placeholder rather than quietly defaulting.
-function ProviderSelect({ options, value, onChange, invalid }) {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const wrapRef = useRef(null);
-  const buttonRef = useRef(null);
-  const listRef = useRef(null);
-  const listId = useId();
-  const compact = useCompactLayout();
-  const [position, place] = useAnchoredList(wrapRef, listRef, open && !compact);
-  const selected = options.find((option) => option.id === value) || null;
-
-  const openList = () => {
-    if (!compact) place();
-    setActive(Math.max(0, options.findIndex((option) => option.id === value)));
-    setOpen(true);
-  };
-  const choose = (option) => {
-    if (option.id !== value) onChange(option.id);
-    setOpen(false);
-    if (!compact) buttonRef.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!open || compact) return undefined;
-    const onPointerDown = (event) => {
-      if (wrapRef.current?.contains(event.target) || listRef.current?.contains(event.target)) return;
-      setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open, compact]);
-
-  useEffect(() => {
-    if (!open) return;
-    if (compact) {
-      document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'center' });
-    } else if (position) {
-      document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
-    }
-  }, [active, compact, listId, open, position]);
-
-  const onKeyDown = (event) => {
-    const last = options.length - 1;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (!open) return openList();
-      setActive((index) => (event.key === 'ArrowDown' ? Math.min(last, index + 1) : Math.max(0, index - 1)));
-    } else if (open && (event.key === 'Home' || event.key === 'End')) {
-      event.preventDefault();
-      setActive(event.key === 'Home' ? 0 : last);
-    } else if (open && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      choose(options[active]);
-    } else if (open && event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen(false);
-    } else if (event.key === 'Tab') {
-      setOpen(false);
-    }
-  };
-
+// Every provider as a tile, so choosing one is a single click. Real radio
+// inputs lie invisibly over the tiles, which gives arrow keys and screen
+// readers the normal radio group. Nothing is chosen until the user picks (a
+// replay starts on the saved one).
+function ProviderTiles({ options, value, onChange, error }) {
+  const name = useId();
+  const noteId = useId();
   return (
-    <span ref={wrapRef} className="onboarding-select-wrap">
-      <ProviderGlyph id={selected?.id} />
-      <button
-        ref={buttonRef}
-        type="button"
-        className="onboarding-select"
-        role="combobox"
-        aria-label="AI provider"
-        aria-invalid={invalid || undefined}
-        data-field="provider"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-activedescendant={open ? `${listId}-${active}` : undefined}
-        onClick={() => (open ? setOpen(false) : openList())}
-        onKeyDown={onKeyDown}
-      >
-        {selected ? selected.label : <span className="onboarding-select-placeholder">Select a provider</span>}
-      </button>
-      <ChevronDown size={18} />
-      {open && compact && (
-        <MobilePickerModal
-          title="Select a provider"
-          listId={listId}
-          listLabel="AI provider"
-          listRef={listRef}
-          onClose={() => setOpen(false)}
-        >
-          {options.map((option, index) => (
-            <li
-              key={option.id}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={option.id === value}
-              className={`model-combobox-option onboarding-provider-option${option.id === value ? ' is-selected' : ''}`}
-              onClick={() => choose(option)}
-            >
-              <ProviderGlyph id={option.id} />
-              <span className="model-combobox-text"><span className="model-combobox-label">{option.label}{option.id === 'anthropic' && <span className="onboarding-provider-recommended"> (recommended)</span>}</span></span>
-              {option.id === value && <Check size={18} className="model-combobox-check" />}
-            </li>
-          ))}
-        </MobilePickerModal>
-      )}
-      {open && !compact && position && createPortal(
-        <ul ref={listRef} id={listId} role="listbox" aria-label="AI provider" className="model-combobox-list" style={{ position: 'fixed', ...position }} onMouseDown={(event) => event.preventDefault() /* keep focus on the button */}>
-          {options.map((option, index) => (
-            <li
-              key={option.id}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={option.id === value}
-              className={`model-combobox-option onboarding-provider-option${index === active ? ' is-active' : ''}${option.id === value ? ' is-selected' : ''}`}
-              onMouseMove={() => { if (index !== active) setActive(index); }}
-              onClick={() => choose(option)}
-            >
-              <ProviderGlyph id={option.id} />
-              <span className="model-combobox-text"><span className="model-combobox-label">{option.label}{option.id === 'anthropic' && <span className="onboarding-provider-recommended"> (recommended)</span>}</span></span>
-              {option.id === value && <Check size={14} className="model-combobox-check" />}
-            </li>
-          ))}
-        </ul>,
-        document.body,
-      )}
-    </span>
-  );
-}
-
-// Shown when the model list is opened before a provider and key are chosen:
-// the list comes from the provider, so it can't load without them. Portaled to
-// <body> so the slide's transform and clipping don't trap the fixed overlay.
-function NeedKeyModal({ providerLabel, onClose }) {
-  // No label = no provider chosen yet.
-  const copy = providerLabel
-    ? { title: 'Add your API key first', text: `AppBlips gets the list of models from ${providerLabel}, so it needs your ${providerLabel} API key before you can choose one. Paste your key in the API key box, then pick a model.`, action: 'Add my key' }
-    : { title: 'Choose a provider first', text: 'AppBlips gets the list of models from your AI provider, so choose a provider and paste its API key before you pick a model.', action: 'Choose a provider' };
-  return createPortal(
-    <Modal
-      zIndex={1200}
-      scrimClass="fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-4"
-      cardClass="onboarding-info-modal animate-scale-in"
-      cardProps={{
-        role: 'alertdialog',
-        'aria-modal': true,
-        'aria-labelledby': 'onboarding-need-key-title',
-        'aria-describedby': 'onboarding-need-key-text',
-        onKeyDown: (event) => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } },
-      }}
-    >
-      <span className="onboarding-info-icon"><Info size={22} /></span>
-      <h2 id="onboarding-need-key-title">{copy.title}</h2>
-      <p id="onboarding-need-key-text">{copy.text}</p>
-      <button type="button" className="onboarding-next" onClick={onClose} autoFocus>{copy.action}</button>
-    </Modal>,
-    document.body,
+    <fieldset className={`onboarding-field onboarding-providers${error ? ' is-invalid' : ''}`} aria-describedby={noteId}>
+      <legend className="onboarding-field-label">Provider</legend>
+      <div className="onboarding-provider-grid" data-columns={options.length % 4 === 0 ? 4 : 3}>
+        {options.map((option, index) => (
+          <label key={option.id} className={`onboarding-provider-tile${option.id === value ? ' is-selected' : ''}`}>
+            <input
+              type="radio"
+              name={name}
+              value={option.id}
+              checked={option.id === value}
+              onChange={() => onChange(option.id)}
+              data-field={option.id === value || (!value && index === 0) ? 'provider' : undefined}
+            />
+            <ProviderGlyph id={option.id} />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {error
+        ? <p id={noteId} className="onboarding-field-error" role="alert"><CircleAlert size={15} /> {error}</p>
+        : <p id={noteId} className="onboarding-key-help">Not sure? We recommend Anthropic.</p>}
+    </fieldset>
   );
 }
 
@@ -216,7 +78,9 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
   // `provider` is null until one is picked; the empty id and key keep the
   // model list from loading for no provider.
   const modelList = useProviderModels({ id: provider ? provider.id : '', apiKey: provider ? apiKey : '', baseUrl: provider?.local ? baseUrl : '' });
-  const [needKey, setNeedKey] = useState(false);
+  // The model list comes from the provider, so it needs a key first (local
+  // servers don't).
+  const modelLocked = !provider || (!provider.local && !apiKey.trim());
   // The result belongs to the provider, URL, key and model it was run with, so
   // editing any of them hides it rather than leaving a stale "Connected".
   const testFor = `${provider?.id || ''}\n${provider?.local ? baseUrl.trim() : ''}\n${model.trim()}\n${apiKey.trim()}`;
@@ -258,23 +122,15 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
     }
   };
 
-  const canOpenModels = () => {
-    if (provider && (provider.local || apiKey.trim())) return true;
-    setNeedKey(true);
-    return false;
-  };
-  const closeNeedKey = () => {
-    setNeedKey(false);
-    formRef.current?.querySelector(provider ? '[data-field="key"]' : '[data-field="provider"]')?.focus();
-  };
   const keyUrl = !provider || provider.local ? null : provider.id === 'gemini' ? 'https://aistudio.google.com/apikey' : provider.id === 'deepseek' ? 'https://platform.deepseek.com/api_keys' : provider.id === 'openai' ? 'https://platform.openai.com/api-keys' : provider.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : provider.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://openrouter.ai/settings/keys';
 
   return (
     <form ref={formRef} className="desktop-onboarding-setup onboarding-ai-panel" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <SetupField title="Provider" error={errors.provider}>
-        <ProviderSelect options={providerOptions} value={provider?.id || ''} onChange={setProviderId} invalid={Boolean(errors.provider)} />
+      <ProviderTiles options={providerOptions} value={provider?.id || ''} onChange={setProviderId} error={errors.provider} />
+
+      <div className={`onboarding-credentials${provider?.local ? ' is-local' : ''}`}>
         {provider?.local && (
-          <>
+          <SetupField title="Server address">
             <input
               value={baseUrl}
               onChange={(event) => setBaseUrl(event.target.value)}
@@ -286,43 +142,47 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
               autoComplete="off"
               spellCheck={false}
             />
-            <p className="onboarding-key-help">Start your local server and load a model that supports tool calling. Enter the server address, such as http://192.168.1.50:1234.</p>
-          </>
+          </SetupField>
         )}
-      </SetupField>
 
-      <SetupField title="API key" optional={provider?.local} error={errors.key}>
-        <span className="onboarding-key-input">
-          <KeyRound size={19} />
-          <input
-            type={showKey ? 'text' : 'password'}
-            value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
-            placeholder={provider?.local ? 'Optional API key' : provider ? `Your ${provider.label} API key` : 'Your API key'}
-            aria-label={provider ? `${provider.label} API key` : 'API key'}
-            aria-invalid={Boolean(errors.key)}
-            data-field="key"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-          />
-          <button type="button" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? 'Hide API key' : 'Show API key'}>
-            {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
-          </button>
-        </span>
-        {!provider?.local && (
-          <p className="onboarding-key-help">
-            {isDesktop ? 'Stays on this computer.' : isAndroid ? 'Stays on this device.' : 'Saved in this browser only, never on the server.'}
-            {keyUrl && <a href={keyUrl} target="_blank" rel="noopener noreferrer">Get a key <ArrowUpRight size={15} /></a>}
-          </p>
-        )}
+        <SetupField
+          title="API key"
+          optional={provider?.local}
+          error={errors.key}
+          action={keyUrl && <a className="onboarding-key-link" href={keyUrl} target="_blank" rel="noopener noreferrer">Get a key from {provider.label} <ArrowUpRight size={15} /></a>}
+        >
+          <span className="onboarding-key-input">
+            <KeyRound size={19} />
+            <input
+              type={showKey ? 'text' : 'password'}
+              value={apiKey}
+              onChange={(event) => setApiKey(event.target.value)}
+              placeholder={provider?.local ? 'Only if required' : provider ? `Paste your ${provider.label} API key` : 'Paste your API key'}
+              aria-label={provider ? `${provider.label} API key` : 'API key'}
+              aria-invalid={Boolean(errors.key)}
+              data-field="key"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <button type="button" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? 'Hide API key' : 'Show API key'}>
+              {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
+            </button>
+          </span>
+        </SetupField>
+        {/* One line for every provider, so picking a local one doesn't resize the card. */}
+        <p className="onboarding-key-help">
+          {provider?.local
+            ? 'Start your server and load a model that supports tool calling.'
+            : isDesktop ? 'Stays on this computer.' : isAndroid ? 'Stays on this device.' : 'Saved in this browser only, never on the server.'}
+        </p>
         {!provider?.local && isDesktop && weakEncryption && (
           <p className="onboarding-key-help">For extra protection, set up a system keyring such as GNOME Keyring or KWallet.</p>
         )}
-      </SetupField>
+      </div>
 
-      <SetupField title="Model" error={errors.model}>
+      <SetupField title="Model" error={modelLocked ? '' : errors.model}>
         <div data-field="model">
           <ModelCombobox
             value={model}
@@ -330,31 +190,30 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
             models={modelList.models}
             loading={modelList.loading}
             allowCustom
-            placeholder="Select a model or enter its ID…"
-            canOpen={canOpenModels}
+            placeholder={!provider ? 'Choose a provider first' : modelLocked ? 'Add your API key to see models' : 'Select a model or enter its ID…'}
+            disabled={modelLocked}
             browseWithoutKeyboard={compact}
             inputLabel="Model"
-            invalid={Boolean(errors.model)}
+            invalid={!modelLocked && Boolean(errors.model)}
           />
         </div>
-        {modelList.error && <p className="onboarding-key-help" role="status">{modelList.error} Type a model ID to continue.</p>}
       </SetupField>
 
       <div className="onboarding-test">
-        <button type="button" className="onboarding-test-button" onClick={runTest} disabled={!canTest}>
-          {testShown?.kind === 'busy' ? <Loader2 size={17} className="animate-spin" /> : <Plug size={17} />}
-          {testCooldown.secondsLeft ? `Test again in ${testCooldown.secondsLeft}s` : 'Test connection'}
-        </button>
         <p
           className={`onboarding-test-status${testShown ? ` is-${testShown.kind}` : ''}`}
           role={testShown?.kind === 'error' ? 'alert' : 'status'}
         >
           {testShown?.kind === 'ok' && <CircleCheck size={15} />}
           {testShown?.kind === 'error' && <CircleAlert size={15} />}
-          {testShown ? testShown.text : canTest || testCooldown.secondsLeft ? 'Optional: check that your key and model work.' : 'Fill in all three to test your connection.'}
+          {/* A failed model list is reported here, where there's room for it, so it doesn't resize the card. */}
+          {testShown ? testShown.text : modelList.error && !model.trim() ? (provider.local ? `No models from ${provider.label} yet. Check that it’s running, or type a model ID.` : `${modelList.error} Type a model ID to continue.`) : canTest || testCooldown.secondsLeft ? 'Optional: check that your setup works.' : 'You can test the connection once a model is chosen.'}
         </p>
+        <button type="button" className="onboarding-test-button" onClick={runTest} disabled={!canTest}>
+          {testShown?.kind === 'busy' ? <Loader2 size={17} className="animate-spin" /> : <Plug size={17} />}
+          {testCooldown.secondsLeft ? `Test again in ${testCooldown.secondsLeft}s` : 'Test connection'}
+        </button>
       </div>
-      {needKey && <NeedKeyModal providerLabel={provider?.label} onClose={closeNeedKey} />}
     </form>
   );
 }
@@ -674,9 +533,23 @@ function IntroStep({ name, onDone, titleRef }) {
   );
 }
 
-// Staged two-column step (theme, storage): fades in the black intro card
-// centered on its own, holds so the user can read it, slides it smoothly into
-// the left column, and then fades in the panel container and footer.
+// "Step 2 of 6" with one segment per step.
+function StepCount({ number, count }) {
+  return (
+    <div className="onboarding-step">
+      <span className="onboarding-eyebrow">{`Step ${number} of ${count}`}</span>
+      <span className="onboarding-progress" aria-hidden="true">
+        {Array.from({ length: count }, (_, index) => (
+          <i key={index} className={index + 1 === number ? 'is-current' : index + 1 < number ? 'is-done' : undefined} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+// Staged step (theme, storage): fades in the copy card centered on its own,
+// holds so the user can read it, moves it up to its place at the top of the
+// stack, and then unrolls the panel from under it and shows the footer.
 function StagedStep({ initialPhase, holdMs = 3200, titleRef, stepNumber, stepCount, copy, onShowPanel, children }) {
   const reduced = useMemo(
     () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
@@ -741,7 +614,7 @@ function StagedStep({ initialPhase, holdMs = 3200, titleRef, stepNumber, stepCou
         ref={copyRef}
         className={`onboarding-copy${staged ? ' is-staged' : ''}${centered ? ' is-centered' : ''}${copyVisible ? ' is-visible' : ''}`}
       >
-        <span className="onboarding-eyebrow">{`Step ${stepNumber} of ${stepCount}`}</span>
+        <StepCount number={stepNumber} count={stepCount} />
         <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>{copy.title}</h1>
         <p>{copy.text}</p>
       </section>
@@ -796,8 +669,8 @@ const SLIDE_COPY = {
   ai: {
     title: 'Choose the AI that builds with you.',
     text: isSelfHostedWeb()
-      ? 'Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter, or use LM Studio or Ollama on your local server. You can change this later in Settings.'
-      : 'Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.',
+      ? 'Use your own API key, or a model running on your local server. You can change this later in Settings.'
+      : 'Use your own API key. You can change this later in Settings.',
   },
 };
 
@@ -1111,7 +984,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           ) : (
             <>
               <section className="onboarding-copy">
-                <span className="onboarding-eyebrow">{termsOnly ? 'Updated terms' : `Step ${stepNumber} of ${stepCount}`}</span>
+                {termsOnly
+                  ? <span className="onboarding-eyebrow">Updated terms</span>
+                  : <StepCount number={stepNumber} count={stepCount} />}
                 <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>{copy.title}</h1>
                 <p>{copy.text}</p>
               </section>

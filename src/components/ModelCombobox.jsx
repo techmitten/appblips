@@ -20,7 +20,7 @@ function filterModels(models, query) {
 // `canOpen`, when given, is asked before the list opens; returning false keeps
 // it closed (the caller explains why, e.g. no API key yet). A model with an
 // empty id is a "none picked" choice, listed by its label alone.
-export default function ModelCombobox({ value, onChange, models, loading = false, allowCustom = false, placeholder = 'Select a model…', canOpen, browseWithoutKeyboard = false, inputLabel, invalid }) {
+export default function ModelCombobox({ value, onChange, models, loading = false, allowCustom = false, placeholder = 'Select a model…', canOpen, browseWithoutKeyboard = false, inputLabel, invalid, disabled = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -42,7 +42,7 @@ export default function ModelCombobox({ value, onChange, models, loading = false
   }, [models, query, allowCustom]);
 
   const openList = () => {
-    if (open || canOpen?.() === false) return;
+    if (disabled || open || canOpen?.() === false) return;
     if (!compact) place();
     setQuery('');
     setActive(Math.max(0, models.findIndex((m) => m.id === value)));
@@ -150,13 +150,14 @@ export default function ModelCombobox({ value, onChange, models, loading = false
   ));
 
   return (
-    <div ref={wrapRef} className={`model-combobox${open ? ' is-open' : ''}`}>
+    <div ref={wrapRef} className={`model-combobox${open ? ' is-open' : ''}${disabled ? ' is-disabled' : ''}`}>
       <Search size={15} className="model-combobox-icon" aria-hidden="true" />
       <input
         ref={inputRef}
         type="text"
         role="combobox"
         readOnly={compact}
+        disabled={disabled}
         aria-label={inputLabel}
         aria-invalid={invalid || undefined}
         aria-expanded={open}
@@ -177,6 +178,7 @@ export default function ModelCombobox({ value, onChange, models, loading = false
       <button
         type="button"
         tabIndex={-1}
+        disabled={disabled}
         className="model-combobox-toggle"
         aria-label={open ? 'Close model list' : 'Open model list'}
         onClick={toggleList}
