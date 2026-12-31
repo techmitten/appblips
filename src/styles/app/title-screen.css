@@ -1,7 +1,6 @@
-/* The title screen, shown on every launch. Always dark, on the brand
-   artwork's ground (.splash-root in index.css). The line draws up to the
-   dot, the dot pops and sends out two rings, then the title, tagline and Start
-   button rise in. */
+/* The title screen, shown on every launch. Always dark: the white wordmark on
+   plain charcoal. The name rises in, the red dot of its i pops and sends out
+   two rings, then the tagline and Start button follow. */
 .title-screen {
   position: fixed;
   inset: 0;
@@ -19,7 +18,7 @@
   transition: opacity 0.42s ease, transform 0.42s ease;
 }
 .title-screen.is-leaving { opacity: 0; transform: scale(1.03); pointer-events: none; }
-.title-screen > svg { position: fixed; }
+.title-screen.splash-root { background: radial-gradient(ellipse at center, #272928 0%, #1a1b1b 50%, #0a0a0a 100%) #0a0a0a; }
 
 .title-screen-content {
   position: relative;
@@ -30,48 +29,44 @@
   text-align: center;
 }
 
-.title-screen-mark { width: clamp(72px, min(9vw, 14vh), 120px); overflow: visible; }
-
-.title-screen-line {
-  fill: none;
-  stroke: #ffffff;
-  stroke-width: 40;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  animation: title-screen-draw 1s cubic-bezier(0.6, 0, 0.3, 1) 0.2s both;
+.title-screen-name {
+  color: #ffffff;
+  margin: 0;
+  font-size: clamp(2.5rem, min(8vw, 14vh), 5.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
 }
+
+/* The dot sits level with the capitals, a little wider than the stem. */
+.title-screen-i { position: relative; display: inline-block; }
 .title-screen-dot,
-.title-screen-ring { transform-box: fill-box; transform-origin: center; }
+.title-screen-ring {
+  position: absolute;
+  top: 0.09em;
+  left: calc(50% - 0.0975em); /* half its width, and half the letter spacing */
+  width: 0.175em;
+  height: 0.175em;
+  border-radius: 50%;
+}
 .title-screen-dot {
-  fill: #f2453a;
-  filter: drop-shadow(0 0 14px rgb(255 60 48 / 0.6));
-  animation: title-screen-pop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1) 1.05s both;
+  background: #f15b4e;
+  animation: title-screen-pop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1) 0.7s both;
 }
 .title-screen-ring {
-  fill: none;
-  stroke: #ff5a4e;
-  stroke-width: 3;
+  border: 1px solid #f15b4e;
   opacity: 0;
-  animation: title-screen-ripple 1.6s cubic-bezier(0.16, 0.7, 0.4, 1) 1.2s;
+  animation: title-screen-ripple 1.6s cubic-bezier(0.16, 0.7, 0.4, 1) 0.85s;
 }
-.title-screen-ring.is-second { animation-delay: 1.55s; }
-
-.title-screen-name {
-  margin: clamp(0.5rem, 1.75vh, 1rem) 0 0;
-  font-size: clamp(2.5rem, min(8vw, 14vh), 5.5rem);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: -0.045em;
-  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both;
-}
-.title-screen-name b { font-weight: 700; }
+.title-screen-ring.is-second { animation-delay: 1.2s; }
 
 .title-screen-tagline {
   margin-top: clamp(0.5rem, 2vh, 1rem);
   color: rgb(255 255 255 / 0.75);
   font-size: clamp(1rem, 1.3vw, 1.2rem);
   text-wrap: balance;
-  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.45s both;
+  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1s both;
 }
 
 .title-screen-start {
@@ -88,16 +83,11 @@
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.18s ease;
-  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.7s both;
+  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both;
 }
 .title-screen-start:hover { background: #e4e4e7; }
-.title-screen-start:focus-visible { outline: 2px solid #ff5a4e; outline-offset: 4px; }
+.title-screen-start:focus-visible { outline: 2px solid #f15b4e; outline-offset: 4px; }
 
-@keyframes title-screen-draw {
-  from { stroke-dashoffset: 1; opacity: 0; }
-  6% { opacity: 1; }
-  to { stroke-dashoffset: 0; opacity: 1; }
-}
 @keyframes title-screen-pop {
   from { opacity: 0; transform: scale(0); }
   to { opacity: 1; transform: scale(1); }

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { SplashBackdrop } from './SplashArt';
 import '../styles/app/title-screen.css';
 
 const FADE_MS = 420; // matches .title-screen's transition
@@ -45,20 +44,20 @@ export default function TitleScreen({ onStart, onDone }) {
       onClose={handleClose}
       inert={leaving}
     >
-      <SplashBackdrop />
       <div className="title-screen-content">
-        {/* The logo: its line draws itself, then its dot blips. */}
-        <svg viewBox="90 120 360 230" className="title-screen-mark" aria-hidden="true">
-          <path
-            className="title-screen-line"
-            pathLength="1"
-            d="M126 318C150 214 214 196 250 262S344 352 374 236"
-          />
-          <circle className="title-screen-ring" cx="390" cy="196" r="38" />
-          <circle className="title-screen-ring is-second" cx="390" cy="196" r="38" />
-          <circle className="title-screen-dot" cx="390" cy="196" r="38" />
-        </svg>
-        <h1 id="title-screen-name" className="title-screen-name">App<b>Blips</b></h1>
+        {/* The wordmark: a dotless i, so its red dot can blip on its own. */}
+        <h1 id="title-screen-name" className="title-screen-name" aria-label="AppBlips">
+          <span aria-hidden="true">
+            AppBl
+            <span className="title-screen-i">
+              ı
+              <span className="title-screen-ring" />
+              <span className="title-screen-ring is-second" />
+              <span className="title-screen-dot" />
+            </span>
+            ps
+          </span>
+        </h1>
         <p id="title-screen-tagline" className="title-screen-tagline">Ship your ideas.</p>
         <button type="button" className="title-screen-start" onClick={() => dialogRef.current.close()}>
           Start <ArrowRight size={18} aria-hidden="true" />

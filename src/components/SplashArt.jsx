@@ -55,8 +55,8 @@ export default function SplashArt() {
   );
 }
 
-/** Dark backdrop (also the title screen's) with soft wave sheens and the glowing red accent curve. */
-export function SplashBackdrop() {
+/** Dark backdrop with soft wave sheens and the glowing red accent curve. */
+function SplashBackdrop() {
   return (
     <svg
       className="absolute inset-0 w-full h-full pointer-events-none"
