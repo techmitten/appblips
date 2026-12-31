@@ -31,6 +31,7 @@ try {
     localStorage.setItem('appblips-tour-v2', 'dismissed');
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
+    localStorage.setItem('orion-splash-screen', 'false'); // no title screen
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
 
@@ -150,7 +151,7 @@ try {
   await page.waitForTimeout(3000);
   const listed = seen.computer.slice(before).filter((c) => c.action === 'list').length;
   assert.ok(seen.computer.length - before <= 2, `${seen.computer.length - before} computer requests after reopening (${listed} lists)`);
-  assert.equal(await page.locator('[aria-label="Loading AppBlips"]').count(), 0, 'the splash is gone');
+  assert.equal(await page.locator('.title-screen').count(), 0, 'no title screen');
   assert.deepEqual(await bubbles.allInnerTexts(), ['do three things', 'continue', 'what did you save?']);
   await page.getByText('Computer running').waitFor({ timeout: 5000 });
 

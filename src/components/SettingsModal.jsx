@@ -138,8 +138,8 @@ export default function SettingsModal({
   onLiveCodePreviewChange,
   buildPaneSide,
   onBuildPaneSideChange,
-  showSplashScreen = true,
-  onShowSplashScreenChange,
+  showTitleScreen = true,
+  onShowTitleScreenChange,
   buildReasoningEffort = 'low',
   onBuildReasoningEffortChange,
   reasoningLevels = GENERIC_REASONING,
@@ -334,13 +334,13 @@ export default function SettingsModal({
                   options={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]}
                 />
               </SettingRow>
-              {onShowSplashScreenChange && (
+              {onShowTitleScreenChange && (
                 <SettingRow
-                  id="set-splash"
-                  title="Launch splash screen"
-                  description="Show a brief welcome splash screen each time the app starts."
+                  id="set-title-screen"
+                  title="Title screen"
+                  description="Show the title screen each time the app starts."
                 >
-                  <Switch checked={showSplashScreen} onChange={onShowSplashScreenChange} labelledBy="set-splash" />
+                  <Switch checked={showTitleScreen} onChange={onShowTitleScreenChange} labelledBy="set-title-screen" />
                 </SettingRow>
               )}
             </>

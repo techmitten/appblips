@@ -305,21 +305,22 @@ export const saveConfirmDragMoves = (enabled) => {
   }
 };
 
-export const SPLASH_SCREEN_KEY = 'orion-splash-screen';
+// Named for the launch splash it replaced, so turning that off still counts.
+export const TITLE_SCREEN_KEY = 'orion-splash-screen';
 
-// Boolean: whether the short launch splash screen appears on cold start.
+// Boolean: whether the title screen appears on cold start.
 // On by default; an explicitly saved user choice is preserved.
-export const loadSplashScreen = () => {
+export const loadTitleScreen = () => {
   try {
-    return safeStorage('local')?.getItem(SPLASH_SCREEN_KEY) !== 'false';
+    return safeStorage('local')?.getItem(TITLE_SCREEN_KEY) !== 'false';
   } catch {
     return true;
   }
 };
 
-export const saveSplashScreen = (enabled) => {
+export const saveTitleScreen = (enabled) => {
   try {
-    safeStorage('local')?.setItem(SPLASH_SCREEN_KEY, enabled ? 'true' : 'false');
+    safeStorage('local')?.setItem(TITLE_SCREEN_KEY, enabled ? 'true' : 'false');
   } catch {
     // ignore unavailable storage
   }

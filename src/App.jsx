@@ -20,9 +20,10 @@ import ConfirmModal from './components/ConfirmModal';
 import { createMcpToolRun, runMcp } from './lib/mcp';
 
 import DesktopStorageNotice from './components/DesktopStorageNotice';
-import SplashScreen from './components/SplashScreen';
+import TitleScreen from './components/TitleScreen';
 import UpdateNotice from './components/UpdateNotice';
-const DesktopOnboarding = lazy(() => import('./components/DesktopOnboarding'));
+const loadDesktopOnboarding = () => import('./components/DesktopOnboarding');
+const DesktopOnboarding = lazy(loadDesktopOnboarding);
 import { BUNDLED_LEGAL_DATES, fetchLegalDates, loadAgreement, needsAgreement, saveAgreement } from './lib/legal';
 import { DRAFT_PARAM, fetchDraftProject, fetchRemixProject, parseDraftId, parseRemixUrl } from './lib/remix';
 
@@ -69,7 +70,7 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, NO_STUDIO, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
+import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadTitleScreen, saveTitleScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -148,11 +149,14 @@ export default function App({ coldStart = false }) {
     setBuildPaneCollapsed(false);
     saveBuildPaneCollapsed(false);
   }, []);
-  const [showSplashScreen, setShowSplashScreen] = useState(loadSplashScreen);
-  const [splashVisible, setSplashVisible] = useState(loadSplashScreen);
-  const handleShowSplashScreenChange = (enabled) => {
-    setShowSplashScreen(enabled);
-    saveSplashScreen(enabled);
+  const [showTitleScreen, setShowTitleScreen] = useState(loadTitleScreen);
+  // Up on a launch (not a reload) unless turned off in Settings. While 'shown',
+  // setup and the terms wait for Start: their entrance would be spent behind
+  // it, and they couldn't take focus.
+  const [titleScreen, setTitleScreen] = useState(() => (coldStart && loadTitleScreen() ? 'shown' : null)); // null | 'shown' | 'leaving'
+  const handleShowTitleScreenChange = (enabled) => {
+    setShowTitleScreen(enabled);
+    saveTitleScreen(enabled);
   };
   // Wide layouts only (lg+): shrinks the build pane to a thin rail so the
   // preview gets the room. Below lg the chat/preview switcher applies instead.
@@ -182,7 +186,9 @@ export default function App({ coldStart = false }) {
   // First-run setup leads straight into the tour, so have it ready.
   const inSetup = Boolean(desktopOnboarding && !desktopOnboarding.loading);
   useEffect(() => {
-    if (inSetup) loadSlideTour().catch(() => {});
+    if (!inSetup) return;
+    loadDesktopOnboarding().catch(() => {}); // it may be waiting for the title screen
+    loadSlideTour().catch(() => {});
   }, [inSetup]);
   // Terms of Use / Privacy Policy agreement (lib/legal.js). The dates start as
   // this build's and are replaced by the landing site's once fetched, which
@@ -3417,17 +3423,19 @@ export default function App({ coldStart = false }) {
     setTourOpen(false);
   };
 
-  const splashOverlay = splashVisible ? (
-    <SplashScreen onDone={() => setSplashVisible(false)} />
-  ) : null;
+  // Always the first child below, so it stays mounted (and its animation
+  // running) as the app goes from loading to setup or the home page.
+  const titleOverlay = titleScreen && (
+    <TitleScreen onStart={() => setTitleScreen('leaving')} onDone={() => setTitleScreen(null)} />
+  );
 
   if (desktopOnboarding?.loading) {
     return (
       <>
+      {titleOverlay}
       <div className="h-dvh overflow-hidden bg-slate-50 flex items-center justify-center font-sans">
         <Loader2 className="animate-spin text-slate-400" size={28} />
       </div>
-      {splashOverlay}
       </>
     );
   }
@@ -3435,7 +3443,8 @@ export default function App({ coldStart = false }) {
   if (desktopOnboarding) {
     return (
       <>
-      <Suspense fallback={null}>
+      {titleOverlay}
+      {titleScreen !== 'shown' && <Suspense fallback={null}>
         <DesktopOnboarding
           providerInfo={desktopOnboarding.info}
           onComplete={() => {
@@ -3454,9 +3463,8 @@ export default function App({ coldStart = false }) {
           onSetTheme={setThemePreference}
           onThemeStepChange={setOnboardingOnThemeStep}
         />
-      </Suspense>
+      </Suspense>}
       <UpdateNotice aboveOverlay />
-      {splashOverlay}
       </>
     );
   }
@@ -3566,8 +3574,8 @@ export default function App({ coldStart = false }) {
         onLiveCodePreviewChange={setLiveCodePreview}
         buildPaneSide={buildPaneSide}
         onBuildPaneSideChange={setBuildPaneSide}
-        showSplashScreen={showSplashScreen}
-        onShowSplashScreenChange={handleShowSplashScreenChange}
+        showTitleScreen={showTitleScreen}
+        onShowTitleScreenChange={handleShowTitleScreenChange}
         buildReasoningEffort={desiredReasoningEffort}
         reasoningLevels={reasoning}
         onBuildReasoningEffortChange={setBuildReasoningEffort}
@@ -3584,7 +3592,7 @@ export default function App({ coldStart = false }) {
 
   // First visit: the tour opens by itself. Someone who has already seen either
   // part of the older tour isn't interrupted.
-  const offerHomeTour = showHero && !homeTourSeen && !tourOpen && !splashVisible && !legalGate
+  const offerHomeTour = showHero && !homeTourSeen && !tourOpen && !titleScreen && !legalGate
     && !isResumingProject && !isGenerating && !isSettingsOpen;
   if (offerHomeTour) {
     setHomeTourSeen(true);
@@ -3593,7 +3601,7 @@ export default function App({ coldStart = false }) {
 
   return (
     <>
-    {splashOverlay}
+    {titleOverlay}
     <div className="app-shell fixed inset-0 overflow-hidden bg-slate-50 flex flex-col font-sans">
 
       {!isResumingProject && !showHero && !agentSession && !tourOpen && hasBuildToTour(versions) && (
@@ -3810,7 +3818,7 @@ export default function App({ coldStart = false }) {
 
       <UpdateNotice />
       <DesktopStorageNotice />
-      {legalGate}
+      {titleScreen !== 'shown' && legalGate}
 
       <Suspense fallback={null}>
       <HeroLanding

@@ -562,7 +562,8 @@
     0 32px 80px -16px rgb(0 0 0 / 0.95);
 }
 
-/* Launch splash screen: always dark, matching the brand splash artwork. */
+/* Brand splash artwork (components/SplashArt.jsx), always dark: the title
+   screen's ground and the tour's introduction. */
 @keyframes splash-enter {
   from {
     opacity: 0;
@@ -571,38 +572,6 @@
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-/* Loads in uneven chunks: quick jumps with stalls between them, full just
-   before the splash fades. The easing applies to each step on its own. */
-@keyframes splash-progress {
-  0% {
-    width: 4%;
-  }
-  8%,
-  17% {
-    width: 19%;
-  }
-  24%,
-  29% {
-    width: 31%;
-  }
-  39%,
-  54% {
-    width: 58%;
-  }
-  60%,
-  65% {
-    width: 66%;
-  }
-  73%,
-  84% {
-    width: 87%;
-  }
-  93%,
-  100% {
-    width: 100%;
   }
 }
 
@@ -664,20 +633,8 @@
   box-shadow: 0 0 6px rgb(255 60 48 / 0.8);
 }
 
-.splash-track {
-  background: rgb(255 255 255 / 0.08);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.03);
-}
-
-.splash-bar {
-  width: 62%;
-  background: linear-gradient(90deg, #e2322a 0%, #ff4a3d 70%, #ff7a6f 100%);
-  animation: splash-progress 2200ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .splash-lockup,
-  .splash-bar {
+  .splash-lockup {
     animation: none;
   }
 }

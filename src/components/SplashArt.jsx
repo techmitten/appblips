@@ -1,79 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
-const HOLD_MS = 2200; // matches the splash-progress animation in index.css
-const REDUCED_HOLD_MS = 550;
-const FADE_MS = 320;
-
-/**
- * Brief full-screen brand splash shown on cold app launch unless disabled in
- * Settings → Appearance. Clicking or pressing Escape/Enter/Space skips it.
- */
-export default function SplashScreen({ onDone }) {
-  const [fading, setFading] = useState(false);
-  const doneRef = useRef(false);
-  const fadeTimerRef = useRef(null);
-  const finishTimerRef = useRef(null);
-
-  // Through a ref: a parent that re-renders (with a new onDone each time)
-  // would otherwise restart the hold timer below and never get past it.
-  const onDoneRef = useRef(onDone);
-  useEffect(() => {
-    onDoneRef.current = onDone;
-  }, [onDone]);
-  const finish = useCallback(() => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    onDoneRef.current?.();
-  }, []);
-
-  const startFadeOut = useCallback(() => {
-    setFading((already) => {
-      if (already || doneRef.current) return already;
-      clearTimeout(fadeTimerRef.current);
-      finishTimerRef.current = setTimeout(finish, FADE_MS);
-      return true;
-    });
-  }, [finish]);
-
-  useEffect(() => {
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    fadeTimerRef.current = setTimeout(startFadeOut, reduced ? REDUCED_HOLD_MS : HOLD_MS);
-    return () => {
-      clearTimeout(fadeTimerRef.current);
-      clearTimeout(finishTimerRef.current);
-    };
-  }, [startFadeOut]);
-
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
-        startFadeOut();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [startFadeOut]);
-
-  return (
-    <div
-      role="status"
-      aria-label="Loading AppBlips"
-      onClick={startFadeOut}
-      className={`splash-root fixed inset-0 z-9999 flex flex-col items-center justify-center overflow-hidden select-none transition-all duration-300 ease-out ${
-        fading ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
-      }`}
-    >
-      <SplashArt>
-        <div className="splash-track mt-[clamp(32px,3.6vw,52px)] w-[clamp(240px,17vw,320px)] h-1.5 lg:h-2 rounded-full">
-          <div className="splash-bar h-full rounded-full" />
-        </div>
-      </SplashArt>
-    </div>
-  );
-}
-
-/** The splash picture: backdrop, logo and tagline. Also the tour's introduction. */
-export function SplashArt({ children }) {
+/** The brand picture behind the tour's introduction: backdrop, logo and tagline. */
+export default function SplashArt() {
   return (
     <>
       <SplashBackdrop />
@@ -124,15 +50,13 @@ export function SplashArt({ children }) {
           <span className="splash-sep" aria-hidden="true" />
           <span>Publish</span>
         </p>
-
-        {children}
       </div>
     </>
   );
 }
 
-/** Dark backdrop with soft wave sheens and the glowing red accent curve. */
-function SplashBackdrop() {
+/** Dark backdrop (also the title screen's) with soft wave sheens and the glowing red accent curve. */
+export function SplashBackdrop() {
   return (
     <svg
       className="absolute inset-0 w-full h-full pointer-events-none"

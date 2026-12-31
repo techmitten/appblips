@@ -18,6 +18,7 @@ try {
     };
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: true, onboardingComplete: true, id: 'lmstudio', model: 'local-model', baseUrl: 'http://localhost:1234/v1' }));
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+    localStorage.setItem('orion-splash-screen', 'false'); // no title screen
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
   const errors = [];
@@ -87,6 +88,7 @@ try {
   const onboarding = await browser.newPage();
   await onboarding.route(PROVIDER_MODELS, fakeModels([{ id: 'onboarding-coder', label: 'Onboarding Model' }]));
   await onboarding.goto(process.env.MODEL_TEST_URL || 'http://127.0.0.1:5182');
+  await onboarding.getByRole('button', { name: 'Start', exact: true }).click();
   await onboarding.getByRole('button', { name: 'I agree', exact: true }).click();
   await onboarding.getByRole('textbox', { name: 'Your name' }).fill('Tester');
   await onboarding.getByRole('button', { name: 'Continue', exact: true }).click();

@@ -1,0 +1,118 @@
+/* The title screen, shown on every launch. Always dark, on the brand
+   artwork's ground (.splash-root in index.css). The line draws up to the
+   dot, the dot pops and sends out two rings, then the title, tagline and Start
+   button rise in. */
+.title-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999; /* once closed, it fades out over the app */
+  display: grid;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  place-items: safe center;
+  overflow: hidden auto;
+  color: #ffffff;
+  transition: opacity 0.42s ease, transform 0.42s ease;
+}
+.title-screen.is-leaving { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.title-screen > svg { position: fixed; }
+
+.title-screen-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 0;
+  text-align: center;
+}
+
+.title-screen-mark { width: clamp(110px, min(15vw, 22vh), 210px); overflow: visible; }
+
+.title-screen-line {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 40;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: title-screen-draw 1s cubic-bezier(0.6, 0, 0.3, 1) 0.2s both;
+}
+.title-screen-dot,
+.title-screen-ring { transform-box: fill-box; transform-origin: center; }
+.title-screen-dot {
+  fill: #f2453a;
+  filter: drop-shadow(0 0 14px rgb(255 60 48 / 0.6));
+  animation: title-screen-pop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1) 1.05s both;
+}
+.title-screen-ring {
+  fill: none;
+  stroke: #ff5a4e;
+  stroke-width: 3;
+  opacity: 0;
+  animation: title-screen-ripple 1.6s cubic-bezier(0.16, 0.7, 0.4, 1) 1.2s;
+}
+.title-screen-ring.is-second { animation-delay: 1.55s; }
+
+.title-screen-name {
+  margin: clamp(0.75rem, 2.5vh, 1.75rem) 0 0;
+  font-size: clamp(3.5rem, min(14vw, 24vh), 10.5rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both;
+}
+.title-screen-name b { font-weight: 700; }
+
+.title-screen-tagline {
+  margin-top: clamp(0.6rem, 3vh, 2rem);
+  color: rgb(255 255 255 / 0.75);
+  font-size: clamp(1rem, 1.7vw, 1.5rem);
+  text-wrap: balance;
+  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.45s both;
+}
+
+.title-screen-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 56px;
+  margin-top: clamp(1.25rem, 6vh, 3.5rem);
+  padding: 0 2.25rem;
+  border-radius: 999px;
+  color: #0b0b0d;
+  background: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+  animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.7s both;
+}
+.title-screen-start:hover { background: #e4e4e7; }
+.title-screen-start:focus-visible { outline: 2px solid #ff5a4e; outline-offset: 4px; }
+
+@keyframes title-screen-draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  6% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes title-screen-pop {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes title-screen-ripple {
+  from { opacity: 0.8; transform: scale(1); }
+  to { opacity: 0; transform: scale(4.2); }
+}
+@keyframes title-screen-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-screen { transition: opacity 0.42s ease; }
+  .title-screen.is-leaving { transform: none; }
+  .title-screen-content * { animation: none; }
+}

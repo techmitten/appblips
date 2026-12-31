@@ -140,8 +140,11 @@ async function assertOnboardingFits() {
     const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
     try {
       const page = await context.newPage();
-      await page.addInitScript(() => localStorage.setItem('orion-splash-screen', 'false'));
       await page.goto(url, { waitUntil: 'domcontentloaded' });
+      const start = page.getByRole('button', { name: 'Start', exact: true });
+      await start.waitFor();
+      await assertFits(start, viewport, 'Start');
+      await start.tap();
       const footer = page.locator('.onboarding-footer');
       // Every step keeps its action in the footer.
       for (const label of ['I agree', 'Continue', 'I understand']) {

@@ -6,7 +6,7 @@ import { COMPACT_LAYOUT_QUERY, PHONE_QUERY } from '../lib/config';
 import useMediaQuery from '../hooks/useMediaQuery';
 import useTourDialog from '../hooks/useTourDialog';
 import useTitleSequence from '../hooks/useTitleSequence';
-import { SplashArt } from './SplashScreen';
+import SplashArt from './SplashArt';
 import NarrationButton from './tour/NarrationButton';
 import TourScene from './tour/TourScenes';
 
@@ -94,7 +94,7 @@ export default function SlideTour({ onClose, isForcedMobile = false, greet = fal
     // Already on its way out.
     if (exit) { event.preventDefault(); return; }
     if (greeting) {
-      // Like the launch splash: these keys (or a click) skip ahead. There is
+      // These keys (or a click) skip ahead. There is
       // nothing to Tab to yet.
       if (['Escape', 'Enter', ' ', 'Tab'].includes(event.key)) event.preventDefault();
       if (['Escape', 'Enter', ' '].includes(event.key) && !event.repeat) setGreeting(false);

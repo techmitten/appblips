@@ -46,6 +46,7 @@ async function openPage(browser, { projectId = '', viewport = VIEWPORT, railOpen
     localStorage.setItem('appblips-tour-v2', 'dismissed');
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
     localStorage.setItem('appblips-hero-rail-collapsed', pinRail ? 'false' : 'true');
+    localStorage.setItem('orion-splash-screen', 'false'); // no title screen
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '9999-12-31', privacy: '9999-12-31', agreedAt: new Date().toISOString() }));
     localStorage.setItem('orion-profile', JSON.stringify({ name: 'Sam', avatar: 'rocket' }));
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));

@@ -23,6 +23,7 @@ try {
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
     localStorage.setItem('appblips-tour-v2', 'dismissed');
     localStorage.setItem('orion-ask-clarifying-questions', 'false');
+    localStorage.setItem('orion-splash-screen', 'false'); // no title screen
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
   await page.route('**/api/moderation', (route) => route.fulfill({ json: { allowed: true } }));

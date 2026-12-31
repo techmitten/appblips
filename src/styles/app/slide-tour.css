@@ -125,7 +125,7 @@ html.dark .slide-tour-wordmark.is-dark { display: block; }
   user-select: none;
 }
 
-/* The introduction: the launch splash, always dark and standing still. */
+/* The introduction: the brand splash art, always dark and standing still. */
 .slide-tour-stage.is-splash { display: grid; place-items: center; background: #070708; color-scheme: dark; }
 .slide-tour-stage.is-splash .splash-lockup { animation: none; }
 

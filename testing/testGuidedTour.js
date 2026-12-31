@@ -20,6 +20,7 @@ async function open(browser, { width, height, hasTouch }) {
     window.tourAudio = [];
     window.Audio = function Audio(src) { const audio = new RealAudio(src); if (src?.includes('tour_audio')) window.tourAudio.push({ audio }); return audio; };
     localStorage.setItem('orion-show-code-view', 'true');
+    localStorage.setItem('orion-splash-screen', 'false'); // no title screen
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
     const code = '<!doctype html><html><body><h1>Tour fixture</h1></body></html>';
@@ -306,6 +307,7 @@ async function testAfterSetup(browser, { width, height, reducedMotion, skip = fa
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   for (const name of ['I agree', 'Continue', 'I understand', 'Skip for now', 'Start building']) {
     await page.locator('.onboarding-footer').getByRole('button', { name, exact: true }).click();
   }
