@@ -2,8 +2,9 @@
 // each piece of text is, by id, and picks design settings. The words are put
 // in from the document here, and every piece is accounted for.
 import { CONTENT_POLICY, DOCUMENT_POLICY_NOTE } from '../prompts.js';
+import { partsOf } from './stylerParts.js';
 import { cutRich, joinRich, withoutNumber } from './stylerSource.js';
-import { readStyle, styleTool } from './stylerStyle.js';
+import { FONTS } from './textLayout.js';
 
 const BATCH_CHARS = 14_000;
 const BATCH_ITEMS = 220;
@@ -61,24 +62,83 @@ const STRUCTURE_PROMPT = `You prepare a document for a new layout in AppBlips's 
 
 ${RULES}`;
 
-const STYLE_PROMPT = `You are the designer in AppBlips's Document studio. Propose three new designs for the user's document with propose_styles. The app lays the document out again with your settings; the words stay as they are.
+const FONT_LIST = Object.entries(FONTS).map(([, { label }]) => label).join(', ');
 
-- The three must differ clearly at a glance: other fonts, colors, layout and title treatment, not shades of one idea.
-- Each must suit what the document is for and who reads it. A contract stays sober; a flyer may be loud.
-- If the user describes a look, all three follow it, in three different ways.
-- Pair fonts with care. playfair is for headings, not for long text. mono suits technical documents only.
+const DIRECTIONS_PROMPT = `You are the art director in AppBlips's Document studio. Give three directions for a new design of the user's document with propose_directions. A designer then writes a stylesheet for each.
+
+- The three must look as if three different studios made them: other structure, other type, other colors, other kind of decoration. Never three versions of a clean white page with a colored heading.
+- Be specific and daring where the document allows it. A contract stays sober but can still have a strong idea; a menu, flyer or resume may be bold.
+- If the user describes a look, all three follow it, each in its own way.
+- layout side_left or side_right gives every page a full-height side column. Put short parts there that stand by themselves, such as contact details, skills or key facts, or the title. Use stacked when nothing suits it.
+- title_place: top, side (in the side column) or cover (a page of its own, only for documents of several pages).
+- Fonts there are: ${FONT_LIST}.
 
 ${RULES}`;
+
+const CSS_PROMPT = `You are a print designer who works in CSS. Write the stylesheet for one design of a document with write_stylesheet. The app builds the pages and fills in the words; you decide everything about how they look.
+
+Each page is this, with the classes shown (a part that isn't needed is left out):
+<div class="page stacked|side_left|side_right first?">
+  <div class="side empty?"> … parts … </div>             full height; only with side_left or side_right
+  <div class="column">
+    <div class="masthead"><h1 class="title">…</h1><p class="subtitle">…</p></div>   first page only; inside .side if the title goes there; on a cover it is alone on ".page.cover"
+    <div class="flow">
+      <div class="sec sec-1"> h2, h3, h4, p, p.small, ul > li, li.numbered > span.num, div.row > span.left + span.right, table > thead/tbody > tr > th/td(.amount), img, hr </div>
+      <div class="sec sec-2"> … </div>
+    </div>
+    <div class="foot"><span class="running">…</span><span class="folio">page number</span></div>
+  </div>
+</div>
+Inside text: b, i, a, span.mark. A part, item or table that goes on on the next page has the class continued.
+
+- One px is one PDF point. The page size is given; body text is 9 to 12px, nothing under 7px.
+- The app breaks the text over pages by itself. Set padding on .masthead, .flow, .side and .foot for the margins. Don't set heights on them; min-height is fine for .masthead.
+- .flow may have columns, or be a grid of .sec cards. Text columns should be at least 150px wide.
+- Make it rich: background colors, gradients, borders, border-radius, box-shadow, large shapes on .page::before and .page::after or on .masthead::before, patterns from repeating gradients or url("data:image/svg+xml,…") without text. Set z-index:-1 on shapes that lie behind text, on elements that have a background give the parent position:relative; z-index:0.
+- Decoration must leave the text easy to read: contrast of at least 4.5 everywhere, also where a shape passes behind it.
+- Fonts: ${FONT_LIST}. Only weights 400 and 700, and italic. Playfair Display is for headings.
+- Write normal rules, with no @rules and no nesting. Not used: animations, transforms, opacity and filters on text, text-transform, justified text, words in content. Symbols in content are fine, e.g. li::before.
+- Style everything listed above, so the document looks designed on every page and not only the first.
+
+${RULES}`;
+
+// Starting points, a few at random each time, so designs don't settle into one
+// taste.
+const SPARKS = ['Swiss grid', 'broadsheet newspaper', 'art deco', 'Bauhaus shapes', 'risograph print', 'botanical field guide', 'engineering blueprint', 'fashion magazine', 'museum catalogue', 'terminal and code', 'mid-century travel poster', 'Japanese stationery', 'private bank letterhead', 'brutalist poster', 'watercolor wash', 'museum label', 'index cards', 'railway timetable', 'architect’s portfolio', 'candy pastels', 'midnight and gold', 'terracotta and linen', 'forest and cream', 'high-contrast black and white', 'topographic map', 'film credits', 'recipe book', 'annual report', 'typewriter dossier', 'soft gradients and glass', 'duotone blocks', 'handmade paper'];
+const sparks = (n) => { const left = [...SPARKS]; return Array.from({ length: n }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]); };
+
+const LAYOUTS = ['stacked', 'side_left', 'side_right'];
+const TITLE_PLACES = ['top', 'side', 'cover'];
+const tool = (name, description, properties) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required: Object.keys(properties), additionalProperties: false } } });
+const DIRECTIONS_TOOL = tool('propose_directions', 'Gives three directions for the design.', {
+  directions: {
+    type: 'array', description: 'Exactly three.',
+    items: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Two or three words.' },
+        description: { type: 'string', description: 'One short sentence for the user on how it looks.' },
+        brief: { type: 'string', description: 'For the designer, in 60 to 120 words: the idea, exact colors, fonts and sizes, what the masthead, headings, tables, lists and page backgrounds look like, and the decoration.' },
+        layout: { type: 'string', enum: LAYOUTS },
+        title_place: { type: 'string', enum: TITLE_PLACES },
+        side_parts: { type: 'array', items: { type: 'integer' }, description: 'Numbers of the parts that go in the side column, from the outline. Empty with stacked.' },
+      },
+      required: ['name', 'description', 'brief', 'layout', 'title_place', 'side_parts'],
+      additionalProperties: false,
+    },
+  },
+});
+const CSS_TOOL = tool('write_stylesheet', 'Hands in the stylesheet.', { css: { type: 'string', description: 'The whole stylesheet.' } });
 
 class StylerError extends Error {}
 
 // One request that has to end in a call of `tool`. `check(args)` -> a message
 // for the model when something is wrong, or ''. -> the last arguments given.
-async function askFor({ ask, keep, tool, system, prompt, check, signal, options }) {
+async function askFor({ ask, keep, tool, system, prompt, check, signal, options, retries = RETRIES }) {
   const messages = [{ role: 'system', content: system }, { role: 'user', content: prompt }];
   let best = null;
   let refusal = '';
-  for (let turn = 0; turn <= RETRIES; turn += 1) {
+  for (let turn = 0; turn <= retries; turn += 1) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     // Streamed, so a long answer doesn't run into a gateway's time limit.
     const message = await ask({ messages, tools: [tool], tool_choice: 'auto', signal, onChunk: () => {}, ...options });
@@ -93,7 +153,7 @@ async function askFor({ ask, keep, tool, system, prompt, check, signal, options 
     }
     let args = null;
     try { args = JSON.parse(call.function.arguments || '{}'); } catch { /* reported below */ }
-    const problem = args && typeof args === 'object' ? check(args) : 'The arguments were not valid JSON.';
+    const problem = args && typeof args === 'object' ? await check(args) : 'The arguments were not valid JSON.';
     if (args && typeof args === 'object') best = args;
     if (!problem) return args;
     for (const one of message.tool_calls) messages.push({ role: 'tool', tool_call_id: one.id, content: `${problem} Call ${tool.function.name} again with everything, corrected.` });
@@ -285,26 +345,68 @@ export async function describeDocument({ sections, signal = null, onStatus = nul
 }
 
 const wordsOf = (block) => block.content?.text || block.items?.map((item) => item.content.text).join(' ') || '';
+const flat = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-// -> up to three styles (readStyle). `avoid`: names of those already shown.
-export async function proposeStyles({ structure, look = '', avoid = [], signal = null, request = null, ...options }) {
+// The document in short, with its parts numbered as in stylerHtml.js.
+function outlineOf(structure) {
+  const [first] = structure.sections;
+  const { title, parts } = partsOf(first.blocks);
+  const kinds = (blocks) => Object.entries(blocks.reduce((sum, { type }) => ({ ...sum, [type]: (sum[type] || 0) + 1 }), {})).map(([type, n]) => `${n} ${type}`).join(', ');
+  const length = (blocks) => blocks.reduce((sum, block) => sum + wordsOf(block).length + (block.rows?.flat().reduce((n, cell) => n + cell.text.length, 0) || 0), 0);
+  return [
+    `Page: ${Math.round(first.width)} by ${Math.round(first.height)}px. The document has ${structure.sections.reduce((sum, section) => sum + section.pageIds.length, 0)} pages now.`,
+    `Title: ${title.map(wordsOf).join(' / ').slice(0, 300) || '(none)'}`,
+    `Parts:\n${parts.slice(0, 60).map(({ blocks }, i) => `${i + 1}. ${blocks[0].type === 'heading' ? wordsOf(blocks[0]).slice(0, 100) : '(no heading)'} — ${kinds(blocks)}; ${length(blocks)} characters`).join('\n')}`,
+    `How it begins:\n${first.blocks.map(wordsOf).filter(Boolean).join('\n').slice(0, 1500)}`,
+  ].join('\n\n');
+}
+
+// -> up to three { name, description, brief, layout, titlePlace, sideParts }.
+// `avoid`: the names and ideas of those already shown.
+export async function proposeDirections({ structure, look = '', avoid = [], signal = null, request = null, ...options }) {
   const { ask, keep } = await requester(request);
-  const blocks = structure.sections.flatMap((section) => section.blocks);
-  const count = (type) => blocks.filter((block) => block.type === type).length;
-  const outline = blocks.filter((block) => ['title', 'subtitle', 'heading'].includes(block.type)).slice(0, 40).map((block) => `${block.type}: ${wordsOf(block).slice(0, 120)}`);
-  const [page] = structure.sections;
-  const prompt = [
-    `Page: ${Math.round(page.width)} by ${Math.round(page.height)} points. ${count('table')} tables, ${count('list')} lists, ${count('picture')} pictures, ${count('paragraph')} paragraphs.`,
-    `Outline:\n${outline.join('\n') || '(no headings)'}`,
-    `How it begins:\n${blocks.map(wordsOf).filter(Boolean).join('\n').slice(0, 1500)}`,
-    avoid.length ? `Already shown, so propose something else: ${avoid.join('; ')}.` : '',
-    look ? `The user wants: ${look}` : 'The user left the look to you.',
-  ].filter(Boolean).join('\n\n');
   const args = await askFor({
-    ask, keep, tool: styleTool, system: STYLE_PROMPT, prompt, signal, options,
-    check: ({ styles }) => (list(styles).length >= 3 ? '' : 'Give exactly three styles.'),
+    ask, keep, tool: DIRECTIONS_TOOL, system: DIRECTIONS_PROMPT, signal, options,
+    prompt: [
+      outlineOf(structure),
+      avoid.length ? `Already shown, so propose something of another kind: ${avoid.join('; ')}.` : '',
+      look ? `The user wants: ${look}` : `The user left the look to you. A few starting points, to use, mix or ignore: ${sparks(7).join(', ')}.`,
+    ].filter(Boolean).join('\n\n'),
+    check: ({ directions }) => (list(directions).length >= 3 ? '' : 'Give exactly three directions.'),
   });
-  const styles = list(args.styles).filter((style) => style && typeof style === 'object').slice(0, 3).map(readStyle);
-  if (!styles.length) throw new StylerError('The AI proposed no styles. Try again.');
-  return styles;
+  const directions = list(args.directions).filter((one) => one && typeof one === 'object').slice(0, 3).map((one) => ({
+    name: flat(one.name, 40) || 'New look', description: flat(one.description, 140), brief: flat(one.brief, 2000),
+    layout: LAYOUTS.includes(one.layout) ? one.layout : 'stacked', titlePlace: TITLE_PLACES.includes(one.title_place) ? one.title_place : 'top',
+    sideParts: list(one.side_parts).filter(Number.isInteger).map((n) => n - 1),
+  }));
+  if (!directions.length) throw new StylerError('The AI proposed no styles. Try again.');
+  return directions;
+}
+
+// One design's stylesheet, tried out with `layOut(css)` (stylerHtml.js
+// layOutDesign) before it counts. What goes wrong is sent back to be repaired.
+// -> layOut's result
+export async function writeDesign({ direction, structure, layOut, signal = null, request = null, ...options }) {
+  const { ask, keep } = await requester(request);
+  let best = null;
+  let failure = null;
+  await askFor({
+    ask, keep, tool: CSS_TOOL, system: CSS_PROMPT, signal, options, retries: 2,
+    prompt: `${outlineOf(structure)}\n\nThe design: ${direction.name}. ${direction.description}\n${direction.brief}\nLayout: ${direction.layout}. Title: ${direction.titlePlace}.${direction.sideParts.length ? ` In the side column: parts ${direction.sideParts.map((n) => n + 1).join(', ')}.` : ''}`,
+    check: async ({ css }) => {
+      if (typeof css !== 'string' || !css.trim()) return 'css is missing.';
+      try {
+        const made = await layOut(css);
+        // The fewer problems, the better.
+        if (made.usable && (!best || made.problems.length <= best.problems.length)) best = made;
+        return made.problems.slice(0, 12).join(' ');
+      } catch (err) {
+        if (err?.name !== 'DesignError') throw err;
+        failure = err;
+        return err.message;
+      }
+    },
+  });
+  if (!best) throw new StylerError(failure?.message || 'This design could not be laid out.');
+  return best;
 }

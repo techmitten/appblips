@@ -18,6 +18,9 @@ const MARGIN_BAND = 0.1; // of the page's height, where headers and footers are
 const PAGE_NUMBER = /^\W*(?:(?:page|pg?\.?|seite|página|pagina|s\.)\s*)?\d{1,4}(?:\s*(?:\/|of|von|de|di|sur|van)\s*\d{1,4})?\W*$/i;
 const BULLET_ONLY = /^(?:[•◦▪‣●○■–—*-]|\(?(?:\d{1,3}|[a-zA-Z]|[ivx]{1,4})[.)])$/;
 
+// The picture behind the text of a page the Styler made.
+export const isArtwork = (picture, page) => picture.w > page.width * 0.98 && picture.h > page.height * 0.98;
+
 const inside = ([x, y], r) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
 const middle = (r) => [r.x + r.w / 2, r.y + r.h / 2];
 
@@ -134,7 +137,8 @@ function meaningful(boxes, texts, page) {
 
 // One page. `read`: { paragraphs, fields }, `extras`: engine.inspect,
 // `pictures`: engine.images without the pixels. -> { keep } or { items, pictures }
-export function readPageForStyle(page, ops, { read, extras, pictures = [] }, measure) {
+// `styled`: the page is from an earlier design, whose artwork may go.
+export function readPageForStyle(page, ops, { read, extras, pictures = [], styled = false }, measure) {
   const own = ops.filter((op) => op.pageId === page.id);
   const has = (...types) => own.some((op) => types.includes(op.type));
   const keep = (reason) => ({ keep: reason });
@@ -147,7 +151,7 @@ export function readPageForStyle(page, ops, { read, extras, pictures = [] }, mea
   if (page.rotation || texts.some((t) => (t.op ? t.op.angle : !t.paragraph.editable))) return keep('turned');
   if (extras?.marks) return keep('marks');
   if (extras?.drawings) return keep('drawing');
-  const shown = pictures.filter((p) => p.w >= 4 && p.h >= 4);
+  const shown = pictures.filter((p) => p.w >= 4 && p.h >= 4 && !(styled && isArtwork(p, page)));
   if (extras?.nested || pictures.length >= 100 || shown.some((p) => p.w * p.h > page.width * page.height * 0.7 || texts.some((t) => inside(middle(t), p) || inside([t.x + 2, t.y + t.h / 2], p)))) return keep('picture');
   const mark = meaningful(extras?.boxes || [], texts, page);
   if (mark) return keep(mark);

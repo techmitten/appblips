@@ -6,6 +6,20 @@ import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 // A card has one link (href + label) or several (links: [{ href, label }]).
 const UPDATES = [
   {
+    id: 'document-styler',
+    category: 'Document studio',
+    Icon: Palette,
+    title: 'Give a document a new look with the Styler.',
+    description: 'The AI designs three new looks for your whole document, from columns and side panels to cover pages and backgrounds. Look through every page in each of them, compare with the original, and apply the one you like. Your words stay the same.',
+    highlights: [
+      'See every page before you choose',
+      'Nothing changes until you click Apply, and one undo brings the old look back',
+      'Four new fonts: Lato, Poppins, PT Serif and Playfair Display',
+    ],
+    href: `${DOCS_URL}documents/styler`,
+    label: 'Read the Styler guide',
+  },
+  {
     id: 'document-studio',
     category: 'Document studio',
     Icon: FileText,

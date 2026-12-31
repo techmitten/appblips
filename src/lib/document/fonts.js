@@ -1,12 +1,14 @@
 // The bundled PDF fonts in the page, so the editor shows and measures text
 // exactly as the finished PDF has it.
 import { unsupportedLetters } from './fontCoverage.js';
+import { sparseFont } from './sparseFont.js';
 import { FONTS, facesOf, fallbackStyle, fontFile, fontStyleName } from './textLayout.js';
 
 const loaded = new Map(); // file -> 'loading' | 'ready'
 const listeners = new Set();
 let version = 0;
 
+const fontUrl = (file) => new URL(`${import.meta.env.BASE_URL}fonts/pdf/${file}`, window.location.href).href;
 const familyOf = (style) => `AppBlips Doc ${FONTS[style.font] ? style.font : 'sans'}`;
 
 export const subscribeFonts = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
@@ -61,6 +63,41 @@ export async function missingLetters(op, text) {
   return missing.filter((c) => !allFaces(op).some((face) => faces.get(face)?.letters?.has(c.codePointAt(0))));
 }
 
+// The CSS name of a bundled family, with the one that fills in for it.
+export const familyStack = (font) => [font, FONTS[font]?.fallback].filter(Boolean).map((key) => `"${familyOf({ font: key })}"`).join(',');
+
+const LOOKS = [false, true].flatMap((bold) => [false, true].map((italic) => ({ bold, italic })));
+// Waits until every bundled font can be used, for laying out a whole document.
+export function bundledFonts() {
+  for (const font of Object.keys(FONTS)) for (const look of LOOKS) loadBundled({ font, ...look });
+  const wanted = Object.keys(FONTS).flatMap((font) => LOOKS.map((look) => fontFile({ font, ...look })));
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      if (wanted.some((file) => !loaded.has(file))) { stop(); reject(new Error('A font could not be loaded. Check your connection and try again.')); } else if (wanted.every((file) => loaded.get(file) === 'ready')) { stop(); resolve(); }
+    };
+    const timer = setInterval(check, 60);
+    const stop = () => clearInterval(timer);
+    check();
+  });
+}
+
+const files = new Map(); // file -> Promise<bytes>
+// A bundled font as base64, with only the outlines `letters` needs.
+export async function fontBase64(style, letters) {
+  const file = fontFile(style);
+  if (!files.has(file)) {
+    files.set(file, (async () => {
+      const response = await fetch(fontUrl(file));
+      if (!response.ok) throw new Error('A font could not be loaded. Check your connection and try again.');
+      return new Uint8Array(await response.arrayBuffer());
+    })().catch((err) => { files.delete(file); throw err; }));
+  }
+  const bytes = sparseFont(await files.get(file), letters);
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
+
 export function loadFont(style) {
   allFaces(style).forEach(loadFace);
   loadBundled(style);
@@ -71,7 +108,7 @@ function loadBundled(style) {
   const file = fontFile(style);
   if (loaded.has(file)) return;
   loaded.set(file, 'loading');
-  const face = new FontFace(familyOf(style), `url("${new URL(`${import.meta.env.BASE_URL}fonts/pdf/${file}`, window.location.href).href}")`, {
+  const face = new FontFace(familyOf(style), `url("${fontUrl(file)}")`, {
     weight: style.bold ? '700' : '400', style: style.italic ? 'italic' : 'normal',
   });
   face.load().then(() => {

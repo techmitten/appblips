@@ -51,6 +51,7 @@
               "documents/pages",
               "documents/redacting",
               "documents/ai",
+              "documents/styler",
               "documents/exporting",
               "documents/help"
             ]

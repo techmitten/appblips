@@ -73,8 +73,8 @@ export function createPdfEngine() {
     images: (id, index) => request('images', { id, index }),
     // What else is on a page (pdfiumCore.js readExtras).
     inspect: (id, index) => request('inspect', { id, index }),
-    // A redesign (composeStyled.js). -> { bytes, counts }
-    composeStyled: (spec) => request('composeStyled', { spec }),
+    // A redesign (composeDesign.js). -> the PDF's bytes
+    composeDesign: (spec) => request('composeDesign', { spec }),
     compose: (spec) => request('compose', { spec }),
     build: (doc, options, onProgress) => request('build', { doc, ...options }, onProgress),
     dispose() {

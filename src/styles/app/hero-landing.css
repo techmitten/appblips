@@ -1086,6 +1086,8 @@
   color: var(--hero-rail-fg-strong);
 }
 
+.hero-rail-item[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+
 .hero-rail-item:focus-visible {
   outline: 2px solid var(--color-indigo-500);
   outline-offset: -2px;

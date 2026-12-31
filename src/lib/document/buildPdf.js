@@ -100,7 +100,7 @@ export async function textWriter(op, fontFor, faceFor) {
     for (const part of line.parts) {
       let x = op.x + line.x + part.x;
       for (const { font, text } of pieces(part.style, part.text)) {
-        page.drawText(text, { x, y: page.getHeight() - baseline, size: op.size, font, color: toRgb(part.style.color), ...(part.style.slanted && !bundledFonts.has(font) ? { ySkew: degrees(SLANT) } : {}) });
+        page.drawText(text, { x, y: page.getHeight() - baseline, size: op.size, font, color: toRgb(part.style.color), ...(part.style.opacity < 1 ? { opacity: part.style.opacity } : {}), ...(part.style.slanted && !bundledFonts.has(font) ? { ySkew: degrees(SLANT) } : {}) });
         x += font.widthOfTextAtSize(text, op.size) + [...text].length * spacing;
       }
     }

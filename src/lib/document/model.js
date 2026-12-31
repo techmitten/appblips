@@ -226,8 +226,10 @@ const COMMAND_READERS = {
   movePage: (c, ids) => (ids.has(c.pageId) && Number.isInteger(c.to) ? { kind: 'movePage', pageId: c.pageId, to: c.to } : null),
 };
 
+// `styled`: made by the Styler, so each page has a picture of its artwork
+// behind the text.
 const readSource = (s) => (s && isId(s.id) && list(s.parts).length && s.parts.every((h) => HASH_RE.test(h))
-  ? { id: s.id, name: str(s.name, 200) || 'Document.pdf', size: num(s.size, 0, 1e9), parts: [...s.parts] }
+  ? { id: s.id, name: str(s.name, 200) || 'Document.pdf', size: num(s.size, 0, 1e9), parts: [...s.parts], ...(s.styled === true ? { styled: true } : {}) }
   : null);
 
 const readPages = (pages, sourceIds) => list(pages).filter((p) => p && isId(p.id) && (p.sourceId === null || sourceIds.has(p.sourceId)) && Number.isInteger(p.index) && p.index >= 0

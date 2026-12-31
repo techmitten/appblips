@@ -160,8 +160,8 @@ export default function useDocument({ projectId, saved, start, onSave }) {
   }, [addFile, apply]);
 
   // A PDF made here, stored and opened as a source. -> { pages, source }
-  const storePdf = useCallback(async (bytes, name) => {
-    const source = await storeSource(id, bytes, `${name || 'Document'}.pdf`);
+  const storePdf = useCallback(async (bytes, name, extra = {}) => {
+    const source = await storeSource(id, bytes, `${name || 'Document'}.pdf`, extra);
     const info = await engineRef.current.open(source.id, bytes);
     return { source, pages: pagesOfSource(source.id, info.pages) };
   }, [id]);

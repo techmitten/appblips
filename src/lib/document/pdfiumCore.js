@@ -145,7 +145,30 @@ export function createPdfium(lib) {
     } finally {
       lib.FPDFText_ClosePage(text);
     }
-    if (boxes.length) redactQuads(page, boxes, false);
+    if (boxes.length) withoutPictures(page, boxes, () => redactQuads(page, boxes, false));
+  }
+
+  // Runs `fn` with the pictures under `boxes` lifted off the page, and puts
+  // them back where they were: taking text out would blank the spots behind it
+  // too. Only for changed text; a redaction has to reach the pictures.
+  function withoutPictures(page, boxes, fn) {
+    const order = Array.from({ length: lib.FPDFPage_CountObjects(page) }, (_, i) => lib.FPDFPage_GetObject(page, i));
+    const lifted = order.map((object, at) => ({ object, at })).filter(({ object }) => {
+      if (lib.FPDFPageObj_GetType(object) !== IMAGE) return false;
+      const bounds = objectBounds(object);
+      return bounds && boxes.some((box) => overlaps(bounds, box));
+    }).filter(({ object }) => lib.FPDFPage_RemoveObject(page, object));
+    try {
+      fn();
+    } finally {
+      for (const { object, at } of lifted) {
+        // After the nearest object before it that is still there.
+        const now = new Map(Array.from({ length: lib.FPDFPage_CountObjects(page) }, (_, i) => [lib.FPDFPage_GetObject(page, i), i]));
+        const before = order.slice(0, at).findLast((one) => now.has(one));
+        lib.FPDFPage_InsertObjectAtIndex(page, object, before === undefined ? 0 : now.get(before) + 1);
+      }
+    }
+    if (lifted.length && !lib.FPDFPage_GenerateContent(page)) throw new PdfError('The page could not be changed.', 'edit');
   }
 
   const shrink = ({ left, right, bottom, top }) => {

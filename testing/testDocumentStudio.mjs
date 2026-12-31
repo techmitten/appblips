@@ -5,7 +5,8 @@
 //
 // Run against a running app (the Vite dev server, or `npm start`):
 //   DOCUMENT_UI_URL=http://127.0.0.1:5175 node testing/testDocumentStudio.mjs
-// SHOTS=<folder> also saves screenshots there.
+// SHOTS=<folder> also saves screenshots there. PART=editor or PART=styler runs
+// only that half (each opens its own browser); without it both run.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium, expect } from '@playwright/test';
@@ -43,6 +44,7 @@ try {
   });
   const sent = [];
   let turns = [];
+  await page.route(/^https:\/\/umami\./, (route) => route.fulfill(json({})));
   await page.route('**/api/moderation', (route) => route.fulfill(json({ allowed: true })));
   await page.route('**/api/chat', (route) => {
     const body = route.request().postDataJSON();
@@ -74,208 +76,221 @@ try {
     return pages.map((_, i) => toParagraphs(engine.read('check', i).chars).map((p) => p.text).join(' | '));
   };
 
-  phase('open a PDF from the home page');
+  const runs = (part) => !process.env.PART || process.env.PART === part;
   await page.goto(url);
-  await page.getByRole('button', { name: 'Document studio', exact: true }).click();
-  await shot('home');
-  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(pdf);
-  await drawn(1);
-  await page.locator('.doc-text-area').first().waitFor();
-  assert.equal(await page.getByLabel('Document name').inputValue(), 'Invoice terms');
-  await count(page.locator('.doc-thumb'), 3);
+  if (runs('editor')) {
+    phase('open a PDF from the home page');
+    await page.getByRole('button', { name: 'Document studio', exact: true }).click();
+    await shot('home');
+    await page.locator('input[type="file"][accept*="pdf"]').setInputFiles(pdf);
+    await drawn(1);
+    await page.locator('.doc-text-area').first().waitFor();
+    assert.equal(await page.getByLabel('Document name').inputValue(), 'Invoice terms');
+    await count(page.locator('.doc-thumb'), 3);
 
-  phase('change text');
-  await page.mouse.dblclick(...await at(100, 128));
-  const editor = page.getByLabel('Edit text');
-  assert.equal(await editor.inputValue(), 'Keep this line exactly as it is.');
-  await editor.fill('This line was retyped.');
-  await shot('editing');
-  await page.mouse.click(...await at(300, 480));
-  await page.locator('[data-op-type="text"]').waitFor();
-  await page.keyboard.press('Control+z');
-  await count(page.locator('[data-op-type="text"]'), 0);
-  await page.keyboard.press('Control+y');
-  await page.locator('[data-op-type="text"]').waitFor();
+    phase('change text');
+    await page.mouse.dblclick(...await at(100, 128));
+    const editor = page.getByLabel('Edit text');
+    assert.equal(await editor.inputValue(), 'Keep this line exactly as it is.');
+    await editor.fill('This line was retyped.');
+    await shot('editing');
+    await page.mouse.click(...await at(300, 480));
+    await page.locator('[data-op-type="text"]').waitFor();
+    await page.keyboard.press('Control+z');
+    await count(page.locator('[data-op-type="text"]'), 0);
+    await page.keyboard.press('Control+y');
+    await page.locator('[data-op-type="text"]').waitFor();
 
-  phase('add, move and restyle text');
-  await page.keyboard.press('t');
-  await page.mouse.click(...await at(220, 30));
-  await page.getByLabel('Edit text').fill('Added note');
-  await page.mouse.click(...await at(300, 480));
-  const note = page.locator('[data-op-type="text"]').last();
-  const before = await note.boundingBox();
-  await drag(await at(230, 38), await at(260, 58));
-  await expect.poll(async () => { const now = await note.boundingBox(); return now.x - before.x > 20 && now.y - before.y > 10; }, { message: 'moved', timeout: 5000 }).toBe(true);
-  await page.getByLabel('Bold').click();
-  await shot('selected');
+    phase('add, move and restyle text');
+    await page.keyboard.press('t');
+    await page.mouse.click(...await at(220, 30));
+    await page.getByLabel('Edit text').fill('Added note');
+    await page.mouse.click(...await at(300, 480));
+    const note = page.locator('[data-op-type="text"]').last();
+    const before = await note.boundingBox();
+    await drag(await at(230, 38), await at(260, 58));
+    await expect.poll(async () => { const now = await note.boundingBox(); return now.x - before.x > 20 && now.y - before.y > 10; }, { message: 'moved', timeout: 5000 }).toBe(true);
+    await page.getByLabel('Bold').click();
+    await shot('selected');
 
-  phase('redact');
-  await page.getByRole('button', { name: 'Redact', exact: true }).first().click();
-  await drag(await at(140, 82), await at(190, 94));
-  await count(page.locator('[data-op-type="redact"]'), 1);
-  await page.keyboard.press('Escape');
+    phase('redact');
+    await page.getByRole('button', { name: 'Redact', exact: true }).first().click();
+    await drag(await at(140, 82), await at(190, 94));
+    await count(page.locator('[data-op-type="redact"]'), 1);
+    await page.keyboard.press('Escape');
 
-  phase('fill in a field and add one');
-  await page.getByLabel('client.name').fill('Grace Hopper');
-  await page.getByRole('button', { name: 'Form fields' }).click();
-  await page.getByRole('menuitem', { name: 'Text box' }).click();
-  await drag(await at(230, 330), await at(360, 350));
-  await page.locator('[data-op-type="field"]').waitFor();
-  await page.locator('.doc-prop input[type="text"]').first().fill('Email');
+    phase('fill in a field and add one');
+    await page.getByLabel('client.name').fill('Grace Hopper');
+    await page.getByRole('button', { name: 'Form fields' }).click();
+    await page.getByRole('menuitem', { name: 'Text box' }).click();
+    await drag(await at(230, 330), await at(360, 350));
+    await page.locator('[data-op-type="field"]').waitFor();
+    await page.locator('.doc-prop input[type="text"]').first().fill('Email');
 
-  phase('reorder pages');
-  await page.getByRole('button', { name: 'Page 3', exact: true }).focus();
-  await page.keyboard.press('Alt+ArrowUp');
-  await shot('pages');
+    phase('reorder pages');
+    await page.getByRole('button', { name: 'Page 3', exact: true }).focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    await shot('pages');
 
-  phase('sign');
-  await page.getByRole('button', { name: 'Page 1', exact: true }).click();
-  await page.getByRole('button', { name: 'Sign', exact: true }).click();
-  await page.getByRole('tab', { name: 'Type' }).click();
-  await page.getByRole('textbox', { name: 'Your name' }).fill('G. Hopper');
-  await page.getByRole('button', { name: 'Place signature' }).click();
-  await page.locator('[data-op-type="image"] image').waitFor();
-  await drag(await page.locator('[data-op-type="image"]').boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]), await at(300, 430));
+    phase('sign');
+    await page.getByRole('button', { name: 'Page 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign', exact: true }).click();
+    await page.getByRole('tab', { name: 'Type' }).click();
+    await page.getByRole('textbox', { name: 'Your name' }).fill('G. Hopper');
+    await page.getByRole('button', { name: 'Place signature' }).click();
+    await page.locator('[data-op-type="image"] image').waitFor();
+    await drag(await page.locator('[data-op-type="image"]').boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]), await at(300, 430));
 
-  phase('AI suggestions');
-  await page.getByRole('tab', { name: /^AI/ }).click();
-  turns = [
-    calls(['read_pages', { pages: [1] }]),
-    calls(['replace_text', { page: 1, id: 't1', replace: 'Contract terms' }], ['delete_text', { page: 1, id: 't4' }]),
-    says('I suggested **two** changes.'),
-  ];
-  await page.getByLabel('Message the AI').fill('Rename the title and drop the nested text');
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await page.getByText('2 suggested changes').waitFor();
-  await page.getByText('I suggested two changes.').waitFor();
-  const read = JSON.parse(sent[1].messages.at(-1).content);
-  assert.ok(read.pages[0].texts.some((t) => t.text === 'This line was retyped.'), 'the AI sees the document as edited');
-  assert.equal(read.pages[0].fields[0].value, 'Grace Hopper');
-  await shot('proposals');
-  await page.getByRole('button', { name: 'Accept: Change text' }).click();
-  await page.getByRole('button', { name: 'Reject: Delete text' }).click();
-  await count(page.locator('.doc-proposals'), 0);
+    phase('AI suggestions');
+    await page.getByRole('tab', { name: /^AI/ }).click();
+    turns = [
+      calls(['read_pages', { pages: [1] }]),
+      calls(['replace_text', { page: 1, id: 't1', replace: 'Contract terms' }], ['delete_text', { page: 1, id: 't4' }]),
+      says('I suggested **two** changes.'),
+    ];
+    await page.getByLabel('Message the AI').fill('Rename the title and drop the nested text');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByText('2 suggested changes').waitFor();
+    await page.getByText('I suggested two changes.').waitFor();
+    const read = JSON.parse(sent[1].messages.at(-1).content);
+    assert.ok(read.pages[0].texts.some((t) => t.text === 'This line was retyped.'), 'the AI sees the document as edited');
+    assert.equal(read.pages[0].fields[0].value, 'Grace Hopper');
+    await shot('proposals');
+    await page.getByRole('button', { name: 'Accept: Change text' }).click();
+    await page.getByRole('button', { name: 'Reject: Delete text' }).click();
+    await count(page.locator('.doc-proposals'), 0);
 
-  phase('find');
-  await page.keyboard.press('Control+f');
-  await page.getByLabel('Find in document').fill('retyped');
-  await page.getByText('1 of 1').waitFor();
-  await page.keyboard.press('Escape');
+    phase('find');
+    await page.keyboard.press('Control+f');
+    await page.getByLabel('Find in document').fill('retyped');
+    await page.getByText('1 of 1').waitFor();
+    await page.keyboard.press('Escape');
 
-  phase('reload');
-  await page.waitForTimeout(1200); // autosave
-  await page.reload();
-  await drawn(1);
-  await page.locator('[data-op-type="image"] image').waitFor();
-  assert.equal(await page.getByLabel('client.name').inputValue(), 'Grace Hopper');
-  await count(page.locator('.doc-ai-message'), 2);
+    phase('reload');
+    await page.waitForTimeout(1200); // autosave
+    await page.reload();
+    await drawn(1);
+    await page.locator('[data-op-type="image"] image').waitFor();
+    assert.equal(await page.getByLabel('client.name').inputValue(), 'Grace Hopper');
+    await count(page.locator('.doc-ai-message'), 2);
 
-  phase('export a PDF');
-  const out = await saveExport();
-  assert.equal(out.name, 'Invoice terms.pdf');
-  if (process.env.SHOTS) (await import('node:fs')).writeFileSync(`${process.env.SHOTS}/export.pdf`, out.bytes);
-  const texts = textOf(out.bytes);
-  assert.equal(texts.length, 3);
-  assert.match(texts[0], /Contract terms/);
-  assert.match(texts[0], /This line was retyped\./);
-  assert.match(texts[0], /Added note/);
-  assert.match(texts[0], /Nested ACCOUNT-9 tail/, 'a rejected suggestion changes nothing');
-  assert.match(texts[1], /Turned page text/, 'reordered');
-  for (const gone of ['555-0142', 'Keep this line', 'Invoice terms', 'SECRETTITLE']) assert.ok(!everythingIn(out.bytes).replace(/\/Title[^\n]*/g, '').includes(gone), `${gone} is still in the file`);
-  const fields = Object.fromEntries(engine.read('check', 0).fields.map((f) => [f.name, f.value]));
-  assert.equal(fields['client.name'], 'Grace Hopper');
-  assert.ok('Email' in fields);
+    phase('export a PDF');
+    const out = await saveExport();
+    assert.equal(out.name, 'Invoice terms.pdf');
+    if (process.env.SHOTS) (await import('node:fs')).writeFileSync(`${process.env.SHOTS}/export.pdf`, out.bytes);
+    const texts = textOf(out.bytes);
+    assert.equal(texts.length, 3);
+    assert.match(texts[0], /Contract terms/);
+    assert.match(texts[0], /This line was retyped\./);
+    assert.match(texts[0], /Added note/);
+    assert.match(texts[0], /Nested ACCOUNT-9 tail/, 'a rejected suggestion changes nothing');
+    assert.match(texts[1], /Turned page text/, 'reordered');
+    for (const gone of ['555-0142', 'Keep this line', 'Invoice terms', 'SECRETTITLE']) assert.ok(!everythingIn(out.bytes).replace(/\/Title[^\n]*/g, '').includes(gone), `${gone} is still in the file`);
+    const fields = Object.fromEntries(engine.read('check', 0).fields.map((f) => [f.name, f.value]));
+    assert.equal(fields['client.name'], 'Grace Hopper');
+    assert.ok('Email' in fields);
 
-  phase('export with a password, as Word and as pictures');
-  const locked = await saveExport(async (dialog) => {
-    await dialog.getByLabel('Protect with a password').check();
-    await dialog.getByLabel('Password', { exact: true }).fill('sesame');
-    await dialog.getByLabel('Password again').fill('sesame');
-  });
-  assert.throws(() => textOf(locked.bytes), { code: 'password' });
-  assert.match(textOf(locked.bytes, 'sesame')[0], /Contract terms/);
-  const word = await saveExport((dialog) => dialog.getByText('Word', { exact: true }).click());
-  assert.match(word.name, /\.docx$/);
-  const xml = strFromU8(unzipSync(word.bytes)['word/document.xml']);
-  assert.match(xml, /Contract terms/);
-  assert.doesNotMatch(xml, /555-0142/);
-  const pictures = await saveExport((dialog) => dialog.getByText('PNG', { exact: true }).click());
-  assert.deepEqual(Object.keys(unzipSync(pictures.bytes)), ['Invoice terms 1.png', 'Invoice terms 2.png', 'Invoice terms 3.png']);
+    phase('export with a password, as Word and as pictures');
+    const locked = await saveExport(async (dialog) => {
+      await dialog.getByLabel('Protect with a password').check();
+      await dialog.getByLabel('Password', { exact: true }).fill('sesame');
+      await dialog.getByLabel('Password again').fill('sesame');
+    });
+    assert.throws(() => textOf(locked.bytes), { code: 'password' });
+    assert.match(textOf(locked.bytes, 'sesame')[0], /Contract terms/);
+    const word = await saveExport((dialog) => dialog.getByText('Word', { exact: true }).click());
+    assert.match(word.name, /\.docx$/);
+    const xml = strFromU8(unzipSync(word.bytes)['word/document.xml']);
+    assert.match(xml, /Contract terms/);
+    assert.doesNotMatch(xml, /555-0142/);
+    const pictures = await saveExport((dialog) => dialog.getByText('PNG', { exact: true }).click());
+    assert.deepEqual(Object.keys(unzipSync(pictures.bytes)), ['Invoice terms 1.png', 'Invoice terms 2.png', 'Invoice terms 3.png']);
 
-  phase('open the protected file');
-  await page.getByRole('button', { name: /^Exit|Home/ }).first().click();
-  await page.getByRole('button', { name: 'Document studio', exact: true }).click();
-  await page.locator('input[type="file"][accept*="pdf"]').setInputFiles({ ...pdf, name: 'locked.pdf', buffer: Buffer.from(locked.bytes) });
-  await page.getByLabel('Password', { exact: true }).fill('wrong');
-  await page.getByRole('button', { name: 'Open', exact: true }).click();
-  await page.getByText('not right').waitFor();
-  await page.getByLabel('Password', { exact: true }).fill('sesame');
-  await page.getByRole('button', { name: 'Open', exact: true }).click();
-  await drawn(1);
+    phase('open the protected file');
+    await page.getByRole('button', { name: /^Exit|Home/ }).first().click();
+    await page.getByRole('button', { name: 'Document studio', exact: true }).click();
+    await page.locator('input[type="file"][accept*="pdf"]').setInputFiles({ ...pdf, name: 'locked.pdf', buffer: Buffer.from(locked.bytes) });
+    await page.getByLabel('Password', { exact: true }).fill('wrong');
+    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await page.getByText('not right').waitFor();
+    await page.getByLabel('Password', { exact: true }).fill('sesame');
+    await page.getByRole('button', { name: 'Open', exact: true }).click();
+    await drawn(1);
 
-  phase('the AI writes a new document');
-  await page.getByRole('button', { name: /^Exit|Home/ }).first().click();
-  await page.getByRole('button', { name: 'Document studio', exact: true }).click();
-  turns = [
-    calls(['write_pages', { title: 'Team handbook', accent: '#1d4ed8', blocks: [
-      { type: 'heading', level: 1, text: 'Team handbook' }, { type: 'row', left: 'Version 1', right: 'May 2027' }, { type: 'paragraph', text: 'Welcome to the team. '.repeat(20) },
-      { type: 'list', items: ['Be kind', 'Write things down'] }, { type: 'table', header: ['Day', 'Hours'], rows: [['Monday', '9–17'], ['Friday', '9–15']], column_align: ['left', 'right'] },
-    ] }]),
-    says('Your handbook is ready.'),
-  ];
-  await page.locator('#prompt').fill('Write a short team handbook');
-  await page.keyboard.press('Enter');
-  await page.getByText('Your handbook is ready.').waitFor();
-  await drawn(1);
-  assert.equal(await page.getByLabel('Document name').inputValue(), 'Team handbook');
-  await count(page.locator('.doc-thumb'), 1);
-  await shot('written');
+    await page.getByRole('button', { name: /^Exit|Home/ }).first().click();
+  }
 
-  phase('the Styler: propose, look through, cancel, apply, undo');
-  const structureOf = (body) => {
-    const blocks = body.messages[1].content.split('\n').map((line) => JSON.parse(line)).flatMap(({ texts }) => texts.map(({ id, text }, i) => ({ type: i === 0 ? 'title' : /^Welcome/.test(text) ? 'paragraph' : 'small', ids: [id] })));
-    return calls(['describe_structure', { blocks }]);
-  };
-  const styles = (names) => calls(['propose_styles', { styles: names.map((name, i) => ({ name, description: `Design ${name}.`, heading_font: ['playfair', 'poppins', 'lato'][i], body_font: ['ptserif', 'lato', 'sans'][i], accent: ['#7a3b2e', '#0f5c5c', '#1d4ed8'][i], title: ['centered', 'band', 'bar'][i], layout: i === 2 ? 'side_headings' : 'single', soft: '#eef4f4' })) }]);
-  const styler = page.getByRole('dialog', { name: 'Styler' });
-  const openStyler = async () => { await page.getByRole('button', { name: 'Styler', exact: true }).first().click(); await styler.waitFor(); };
-  const pageText = async () => textOf((await saveExport()).bytes).join(' ');
-  const wordsOf = (text) => text.replace(/[•–|-]/g, ' ').split(/\s+/).filter(Boolean).sort();
-  const wordsBefore = wordsOf(await pageText());
-  const order = await page.locator('.hero-rail-item').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
-  assert.equal(order.indexOf('Styler') + 1, order.indexOf('Extensions'), 'right above Extensions');
-  sent.length = 0;
-  await openStyler();
-  await shot('styler-start');
-  assert.equal(sent.length, 0, 'nothing is sent before it is asked for');
-  turns = [structureOf, styles(['Ember', 'Harbor', 'Atlas'])];
-  await styler.getByLabel('Describe a look').fill('Warm');
-  await styler.getByRole('button', { name: 'Propose styles' }).click();
-  await styler.getByRole('radio', { name: /Atlas/ }).waitFor({ state: 'attached' });
-  await count(styler.getByRole('radio'), 3);
-  await expect(styler.getByRole('button', { name: 'Apply Ember' })).toBeEnabled();
-  await styler.locator('.doc-styler-pages canvas[data-ready="true"]').first().waitFor();
-  await shot('styler-1');
-  for (const [i, name] of ['Harbor', 'Atlas'].entries()) {
-    await styler.getByText(name, { exact: true }).first().click();
-    await styler.getByRole('region', { name: `The document in ${name}` }).locator('canvas[data-ready="true"]').first().waitFor();
-    await shot(`styler-${i + 2}`);
+  if (runs('styler')) {
+    phase('the AI writes a new document');
+    await page.getByRole('button', { name: 'Document studio', exact: true }).click();
+    turns = [
+      calls(['write_pages', { title: 'Team handbook', accent: '#1d4ed8', blocks: [
+        { type: 'heading', level: 1, text: 'Team handbook' }, { type: 'row', left: 'Version 1', right: 'May 2027' }, { type: 'paragraph', text: 'Welcome to the team. '.repeat(20) },
+        { type: 'list', items: ['Be kind', 'Write things down'] }, { type: 'table', header: ['Day', 'Hours'], rows: [['Monday', '9–17'], ['Friday', '9–15']], column_align: ['left', 'right'] },
+      ] }]),
+      says('Your handbook is ready.'),
+    ];
+    await page.locator('#prompt').fill('Write a short team handbook');
+    await page.keyboard.press('Enter');
+    await page.getByText('Your handbook is ready.').waitFor();
+    await drawn(1);
+    assert.equal(await page.getByLabel('Document name').inputValue(), 'Team handbook');
+    await count(page.locator('.doc-thumb'), 1);
+    await shot('written');
+
+    phase('the Styler: propose, look through, cancel, apply, undo');
+    const structureOf = (body) => {
+      const blocks = body.messages[1].content.split('\n').map((line) => JSON.parse(line)).flatMap(({ texts }) => texts.map(({ id, text }, i) => ({ type: i === 0 ? 'title' : /^Welcome/.test(text) ? 'paragraph' : 'small', ids: [id] })));
+      return calls(['describe_structure', { blocks }]);
+    };
+    const directions = (names) => calls(['propose_directions', { directions: names.map((name, i) => ({ name, description: `Design ${name}.`, brief: `Design number ${i}.`, layout: ['stacked', 'stacked', 'side_left'][i], title_place: ['top', 'top', 'side'][i], side_parts: [] })) }]);
+    // The three stylesheets are asked for at the same time.
+    const sheet = (body) => calls(['write_stylesheet', { css: [
+      ".page{font-family:'PT Serif';background:#fbf4ea}h1{font-family:'Playfair Display';color:#7a3b2e;text-align:center}",
+      '.page{font-family:Lato}.masthead{background:linear-gradient(120deg,#0f5c5c,#123)}h1{font-family:Poppins;color:#fff;letter-spacing:-.02em}',
+      '.page{font-family:Lato}.side{background:#1d4ed8;color:#fff;width:180px}',
+    ][Number(body.messages[1].content.match(/Design number (\d)/)[1])] }]);
+    const sheets = [sheet, sheet, sheet];
+    const styler = page.getByRole('dialog', { name: 'Styler' });
+    const openStyler = async () => { await page.getByRole('button', { name: 'Styler', exact: true }).first().click(); await styler.waitFor(); };
+    const pageText = async () => textOf((await saveExport()).bytes).join(' ');
+    const wordsOf = (text) => text.replace(/[•–|-]/g, ' ').split(/\s+/).filter(Boolean).sort();
+    const wordsBefore = wordsOf(await pageText());
+    const order = await page.locator('.hero-rail-item').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+    assert.equal(order.indexOf('Styler') + 1, order.indexOf('Extensions'), 'right above Extensions');
+    sent.length = 0;
+    await openStyler();
+    await shot('styler-start');
+    assert.equal(sent.length, 0, 'nothing is sent before it is asked for');
+    turns = [structureOf, directions(['Ember', 'Harbor', 'Atlas']), ...sheets];
+    await styler.getByLabel('Describe a look').fill('Warm');
+    await styler.getByRole('button', { name: 'Propose styles' }).click();
+    await styler.getByRole('radio', { name: /Atlas/ }).waitFor({ state: 'attached' });
+    await count(styler.getByRole('radio'), 3);
+    await expect(styler.getByRole('button', { name: 'Apply Ember' })).toBeEnabled();
+    await styler.locator('.doc-styler-pages .doc-design-page h1').getByText('Team handbook').waitFor();
+    await shot('styler-1');
+    for (const [i, name] of ['Harbor', 'Atlas'].entries()) {
+      await styler.getByText(name, { exact: true }).first().click();
+      await styler.getByRole('region', { name: `The document in ${name}` }).locator('.doc-design-page h1').first().waitFor();
+      await shot(`styler-${i + 2}`);
   }
   await styler.getByRole('button', { name: 'Original' }).click();
   await styler.getByRole('region', { name: 'The document now' }).locator('canvas[data-ready="true"]').first().waitFor();
   await shot('styler-original');
-  turns = [styles(['Dune', 'Fern', 'Slate'])];
+  turns = [directions(['Dune', 'Fern', 'Slate']), ...sheets];
   await styler.getByRole('button', { name: 'New ideas' }).click();
   await styler.getByRole('radio', { name: /Slate/ }).waitFor({ state: 'attached' });
-  assert.equal(sent.length, 3, 'the document is read only once');
-  assert.match(sent[2].messages[1].content, /Already shown.*Ember; Harbor; Atlas/);
+  const asked = sent.map((body) => body.tools[0].function.name);
+  assert.deepEqual([asked.length, asked.filter((name) => name === 'describe_structure').length], [9, 1], 'the document is read only once');
+  assert.match(sent[5].messages[1].content, /Already shown.*Ember.*Harbor.*Atlas/);
   await expect(styler.getByRole('button', { name: 'Apply Dune' })).toBeEnabled();
   await page.keyboard.press('Escape');
   await count(styler, 0);
   assert.deepEqual(wordsOf(await pageText()), wordsBefore, 'cancel changes nothing');
 
   await openStyler();
-  turns = [structureOf, styles(['Ember', 'Harbor', 'Atlas'])];
+  turns = [structureOf, directions(['Ember', 'Harbor', 'Atlas']), ...sheets];
   await styler.getByRole('button', { name: 'Propose styles' }).click();
   await styler.getByText('Harbor', { exact: true }).first().click();
   await expect(styler.getByRole('button', { name: 'Apply Harbor' })).toBeEnabled();
@@ -298,7 +313,7 @@ try {
 
   phase('the Styler in dark, and on a phone');
   await openStyler();
-  turns = [structureOf, styles(['Ember', 'Harbor', 'Atlas'])];
+  turns = [structureOf, directions(['Ember', 'Harbor', 'Atlas']), ...sheets];
   await styler.getByRole('button', { name: 'Propose styles' }).click();
   await expect(styler.getByRole('button', { name: 'Apply Ember' })).toBeEnabled();
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -315,6 +330,8 @@ try {
   await page.waitForTimeout(500);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling');
   await shot('phone');
+
+  }
 
   assert.deepEqual(problems, []);
   console.log('Document studio: all passed.');

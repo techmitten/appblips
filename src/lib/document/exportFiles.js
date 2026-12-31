@@ -1,6 +1,7 @@
 // Turns a finished PDF (buildPdf.js) into the other formats the Document
 // studio exports, using the open engine. Loaded on the first export.
 import { PdfError } from './pdfErrors.js';
+import { isArtwork } from './stylerSource.js';
 
 export const canvasBlob = ({ width, height, data }, type, quality) => new Promise((resolve, reject) => {
   const canvas = document.createElement('canvas');
@@ -37,7 +38,9 @@ export async function exportImages(engine, bytes, { format, dpi, baseName, onPro
 }
 
 // -> { blob, extension, empty }: `empty` when no page has readable text.
-export async function exportWord(engine, bytes, { title, onProgress = null }) {
+// `artwork`: the numbers (from 0) of pages with a Styler design, whose
+// background Word can't put behind the text.
+export async function exportWord(engine, bytes, { title, artwork = new Set(), onProgress = null }) {
   const { buildDocx, docxBlob } = await import('./exportDocx.js');
   const { pages } = await engine.open(TEMP, bytes);
   try {
@@ -46,7 +49,7 @@ export async function exportWord(engine, bytes, { title, onProgress = null }) {
       const { chars } = await engine.read(TEMP, i);
       const images = [];
       for (const image of await engine.images(TEMP, i)) {
-        if (image.w < 4 || image.h < 4) continue;
+        if (image.w < 4 || image.h < 4 || (artwork.has(i) && isArtwork(image, pages[i]))) continue;
         const blob = await canvasBlob(image, 'image/png');
         images.push({ x: image.x, y: image.y, w: image.w, h: image.h, png: new Uint8Array(await blob.arrayBuffer()) });
       }

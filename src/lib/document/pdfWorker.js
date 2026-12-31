@@ -59,9 +59,9 @@ const methods = {
     const { composePdf } = await import('./composePdf.js');
     return composePdf(spec, { loadFont });
   },
-  async composeStyled(_engine, { spec }) {
-    const { composeStyled } = await import('./composeStyled.js');
-    return composeStyled(spec, { loadFont });
+  async composeDesign(_engine, { spec }) {
+    const { composeDesign } = await import('./composeDesign.js');
+    return composeDesign(spec, { loadFont });
   },
   async build(engine, { doc, images, title, password }, progress) {
     const { buildPdf } = await import('./buildPdf.js');

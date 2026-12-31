@@ -340,7 +340,7 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
     if (format === 'pdf') { await saveFile(new Blob([bytes], { type: 'application/pdf' }), `${base}.pdf`); return ''; }
     const { exportImages, exportWord } = await import('../../lib/document/exportFiles');
     if (format === 'docx') {
-      const { blob, empty } = await exportWord(engine(), bytes, { title: name, onProgress });
+      const { blob, empty } = await exportWord(engine(), bytes, { title: name, onProgress, artwork: new Set(docRef.current.pages.flatMap((page, i) => (docRef.current.sources.some((source) => source.id === page.sourceId && source.styled) ? [i] : []))) });
       await saveFile(blob, `${base}.docx`);
       return empty ? 'Exported, but these pages have no readable text (they look like scans or pictures), so the Word file holds only pictures.' : '';
     }
@@ -445,7 +445,7 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
         pagesOpen={pagesOpen} panelOpen={panelOpen}
         onTogglePages={() => { setPagesOpen((v) => !v); if (!wide()) setPanelOpen(false); }}
         onTogglePanel={() => { setPanelOpen((v) => !v); if (!wide()) setPagesOpen(false); }}
-        pageNumber={pageNumberOf(currentId)} pageCount={pages.length}
+        pageNumber={pages.indexOf(currentPage) + 1} pageCount={pages.length}
       />
       <div className="doc-body">
         {pagesOpen && (

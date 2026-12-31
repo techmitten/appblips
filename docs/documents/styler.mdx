@@ -1,0 +1,57 @@
+---
+title: "Give a document a new look"
+sidebarTitle: "Styler"
+description: "Let the AI propose three new designs for your document, look through every page in each one, and apply the one you like."
+---
+
+The **Styler** lays your document out again in a new design. The AI designs each one from scratch: fonts and colors, but also columns, side panels, cover pages, backgrounds and shapes. The words stay the same. You see every page before you decide, and nothing changes until you click **Apply**.
+
+You need an [AI provider](/ai-providers) and its API key. Your provider bills you for what you use, and long documents use more.
+
+## Choose a style
+
+<Steps>
+  <Step title="Open the Styler">
+    With your document open, click **Styler** in the side panel on the far left, above **Extensions**. On a phone, it's in the menu.
+  </Step>
+  <Step title="Say what you like, or leave it to the AI">
+    Describe a look if you have one in mind, such as "warm and classic" or "our brand color is #0f5c5c". Then click **Propose styles**.
+  </Step>
+  <Step title="Look through the styles">
+    The styles appear one by one as they're ready. Click one to see all pages in it. Switch to **Original** to compare. For three other designs, click **New ideas**.
+  </Step>
+  <Step title="Apply one">
+    Click **Apply**. If you change your mind, press `Ctrl+Z` to get the old look back. **Cancel** leaves the document as it was.
+  </Step>
+</Steps>
+
+The result is an ordinary document: you can select and edit its text, or open the Styler again for another look. In a Word export, you get the text, tables and pictures without the design's background. The number of pages can change, because the text takes up more or less room.
+
+## What stays the same
+
+- **Your words.** The AI only says what each text is, such as a heading or a table cell. AppBlips puts in the text from your document.
+- **Pictures and web links**, and words in bold or italics. Pictures can come out at another size.
+
+Page numbers are written again to fit the new pages. A header or footer that comes back on every page moves to the foot of the page. If your document has a table of contents, check its page numbers.
+
+The AI can mistake one kind of text for another, such as a heading for a paragraph. Look through the pages before you apply a style.
+
+## Pages that keep their look
+
+Some pages can't be laid out again without losing something. They stay as they are, in the same place, and the Styler lists them with the reason. This goes for pages with:
+
+- form fields, or blank lines and boxes to fill in
+- redactions, signatures, highlights, drawings or pictures you added
+- charts, drawings, comments, or text over a picture
+- turned text, right-to-left text, or letters the fonts don't have
+- no readable text, such as scans
+
+<Tip>
+  Restyle first, then sign or highlight. To redact, do it and export before you restyle: redacting something on a restyled page turns that whole page into a picture in the exported PDF.
+</Tip>
+
+The Styler can redesign up to 100 pages at once. If you have suggestions from the AI panel waiting on a restyled page, they're dropped when you apply a style.
+
+## What the AI sees
+
+Your AI provider gets the text of the pages that can be restyled, with its place and size, and the look you describe. For the designs themselves it gets an outline and the first lines. Pages that keep their look aren't sent, and neither are pictures. AppBlips's content check gets only the look you describe. Nothing is sent before you click **Propose styles**.

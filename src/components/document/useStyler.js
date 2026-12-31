@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { documentAiSettings } from '../../lib/document/aiSettings';
-import { MAX_DOCUMENT_BYTES, newId, pagesOfSource } from '../../lib/document/model';
-import { MAX_STYLED_PAGES, planSections, previewOf, readPageForStyle, styledCommands } from '../../lib/document/stylerSource';
+import { MAX_DOCUMENT_BYTES, newId } from '../../lib/document/model';
+import { MAX_STYLED_PAGES, planSections, readPageForStyle, styledCommands } from '../../lib/document/stylerSource';
 import { logError } from '../../lib/errorLog';
 import { startUserMessage } from '../../lib/messageId';
 
@@ -16,24 +16,37 @@ async function pictureFile({ width, height, data }) {
   return { mime, bytes: new Uint8Array(await (await canvasBlob({ width, height, data }, mime, 0.92)).arrayBuffer()) };
 }
 
-// The Styler behind its window (StylerDialog.jsx). Designs are real PDFs,
-// opened in the engine under a name of their own; nothing reaches the document
-// or the project's storage before `applyStyle`.
+// All pages of the document as they would be: those that stay ({ page }) and
+// the new ones ({ html, width, height }).
+function pagesWith(doc, sections, { pages, counts }) {
+  const out = [];
+  const starts = new Map();
+  let at = 0;
+  sections.forEach((section, i) => { starts.set(section.pageIds[0], pages.slice(at, at + counts[i])); at += counts[i]; });
+  const gone = new Set(sections.flatMap((section) => section.pageIds));
+  for (const page of doc.pages) {
+    if (starts.has(page.id)) out.push(...starts.get(page.id));
+    if (!gone.has(page.id)) out.push({ page });
+  }
+  return out;
+}
+
+// The Styler behind its window (StylerDialog.jsx). A design is a stylesheet on
+// HTML pages while the user compares; it becomes a PDF in `applyStyle`, and
+// nothing reaches the document or the project's storage before that.
 export default function useStyler({ session, measure }) {
   const { docRef, engine, readPage, apply, patch, storePdf } = session;
   const [state, setState] = useState({ running: false, status: '', error: '', styles: [], kept: null });
   const abortRef = useRef(null);
-  const openedRef = useRef(new Set()); // temporary PDFs in the engine
   const planRef = useRef(null); // { sections, kept, pictures, structure }, worked out once
-  const shownRef = useRef([]); // names of every style shown so far
+  const shownRef = useRef([]); // every direction shown so far
+  const urlsRef = useRef([]);
+  const goneRef = useRef(false);
   const update = useCallback((change) => setState((now) => ({ ...now, ...(typeof change === 'function' ? change(now) : change) })), []);
-
-  const closeStyles = useCallback(() => {
-    const pdf = engine();
-    for (const id of openedRef.current) pdf?.close(id).catch(() => {});
-    openedRef.current.clear();
-  }, [engine]);
-  useEffect(() => () => { abortRef.current?.abort(); closeStyles(); }, [closeStyles]);
+  useEffect(() => {
+    goneRef.current = false;
+    return () => { goneRef.current = true; abortRef.current?.abort(); urlsRef.current.forEach((url) => URL.revokeObjectURL(url)); urlsRef.current = []; };
+  }, []);
 
   // What can be laid out again, and the pictures on those pages.
   const readDocument = useCallback(async (signal) => {
@@ -45,8 +58,13 @@ export default function useStyler({ session, measure }) {
       const read = await readPage(page);
       const extras = page.sourceId ? await engine().inspect(page.sourceId, page.index) : null;
       const images = page.sourceId ? await engine().images(page.sourceId, page.index) : [];
-      const found = readPageForStyle(page, doc.ops, { read, extras, pictures: images }, measure);
-      for (const [k, picture] of (found.pictures || []).entries()) pictures[`${i + 1}.p${k + 1}`] = await pictureFile(images[picture.at]);
+      const found = readPageForStyle(page, doc.ops, { read, extras, pictures: images, styled: doc.sources.some((source) => source.id === page.sourceId && source.styled) }, measure);
+      for (const [k, picture] of (found.pictures || []).entries()) {
+        const file = await pictureFile(images[picture.at]);
+        const url = URL.createObjectURL(new Blob([file.bytes], { type: file.mime }));
+        urlsRef.current.push(url);
+        pictures[`${i + 1}.p${k + 1}`] = { ...file, url };
+      }
       pages.push({ page, ...found });
     }
     return { ...planSections(pages), pictures };
@@ -70,7 +88,7 @@ export default function useStyler({ session, measure }) {
         const policy = await checkRequestPolicy({ prompt: `Give my document a new visual design, without changing its words. The look I want: ${look}`, signal, studioMode: 'document', userProvider });
         if (!policy.allowed) throw new Error(policy.reason);
       }
-      const { describeDocument, proposeStyles } = await import('../../lib/document/stylerAi');
+      const [{ describeDocument, proposeDirections, writeDesign }, { layOutDesign }] = await Promise.all([import('../../lib/document/stylerAi'), import('../../lib/document/stylerHtml')]);
       status('Reading the document…');
       planRef.current ??= await readDocument(signal);
       const plan = planRef.current;
@@ -79,62 +97,67 @@ export default function useStyler({ session, measure }) {
       const count = plan.sections.reduce((sum, section) => sum + section.pageIds.length, 0);
       if (count > MAX_STYLED_PAGES) throw new Error(`The Styler can redesign up to ${MAX_STYLED_PAGES} pages at once, and this document has ${count}. Save part of it as a new PDF and restyle that.`);
       plan.structure ??= await describeDocument({ sections: plan.sections, signal, userProvider, reasoningEffort, onStatus: status });
-      status('Designing three styles…');
-      const styles = await proposeStyles({ structure: plan.structure, look, avoid: shownRef.current, signal, userProvider, reasoningEffort });
+      status('Thinking up three designs…');
+      const ai = { structure: plan.structure, signal, userProvider, reasoningEffort };
+      const directions = await proposeDirections({ ...ai, look, avoid: shownRef.current });
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      shownRef.current = [...shownRef.current, ...directions.map((one) => `${one.name} (${one.description})`)].slice(-12);
 
-      closeStyles();
-      update({ styles: [] });
-      // Pages that stay as they are, before each section, for the page numbers.
-      let rebuilt = 0;
-      const sections = plan.structure.sections.map((section) => {
-        const before = section.first - 1 - rebuilt;
-        rebuilt += section.pageIds.length;
-        return { ...section, before };
-      });
-      let failed = null;
+      // Each design comes into the list as soon as it is ready.
+      let done = 0;
       let made = 0;
-      for (const [i, style] of styles.entries()) {
-        status(`Laying out style ${i + 1} of ${styles.length}: ${style.name}…`);
+      let failed = null;
+      const progress = () => status(`Designing: ${done} of ${directions.length} ready…`);
+      progress();
+      await Promise.all(directions.map(async (direction, order) => {
         try {
-          const { bytes, counts } = await engine().composeStyled({ style, sections, running: plan.structure.running, numbered: plan.structure.numbered, pictures: plan.pictures });
-          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-          const id = newId('s');
-          openedRef.current.add(id);
-          const { pages: infos } = await engine().open(id, bytes);
-          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-          const pages = pagesOfSource(id, infos);
-          const commands = styledCommands(plan.sections, counts, pages, { id, name: 'Preview.pdf', size: bytes.length, parts: [] });
-          const entry = { id, style, bytes, counts, pages, preview: previewOf(docRef.current, commands) };
+          const laid = await writeDesign({ ...ai, direction, layOut: (css) => layOutDesign({ design: { ...direction, css }, structure: plan.structure, pictures: plan.pictures }) });
+          if (signal.aborted) return;
+          const entry = { id: newId('d'), order, name: direction.name, description: direction.description, css: laid.css, pages: laid.pages, counts: laid.counts, all: pagesWith(docRef.current, plan.sections, laid) };
+          const first = made === 0;
           made += 1;
-          shownRef.current = [...shownRef.current, style.name].slice(-12);
-          update((now) => ({ styles: [...now.styles, entry] }));
+          update((now) => ({ styles: [...(first ? [] : now.styles), entry].sort((a, b) => a.order - b.order) }));
         } catch (err) {
-          if (err?.name === 'AbortError' || err?.code === 'closed') throw err;
-          logError('Could not lay out a style', err);
+          if (err?.name === 'AbortError' || signal.aborted) return;
+          logError('Could not make a design', err);
           failed = err;
+        } finally {
+          done += 1;
+          progress();
         }
-      }
-      if (!made) throw failed || new Error('No style could be laid out. Try again.');
+      }));
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      if (!made) throw failed || new Error('No design could be made. Try again.');
     } catch (err) {
       if (err?.name !== 'AbortError' && !signal.aborted) update({ error: err?.message || 'Something went wrong. Please try again.' });
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       update({ running: false, status: '' });
     }
-  }, [closeStyles, docRef, engine, readDocument, update]);
+  }, [docRef, readDocument, update]);
 
-  // Puts a style's pages in the document as one undo step.
-  const applyStyle = useCallback(async (entry, name) => {
-    const doc = docRef.current;
-    const used = doc.sources.reduce((sum, source) => sum + source.size, 0);
-    if (used + entry.bytes.length > MAX_DOCUMENT_BYTES) throw new Error(`A document project can hold up to ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB of PDFs, and this redesign would go over it.`);
-    const { source, pages } = await storePdf(entry.bytes, name);
-    const { sections } = planRef.current;
-    apply(styledCommands(sections, entry.counts, pages, source));
+  // Turns a design into a PDF and puts its pages in the document as one undo
+  // step. `onProgress(done, total)`. -> false when the window was closed.
+  const applyStyle = useCallback(async (entry, name, onProgress) => {
+    const { sections, pictures } = planRef.current;
+    const { readPage: readDesign } = await import('../../lib/document/stylerHtml');
+    const pages = [];
+    for (const page of entry.pages) {
+      onProgress?.(pages.length + 1, entry.pages.length);
+      pages.push(await readDesign(page, entry.css));
+      if (goneRef.current) return false;
+    }
+    const files = Object.fromEntries(Object.entries(pictures).map(([id, { bytes, mime }]) => [id, { bytes, mime }]));
+    const bytes = await engine().composeDesign({ pages, pictures: files });
+    const used = docRef.current.sources.reduce((sum, source) => sum + source.size, 0);
+    if (used + bytes.length > MAX_DOCUMENT_BYTES) throw new Error(`A document project can hold up to ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB of PDFs, and this redesign would go over it.`);
+    if (goneRef.current) return false;
+    const stored = await storePdf(bytes, name, { styled: true });
+    apply(styledCommands(sections, entry.counts, stored.pages, stored.source));
     const gone = new Set(sections.flatMap((section) => section.pageIds));
     patch((now) => ({ proposals: now.proposals.filter((p) => !gone.has(p.pageId)) }));
-  }, [apply, docRef, patch, storePdf]);
+    return true;
+  }, [apply, docRef, engine, patch, storePdf]);
 
   return { ...state, propose, applyStyle, stop: useCallback(() => abortRef.current?.abort(), []) };
 }
