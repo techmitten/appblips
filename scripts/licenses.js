@@ -84,6 +84,27 @@ const EXTRAS = [
     homepage: 'https://fonts.google.com/specimen/Whisper',
     textFrom: '../src/assets/fonts/signature/LICENSE-Whisper.txt',
   },
+  {
+    name: 'La Belle Aurore (typed signatures in Document studio)',
+    author: 'Kimberly Geswein',
+    license: 'OFL-1.1',
+    homepage: 'https://fonts.google.com/specimen/La+Belle+Aurore',
+    textFrom: '../src/assets/fonts/signature/LICENSE-LaBelleAurore.txt',
+  },
+  {
+    name: 'Sacramento (typed signatures in Document studio)',
+    author: 'Astigmatic',
+    license: 'OFL-1.1',
+    homepage: 'https://fonts.google.com/specimen/Sacramento',
+    textFrom: '../src/assets/fonts/signature/LICENSE-Sacramento.txt',
+  },
+  {
+    name: 'Reenie Beanie (typed signatures in Document studio)',
+    author: 'James Grieshaber',
+    license: 'OFL-1.1',
+    homepage: 'https://fonts.google.com/specimen/Reenie+Beanie',
+    textFrom: '../src/assets/fonts/signature/LICENSE-ReenieBeanie.txt',
+  },
 ];
 
 // The package a bundled module belongs to: the last node_modules/<name>

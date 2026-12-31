@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Modal, { ModalCloseButton } from '../Modal';
 
-// The first comes with the app (document.css), so it looks the same everywhere;
-// the others are whatever the device has. `size`: in points. `pen`: how much
-// the thin lines are thickened, in ems, to look like ink.
+// Handwriting that comes with the app (document.css), so it looks the same
+// everywhere. `size`: in points. `pen`: how much the thin lines are thickened,
+// in ems, to look like ink.
 const FONTS = [
-  { family: '"AppBlips Signature", "AppBlips Signature Letters", "Snell Roundhand", "Segoe Script", cursive', size: 54, pen: 0.008 },
-  { family: '"Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive', size: 40, pen: 0 },
-  { family: '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive', size: 40, pen: 0 },
-  { family: 'Georgia, "Times New Roman", serif', size: 40, pen: 0 },
-];
+  { name: 'Classic', font: 'AppBlips Sign Classic', size: 54, pen: 0.008 },
+  { name: 'Everyday', font: 'AppBlips Sign Everyday', size: 38, pen: 0 },
+  { name: 'Flowing', font: 'AppBlips Sign Flowing', size: 46, pen: 0.006 },
+  { name: 'Quick', font: 'AppBlips Sign Quick', size: 46, pen: 0 },
+].map((one) => ({ ...one, family: `"${one.font}", "AppBlips Sign Letters", cursive` }));
 const INKS = ['#111827', '#1d4ed8'];
 const SCALE = 3;
 
@@ -129,7 +129,7 @@ export default function SignatureDialog({ onDone, onPickImage, onClose }) {
         {tab === 'draw' ? <DrawPad color={color} strokes={strokes} onStrokes={setStrokes} /> : (
           <div className="doc-sign-type">
             <input type="text" value={typed} maxLength={80} placeholder="Your name" aria-label="Your name" autoFocus onChange={(e) => setTyped(e.target.value)} />
-            {FONTS.map((one) => <button key={one.family} type="button" aria-pressed={font === one} style={{ fontFamily: one.family, fontSize: `${one.size * 0.65}px`, WebkitTextStroke: one.pen ? `${one.pen}em` : undefined, color }} onClick={() => setFont(one)}>{typed || 'Your name'}</button>)}
+            {FONTS.map((one) => <button key={one.name} type="button" aria-pressed={font === one} aria-label={`${one.name} style`} title={one.name} style={{ fontFamily: one.family, fontSize: `${one.size * 0.65}px`, WebkitTextStroke: one.pen ? `${one.pen}em` : undefined, color }} onClick={() => setFont(one)}>{typed || 'Your name'}</button>)}
           </div>
         )}
         <div className="doc-sign-row">

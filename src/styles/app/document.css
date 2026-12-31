@@ -196,9 +196,12 @@
 .doc-formats small { color: var(--color-slate-600); font-size: 0.75rem; line-height: 1.35; }
 .doc-check { display: flex; align-items: center; gap: 0.5rem; }
 .doc-passwords { display: flex; flex-direction: column; gap: 0.5rem; }
-@font-face { font-family: 'AppBlips Signature'; src: url('../../assets/fonts/signature/MrsSaintDelafield-Regular.ttf') format('truetype'); font-display: block; }
-/* A similar hand for the letters the first one doesn't have, such as ő and ğ. */
-@font-face { font-family: 'AppBlips Signature Letters'; src: url('../../assets/fonts/signature/Whisper-Regular.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'AppBlips Sign Classic'; src: url('../../assets/fonts/signature/MrsSaintDelafield-Regular.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'AppBlips Sign Everyday'; src: url('../../assets/fonts/signature/LaBelleAurore.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'AppBlips Sign Flowing'; src: url('../../assets/fonts/signature/Sacramento-Regular.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'AppBlips Sign Quick'; src: url('../../assets/fonts/signature/ReenieBeanie.ttf') format('truetype'); font-display: block; }
+/* A similar hand for letters the others don't have, such as ő and ğ. */
+@font-face { font-family: 'AppBlips Sign Letters'; src: url('../../assets/fonts/signature/Whisper-Regular.ttf') format('truetype'); font-display: block; }
 .doc-sign-pad { width: 100%; border: 1px dashed var(--color-slate-300); border-radius: 0.75rem; background: #ffffff; cursor: crosshair; touch-action: none; }
 .doc-sign-type { display: flex; flex-direction: column; gap: 0.5rem; }
 .doc-sign-type button { overflow: hidden; flex: none; padding: 0.375rem 1.125rem; border: 1px solid var(--color-slate-300); border-radius: 0.625rem; background: #ffffff; line-height: 1.5; text-align: left; white-space: nowrap; }
