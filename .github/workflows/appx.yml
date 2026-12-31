@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The release tag to build the appx from (e.g. v0.1.55)
+        description: The release tag or version to build the appx from (e.g. v0.1.55 or 0.1.55)
         type: string
         default: ''
 
@@ -30,9 +30,21 @@ jobs:
     steps:
       # A store_only-style run comes from master (so it uses this workflow
       # file) but builds the code of the tag given in `tag`.
+      - name: Resolve release ref
+        id: release-ref
+        if: ${{ inputs.tag != '' }}
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $ref = $env:RELEASE_TAG
+          if ($ref -match '[\r\n]') { throw 'The release ref must be a single line.' }
+          if ($ref -cmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$') {
+            $ref = "v$ref"
+          }
+          "ref=$ref" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ steps.release-ref.outputs.ref || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
