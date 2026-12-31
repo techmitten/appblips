@@ -54,9 +54,14 @@ const methods = {
     return loaded && { bytes: loaded.bytes.slice(), letters: loaded.letters };
   },
   async images(engine, { id, index }) { return engine.images(id, index); },
+  async inspect(engine, { id, index }) { return engine.inspect(id, index); },
   async compose(_engine, { spec }) {
     const { composePdf } = await import('./composePdf.js');
     return composePdf(spec, { loadFont });
+  },
+  async composeStyled(_engine, { spec }) {
+    const { composeStyled } = await import('./composeStyled.js');
+    return composeStyled(spec, { loadFont });
   },
   async build(engine, { doc, images, title, password }, progress) {
     const { buildPdf } = await import('./buildPdf.js');
@@ -68,6 +73,7 @@ const methods = {
 // The memory of anything big in a result moves to the page instead of being copied.
 const transfers = (result) => {
   if (result instanceof Uint8Array) return [result.buffer];
+  if (result?.bytes instanceof Uint8Array) return [result.bytes.buffer];
   if (result?.data?.buffer) return [result.data.buffer];
   if (Array.isArray(result)) return result.map((item) => item?.data?.buffer).filter(Boolean);
   return [];

@@ -49,7 +49,8 @@ try {
     // The policy check is the one request without tools or streaming.
     if (!body.stream) return route.fulfill(json({ choices: [{ message: { content: 'allow' }, finish_reason: 'stop' }] }));
     sent.push(body);
-    return route.fulfill(turns.shift() || says('Nothing left to say.'));
+    const turn = turns.shift() || says('Nothing left to say.');
+    return route.fulfill(typeof turn === 'function' ? turn(body) : turn);
   });
 
   const shot = async (name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
@@ -229,6 +230,85 @@ try {
   assert.equal(await page.getByLabel('Document name').inputValue(), 'Team handbook');
   await count(page.locator('.doc-thumb'), 1);
   await shot('written');
+
+  phase('the Styler: propose, look through, cancel, apply, undo');
+  const structureOf = (body) => {
+    const blocks = body.messages[1].content.split('\n').map((line) => JSON.parse(line)).flatMap(({ texts }) => texts.map(({ id, text }, i) => ({ type: i === 0 ? 'title' : /^Welcome/.test(text) ? 'paragraph' : 'small', ids: [id] })));
+    return calls(['describe_structure', { blocks }]);
+  };
+  const styles = (names) => calls(['propose_styles', { styles: names.map((name, i) => ({ name, description: `Design ${name}.`, heading_font: ['playfair', 'poppins', 'lato'][i], body_font: ['ptserif', 'lato', 'sans'][i], accent: ['#7a3b2e', '#0f5c5c', '#1d4ed8'][i], title: ['centered', 'band', 'bar'][i], layout: i === 2 ? 'side_headings' : 'single', soft: '#eef4f4' })) }]);
+  const styler = page.getByRole('dialog', { name: 'Styler' });
+  const openStyler = async () => { await page.getByRole('button', { name: 'Styler', exact: true }).first().click(); await styler.waitFor(); };
+  const pageText = async () => textOf((await saveExport()).bytes).join(' ');
+  const wordsOf = (text) => text.replace(/[•–|-]/g, ' ').split(/\s+/).filter(Boolean).sort();
+  const wordsBefore = wordsOf(await pageText());
+  const order = await page.locator('.hero-rail-item').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')));
+  assert.equal(order.indexOf('Styler') + 1, order.indexOf('Extensions'), 'right above Extensions');
+  sent.length = 0;
+  await openStyler();
+  await shot('styler-start');
+  assert.equal(sent.length, 0, 'nothing is sent before it is asked for');
+  turns = [structureOf, styles(['Ember', 'Harbor', 'Atlas'])];
+  await styler.getByLabel('Describe a look').fill('Warm');
+  await styler.getByRole('button', { name: 'Propose styles' }).click();
+  await styler.getByRole('radio', { name: /Atlas/ }).waitFor({ state: 'attached' });
+  await count(styler.getByRole('radio'), 3);
+  await expect(styler.getByRole('button', { name: 'Apply Ember' })).toBeEnabled();
+  await styler.locator('.doc-styler-pages canvas[data-ready="true"]').first().waitFor();
+  await shot('styler-1');
+  for (const [i, name] of ['Harbor', 'Atlas'].entries()) {
+    await styler.getByText(name, { exact: true }).first().click();
+    await styler.getByRole('region', { name: `The document in ${name}` }).locator('canvas[data-ready="true"]').first().waitFor();
+    await shot(`styler-${i + 2}`);
+  }
+  await styler.getByRole('button', { name: 'Original' }).click();
+  await styler.getByRole('region', { name: 'The document now' }).locator('canvas[data-ready="true"]').first().waitFor();
+  await shot('styler-original');
+  turns = [styles(['Dune', 'Fern', 'Slate'])];
+  await styler.getByRole('button', { name: 'New ideas' }).click();
+  await styler.getByRole('radio', { name: /Slate/ }).waitFor({ state: 'attached' });
+  assert.equal(sent.length, 3, 'the document is read only once');
+  assert.match(sent[2].messages[1].content, /Already shown.*Ember; Harbor; Atlas/);
+  await expect(styler.getByRole('button', { name: 'Apply Dune' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await count(styler, 0);
+  assert.deepEqual(wordsOf(await pageText()), wordsBefore, 'cancel changes nothing');
+
+  await openStyler();
+  turns = [structureOf, styles(['Ember', 'Harbor', 'Atlas'])];
+  await styler.getByRole('button', { name: 'Propose styles' }).click();
+  await styler.getByText('Harbor', { exact: true }).first().click();
+  await expect(styler.getByRole('button', { name: 'Apply Harbor' })).toBeEnabled();
+  await styler.getByRole('button', { name: 'Apply Harbor' }).click();
+  await count(styler, 0);
+  await page.getByText('Harbor is applied.').waitFor();
+  await drawn(1);
+  await shot('styler-applied');
+  assert.deepEqual(wordsOf(await pageText()), wordsBefore, 'the same words');
+  const fontsIn = (bytes) => { const { pages } = engine.open('fonts', bytes); return new Set(pages.flatMap((_, i) => engine.read('fonts', i).chars.map((c) => c.font?.name).filter(Boolean))); };
+  assert.ok([...fontsIn((await saveExport()).bytes)].some((font) => /Poppins/.test(font)));
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await drawn(1);
+  assert.ok(![...fontsIn((await saveExport()).bytes)].some((font) => /Poppins/.test(font)), 'one undo brings the old look back');
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await page.waitForTimeout(1200); // autosave
+  await page.reload();
+  await drawn(1);
+  assert.ok([...fontsIn((await saveExport()).bytes)].some((font) => /Poppins/.test(font)), 'saved');
+
+  phase('the Styler in dark, and on a phone');
+  await openStyler();
+  turns = [structureOf, styles(['Ember', 'Harbor', 'Atlas'])];
+  await styler.getByRole('button', { name: 'Propose styles' }).click();
+  await expect(styler.getByRole('button', { name: 'Apply Ember' })).toBeEnabled();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await shot('styler-dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(500);
+  await shot('styler-phone');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scrolling');
+  await page.keyboard.press('Escape');
 
   phase('phone');
   await page.setViewportSize({ width: 390, height: 844 });

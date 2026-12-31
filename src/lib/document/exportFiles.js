@@ -2,7 +2,7 @@
 // studio exports, using the open engine. Loaded on the first export.
 import { PdfError } from './pdfErrors.js';
 
-const canvasBlob = ({ width, height, data }, type, quality) => new Promise((resolve, reject) => {
+export const canvasBlob = ({ width, height, data }, type, quality) => new Promise((resolve, reject) => {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

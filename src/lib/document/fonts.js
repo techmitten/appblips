@@ -1,7 +1,7 @@
 // The bundled PDF fonts in the page, so the editor shows and measures text
 // exactly as the finished PDF has it.
 import { unsupportedLetters } from './fontCoverage.js';
-import { FONTS, facesOf, fontFile, fontStyleName } from './textLayout.js';
+import { FONTS, facesOf, fallbackStyle, fontFile, fontStyleName } from './textLayout.js';
 
 const loaded = new Map(); // file -> 'loading' | 'ready'
 const listeners = new Set();
@@ -63,6 +63,11 @@ export async function missingLetters(op, text) {
 
 export function loadFont(style) {
   allFaces(style).forEach(loadFace);
+  loadBundled(style);
+  if (fallbackStyle(style)) loadBundled(fallbackStyle(style));
+}
+
+function loadBundled(style) {
   const file = fontFile(style);
   if (loaded.has(file)) return;
   loaded.set(file, 'loading');
@@ -78,7 +83,7 @@ export function loadFont(style) {
 
 // CSS for text drawn in one of them, without the spacing tricks a browser adds.
 export const fontCss = (style) => ({
-  fontFamily: `${familiesOf([facesOf(style).own])}"${familyOf(style)}", ${familiesOf(facesOf(style).others)}${style.font === 'serif' ? 'serif' : style.font === 'mono' ? 'monospace' : 'sans-serif'}`,
+  fontFamily: `${familiesOf([facesOf(style).own])}"${familyOf(style)}", ${familiesOf(facesOf(style).others)}${fallbackStyle(style) ? `"${familyOf(fallbackStyle(style))}", ` : ''}${(FONTS[style.font]?.fallback || style.font) === 'serif' ? 'serif' : style.font === 'mono' ? 'monospace' : 'sans-serif'}`,
   fontWeight: style.bold ? 700 : 400,
   fontStyle: style.italic ? 'italic' : 'normal',
   fontKerning: 'none',

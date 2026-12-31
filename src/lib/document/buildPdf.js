@@ -8,11 +8,11 @@ import {
 import * as fontkit from 'fontkit';
 import { drawMatrix, viewRectToUser } from './geometry.js';
 import { layoutText } from './opLayout.js';
-import { facesOf, fontFile } from './textLayout.js';
+import { facesOf, fallbackStyle, fontFile } from './textLayout.js';
 import { PdfError } from './pdfErrors.js';
 import { arrowWings, lineEnds } from './shapes.js';
 
-const toRgb = (hex) => rgb(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
+export const toRgb = (hex) => rgb(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
 const name = (text) => PDFName.of(text);
 
 // Fonts are subset to the letters used, without ligatures or kerning, so the
@@ -63,19 +63,22 @@ export function faceLoader(pdf, loadFace) {
 
 const SLANT = 14; // degrees, as browsers lean a font without an italic
 
-async function drawText(page, op, pageHeight, fontFor, faceFor) {
-  // The fonts to write each part of the text with, in the order the editor
-  // looks for a letter (fonts.js fontCss).
+// A text item ready to be drawn: its lines, and the fonts to write each part
+// with. `draw(page, line, baseline)`: `baseline` counts from the page's top.
+export async function textWriter(op, fontFor, faceFor) {
+  // The fonts for each look, in the order the editor looks for a letter
+  // (fonts.js fontCss).
   const known = new Map();
   const keyOf = (style) => `${style.face || ''}|${fontFile(style)}`;
+  const bundled = async (style) => { const font = await fontFor(style); return { font, letters: lettersOf(font), bundled: true }; };
   for (const style of [op, ...(op.runs || []).map((run) => ({ ...op, ...run }))]) {
     if (known.has(keyOf(style))) continue;
     const { own, others } = facesOf(style);
-    const bundled = await fontFor(style);
-    known.set(keyOf(style), [await faceFor(own), { font: bundled, letters: new Set(bundled.getCharacterSet()), bundled: true }, ...await Promise.all(others.map(faceFor))].filter(Boolean));
+    const fallback = fallbackStyle(style);
+    known.set(keyOf(style), [await faceFor(own), await bundled(style), ...await Promise.all(others.map(faceFor)), fallback && await bundled(fallback)].filter(Boolean));
   }
   const missing = new Set();
-  const bundledFonts = new Set([...known.values()].flat().filter(({ bundled }) => bundled).map(({ font }) => font));
+  const bundledFonts = new Set([...known.values()].flat().filter((one) => one.bundled).map(({ font }) => font));
   // -> [{ font, text }], split where the font changes
   const pieces = (style, text) => {
     const out = [];
@@ -89,19 +92,31 @@ async function drawText(page, op, pageHeight, fontFor, faceFor) {
     return out;
   };
   const measure = (style, text) => pieces(style, text).reduce((sum, piece) => sum + piece.font.widthOfTextAtSize(piece.text, op.size), 0);
-  const { lines } = layoutText(op, measure);
+  const { lines, height } = layoutText(op, measure);
   if (missing.size) throw new PdfError(`These characters can’t be added to a PDF here: ${[...missing].slice(0, 8).join(' ')}. Remove them from “${op.text.slice(0, 40)}”.`, 'letters');
   const spacing = (op.spacing || 0) * op.size;
-  if (spacing) page.pushOperators(setCharacterSpacing(spacing));
-  for (const line of lines) {
+  const draw = (page, line, baseline) => {
+    if (spacing) page.pushOperators(setCharacterSpacing(spacing));
     for (const part of line.parts) {
       let x = op.x + line.x + part.x;
       for (const { font, text } of pieces(part.style, part.text)) {
-        page.drawText(text, { x, y: pageHeight - (op.y + line.baseline), size: op.size, font, color: toRgb(part.style.color), ...(part.style.slanted && !bundledFonts.has(font) ? { ySkew: degrees(SLANT) } : {}) });
+        page.drawText(text, { x, y: page.getHeight() - baseline, size: op.size, font, color: toRgb(part.style.color), ...(part.style.slanted && !bundledFonts.has(font) ? { ySkew: degrees(SLANT) } : {}) });
         x += font.widthOfTextAtSize(text, op.size) + [...text].length * spacing;
       }
     }
-  }
+  };
+  return { lines, height, draw };
+}
+
+const letterSets = new WeakMap();
+const lettersOf = (font) => {
+  if (!letterSets.has(font)) letterSets.set(font, new Set(font.getCharacterSet()));
+  return letterSets.get(font);
+};
+
+async function drawText(page, op, pageHeight, fontFor, faceFor) {
+  const { lines, draw } = await textWriter(op, fontFor, faceFor);
+  for (const line of lines) draw(page, line, op.y + line.baseline + page.getHeight() - pageHeight);
 }
 
 function drawShape(page, op, pageHeight) {
@@ -128,7 +143,7 @@ function turned(op, pageHeight) {
   return concatTransformationMatrix(cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy);
 }
 
-function addLink(pdf, page, op, geometry) {
+export function addLink(pdf, page, op, geometry) {
   const annotation = pdf.context.obj({
     Type: 'Annot', Subtype: 'Link', Rect: viewRectToUser(op, geometry), Border: [0, 0, 0],
     A: { Type: 'Action', S: 'URI', URI: PDFString.of(encodeURI(decodeSafely(op.url))) },

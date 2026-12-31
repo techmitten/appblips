@@ -159,16 +159,18 @@ export default function useDocument({ projectId, saved, start, onSave }) {
     return pages.length;
   }, [addFile, apply]);
 
-  // Pages the AI wrote, laid out, opened and stored. -> { pages, source }
-  const writePages = useCallback(async (spec) => {
-    const bytes = await engineRef.current.compose(spec);
-    const source = await storeSource(id, bytes, `${spec.title || 'Document'}.pdf`);
+  // A PDF made here, stored and opened as a source. -> { pages, source }
+  const storePdf = useCallback(async (bytes, name) => {
+    const source = await storeSource(id, bytes, `${name || 'Document'}.pdf`);
     const info = await engineRef.current.open(source.id, bytes);
     return { source, pages: pagesOfSource(source.id, info.pages) };
   }, [id]);
 
+  // Pages the AI wrote, laid out.
+  const writePages = useCallback(async (spec) => storePdf(await engineRef.current.compose(spec), spec.title), [storePdf]);
+
   return {
-    id, doc, status, notice, setNotice, askingPassword, apply, patch, readPage, mergeFile, writePages, docRef,
+    id, doc, status, notice, setNotice, askingPassword, apply, patch, readPage, mergeFile, writePages, storePdf, docRef,
     engine: useCallback(() => engineRef.current, []),
     undo: useCallback(() => setHistory((h) => (h ? undo(h) : h)), []),
     redo: useCallback(() => setHistory((h) => (h ? redo(h) : h)), []),

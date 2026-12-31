@@ -276,6 +276,7 @@ export default function HeroLanding({
         onOpenTemplates={closeOverlayThen(sidebarProps.onOpenTemplates)}
         onLoadProject={closeOverlayThen(sidebarProps.onLoadProject)}
         onStartTour={closeOverlayThen(sidebarProps.onStartTour)}
+        styler={sidebarProps.styler ? { ...sidebarProps.styler, open: closeOverlayThen(sidebarProps.styler.open) } : null}
         chatMode={chatMode}
         onChatModeChange={onChatModeChange}
         isGenerating={isGenerating}

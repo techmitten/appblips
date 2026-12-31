@@ -3,7 +3,7 @@ import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { OpShape } from './OpsLayer';
 import { useFontsVersion } from './useFontsVersion';
 import { fontCss, measureText } from '../../lib/document/fonts';
-import { withText } from '../../lib/document/textLayout';
+import { FONTS, withText } from '../../lib/document/textLayout';
 import { dragRects, layoutText, movedOp, opBox, replaceParagraph, resizedOp, uprightBox } from '../../lib/document/opLayout';
 
 const MIN_DRAG = 3; // screen pixels before a press counts as a drag
@@ -88,7 +88,7 @@ function TextEditor({ op, zoom, onDone }) {
         ...fontCss(op), left: op.x * zoom, top: op.y * zoom, width: op.w * zoom + 2, height: height * zoom,
         fontSize: op.size * zoom, letterSpacing: (op.spacing || 0) * op.size * zoom, lineHeight: op.lineHeight, color: op.color, textAlign: op.align,
         // The first line sits where it will in the PDF, whatever the line height.
-        paddingTop: 0, marginTop: `${((1.117 - op.lineHeight) / 2) * op.size * zoom}px`,
+        paddingTop: 0, marginTop: `${((FONTS[op.font].ascent + FONTS[op.font].descent - op.lineHeight) / 2) * op.size * zoom}px`,
         transform: op.angle ? `rotate(${op.angle}deg)` : undefined,
       }}
     />

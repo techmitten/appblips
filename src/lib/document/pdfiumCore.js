@@ -12,7 +12,8 @@ const FPDF_ANNOT = 0x01;
 const MAY_MODIFY = 1 << 3; // the PDF permission to change the file
 const REVERSE_BYTE_ORDER = 0x10; // RGBA instead of BGRA
 const TEXT = 1; const PATH = 2; const IMAGE = 3; const FORM = 5;
-const WIDGET = 20;
+const LINK = 2; const POPUP = 16; const WIDGET = 20; // kinds of annotation
+const URI_ACTION = 3;
 const FIELD_TYPES = { 2: 'checkbox', 3: 'radio', 4: 'dropdown', 5: 'list', 6: 'text' };
 // Pages looked through, around the one in use, for the letters a font has.
 const FONT_PAGES = 40;
@@ -489,6 +490,75 @@ export function createPdfium(lib) {
     });
   }
 
+  // What is on a page besides text and pictures, for the Styler:
+  // `nested`: a picture whose place isn't known, `drawings`: curves, slanted
+  // lines or shadings, `marks`: comments and the like, `boxes`: upright lines
+  // and boxes ({ x, y, w, h, filled }), `links`: { x, y, w, h, url }.
+  function readExtras(entry, index) {
+    return withPage(entry, index, (page, geometry) => {
+      const out = { nested: false, drawings: false, marks: false, boxes: [], links: [] };
+      const toView = (left, bottom, right, top) => {
+        const a = userToView(left, bottom, geometry); const b = userToView(right, top, geometry);
+        return { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) };
+      };
+      const visit = (count, get, matrix) => {
+        for (let i = 0; i < count; i += 1) {
+          const object = get(i);
+          const type = lib.FPDFPageObj_GetType(object);
+          if (type === TEXT) continue;
+          if (type === IMAGE) { if (matrix) out.nested = true; continue; }
+          const placed = matrix ? times(objectMatrix(object), matrix) : objectMatrix(object);
+          if (type === FORM) visit(lib.FPDFFormObj_CountObjects(object), (k) => lib.FPDFFormObj_GetObject(object, k), placed);
+          else if (type !== PATH) out.drawings = true;
+          else readPath(object, placed);
+        }
+      };
+      const readPath = (path, matrix) => {
+        const [fill, stroke] = withMem(8, (ptr) => { lib.FPDFPath_GetDrawMode(path, ptr, ptr + 4); return [m.HEAP32[ptr >> 2] !== 0, m.HEAP32[(ptr >> 2) + 1] !== 0]; });
+        if (!fill && !stroke) return;
+        const white = fill && !stroke && withMem(16, (ptr) => lib.FPDFPageObj_GetFillColor(path, ptr, ptr + 4, ptr + 8, ptr + 12) && [0, 1, 2].every((k) => m.HEAPU32[(ptr >> 2) + k] >= 250));
+        if (white) return;
+        const parts = [];
+        const count = lib.FPDFPath_CountSegments(path);
+        for (let i = 0; i < count; i += 1) {
+          const segment = lib.FPDFPath_GetPathSegment(path, i);
+          const type = lib.FPDFPathSegment_GetType(segment); // 0 line, 1 curve, 2 move
+          if (type === 1) { out.drawings = true; return; }
+          const { left, bottom } = moved(withMem(8, (ptr) => {
+            lib.FPDFPathSegment_GetPoint(segment, ptr, ptr + 4);
+            return { left: f32(ptr, 0), right: f32(ptr, 0), bottom: f32(ptr, 1), top: f32(ptr, 1) };
+          }), matrix);
+          if (type === 2 || !parts.length) parts.push([]);
+          parts.at(-1).push([left, bottom]);
+        }
+        for (const points of parts) {
+          if (points.length < 2) continue;
+          if (points.length > 5 || !points.slice(1).every(([x, y], i) => Math.abs(x - points[i][0]) < 0.05 || Math.abs(y - points[i][1]) < 0.05)) { out.drawings = true; return; }
+          const xs = points.map((p) => p[0]); const ys = points.map((p) => p[1]);
+          if (out.boxes.length < 5000) out.boxes.push({ ...toView(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)), filled: fill });
+        }
+      };
+      visit(lib.FPDFPage_CountObjects(page), (i) => lib.FPDFPage_GetObject(page, i), null);
+      const annotations = lib.FPDFPage_GetAnnotCount(page);
+      for (let i = 0; i < annotations; i += 1) {
+        const annot = lib.FPDFPage_GetAnnot(page, i);
+        if (![LINK, POPUP, WIDGET].includes(lib.FPDFAnnot_GetSubtype(annot))) out.marks = true;
+        lib.FPDFPage_CloseAnnot(annot);
+      }
+      withMem(24, (ptr) => {
+        while (out.links.length < 1000 && lib.FPDFLink_Enumerate(page, ptr, ptr + 4)) {
+          const link = m.HEAP32[(ptr >> 2) + 1];
+          const action = lib.FPDFLink_GetAction(link);
+          if (!action || lib.FPDFAction_GetType(action) !== URI_ACTION || !lib.FPDFLink_GetAnnotRect(link, ptr + 8)) continue;
+          const url = narrow((buffer, size) => lib.FPDFAction_GetURIPath(entry.doc, action, buffer, size));
+          const [left, top, right, bottom] = [2, 3, 4, 5].map((k) => f32(ptr, k));
+          out.links.push({ ...toView(left, bottom, right, top), url });
+        }
+      });
+      return out;
+    });
+  }
+
   const need = (id) => {
     const entry = docs.get(id);
     if (!entry) throw new PdfError('This PDF is not open.', 'closed');
@@ -583,6 +653,7 @@ export function createPdfium(lib) {
     glyphWidths: (id, index, n, codes) => withFont(id, index, n, (font) => codes.map((code) => glyphWidth(font, code))) || [],
 
     images: (id, index) => readImages(need(id), index),
+    inspect: (id, index) => readExtras(need(id), index),
 
     // Applies removals and redactions for good and returns the new file,
     // without a password. `edits`: { [pageIndex]: { erase, redact } }. Pages

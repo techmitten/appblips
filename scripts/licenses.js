@@ -42,6 +42,34 @@ const EXTRAS = [
     homepage: 'https://github.com/liberationfonts/liberation-fonts',
     textFrom: '../public/fonts/pdf/LICENSE.txt',
   },
+  {
+    name: 'Lato (PDF text in Document studio)',
+    author: 'Łukasz Dziedzic',
+    license: 'OFL-1.1',
+    homepage: 'https://www.latofonts.com',
+    textFrom: '../public/fonts/pdf/LICENSE-Lato.txt',
+  },
+  {
+    name: 'Poppins (PDF text in Document studio)',
+    author: 'Indian Type Foundry',
+    license: 'OFL-1.1',
+    homepage: 'https://github.com/itfoundry/Poppins',
+    textFrom: '../public/fonts/pdf/LICENSE-Poppins.txt',
+  },
+  {
+    name: 'PT Serif (PDF text in Document studio)',
+    author: 'ParaType',
+    license: 'OFL-1.1',
+    homepage: 'https://fonts.google.com/specimen/PT+Serif',
+    textFrom: '../public/fonts/pdf/LICENSE-PTSerif.txt',
+  },
+  {
+    name: 'Playfair Display (PDF text in Document studio)',
+    author: 'Claus Eggers Sørensen',
+    license: 'OFL-1.1',
+    homepage: 'https://github.com/clauseggers/Playfair-Display',
+    textFrom: '../public/fonts/pdf/LICENSE-PlayfairDisplay.txt',
+  },
 ];
 
 // The package a bundled module belongs to: the last node_modules/<name>

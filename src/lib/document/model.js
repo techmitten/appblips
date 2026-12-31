@@ -3,7 +3,7 @@
 // in `ops`, so undo, saving and the AI's proposals all work on plain data, and
 // the finished PDF is only put together on export (buildPdf.js). Pure.
 import { HASH_RE } from '../projectPaths.js';
-import { withText } from './textLayout.js';
+import { FONTS, withText } from './textLayout.js';
 
 export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 export const MAX_PAGES = 2000;
@@ -168,7 +168,7 @@ export const safeUrl = (value) => {
 
 // One of the PDF's own fonts: source, page and place on it (pdfFonts.js).
 const look = (value) => ({
-  font: pick(value.font, ['sans', 'serif', 'mono']), bold: value.bold === true, italic: value.italic === true, color: color(value.color),
+  font: pick(value.font, Object.keys(FONTS)), bold: value.bold === true, italic: value.italic === true, color: color(value.color),
   ...(value.slanted === true ? { slanted: true } : {}),
   ...(typeof value.face === 'string' && /^[A-Za-z0-9_-]{1,64}\/\d{1,5}\/\d{1,4}$/.test(value.face) ? { face: value.face } : {}),
 });

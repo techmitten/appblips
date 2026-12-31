@@ -1,12 +1,20 @@
 // Turns the characters PDFium reports (pdfiumCore.js read) into paragraphs a
 // person would recognise, and wraps text the way the finished PDF will. Pure.
 
+// `fallback`: the family that writes the letters this one doesn't have. Sans,
+// Serif and Mono have every letter fontCoverage.js lists.
 export const FONTS = {
   sans: { label: 'Sans', family: 'Liberation Sans', file: 'LiberationSans', ascent: 0.905, descent: 0.212 },
   serif: { label: 'Serif', family: 'Liberation Serif', file: 'LiberationSerif', ascent: 0.891, descent: 0.216 },
   mono: { label: 'Mono', family: 'Liberation Mono', file: 'LiberationMono', ascent: 0.833, descent: 0.3 },
+  lato: { label: 'Lato', family: 'Lato', file: 'Lato', ascent: 0.987, descent: 0.213, fallback: 'sans' },
+  poppins: { label: 'Poppins', family: 'Poppins', file: 'Poppins', ascent: 1.05, descent: 0.35, fallback: 'sans' },
+  ptserif: { label: 'PT Serif', family: 'PT Serif', file: 'PTSerif', ascent: 1.039, descent: 0.286, fallback: 'serif' },
+  playfair: { label: 'Playfair Display', family: 'Playfair Display', file: 'PlayfairDisplay', ascent: 1.082, descent: 0.251, fallback: 'serif' },
 };
 export const fontStyleName = ({ bold, italic }) => (bold && italic ? 'BoldItalic' : bold ? 'Bold' : italic ? 'Italic' : 'Regular');
+// The same style in the family that stands in for missing letters, or null.
+export const fallbackStyle = (style) => (FONTS[style.font]?.fallback ? { ...style, font: FONTS[style.font].fallback } : null);
 export const fontFile = (style) => `${(FONTS[style.font] || FONTS.sans).file}-${fontStyleName(style)}.ttf`;
 
 const round = (n) => Math.round(n * 100) / 100;
@@ -14,11 +22,12 @@ const round = (n) => Math.round(n * 100) / 100;
 // The bundled family and style closest to a PDF font.
 export function matchFont({ name = '', flags = 0 } = {}, weight = 0) {
   const plain = name.replace(/^[A-Z]{6}\+/, '');
+  const bundled = [[/^lato\b/i, 'lato'], [/^poppins/i, 'poppins'], [/^pt[ _-]?serif/i, 'ptserif'], [/^playfair ?display/i, 'playfair']].find(([re]) => re.test(plain))?.[1];
   const mono = /mono|courier|consol|menlo|typewriter|fixed/i.test(plain) || Boolean(flags & 1);
   const sans = /sans|arial|helvet|calibri|verdana|tahoma|roboto|inter\b|open|lato|gothic|segoe/i.test(plain);
   const serif = !sans && (/serif|times|roman|georgia|garamond|cambria|minion|tinos|palatino|bookman|baskerville|caslon|didot|century|cmr|nimbusrom/i.test(plain) || Boolean(flags & 2));
   return {
-    font: mono ? 'mono' : serif ? 'serif' : 'sans',
+    font: bundled || (mono ? 'mono' : serif ? 'serif' : 'sans'),
     bold: /bold|black|heavy|semibold|demi/i.test(plain) || weight >= 600,
     italic: /italic|oblique|slanted/i.test(plain) || Boolean(flags & 64),
   };

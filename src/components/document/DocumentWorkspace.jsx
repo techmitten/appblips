@@ -9,6 +9,7 @@ import PageThumbnails from './PageThumbnails';
 import PageView from './PageView';
 import PropertiesPanel from './PropertiesPanel';
 import SignatureDialog from './SignatureDialog';
+import StylerDialog from './StylerDialog';
 import useDocument from './useDocument';
 import useDocumentAi from './useDocumentAi';
 import { useFontsVersion } from './useFontsVersion';
@@ -53,7 +54,9 @@ async function readPicture(file) {
 
 // The Document studio's PDF editor. `saved`: the project's stored document;
 // `start`: for a new one, { file }, { prompt } or {} (see useDocument).
-export default function DocumentWorkspace({ projectId = null, saved = null, start = null, name, onSave, onRename }) {
+// `onStyler`: told how the side rail can open the Styler, { open, off }, with
+// `off` the reason it can't be used right now; null when no document is open.
+export default function DocumentWorkspace({ projectId = null, saved = null, start = null, name, onSave, onRename, onStyler = null }) {
   const session = useDocument({ projectId, saved, start, onSave });
   const { id, doc, status, askingPassword, apply, patch, readPage, mergeFile, docRef, engine, notice, setNotice } = session;
   useFontsVersion();
@@ -70,7 +73,7 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
   const [pagesOpen, setPagesOpen] = useState(wide);
   const [panelOpen, setPanelOpen] = useState(wide);
   const [panel, setPanel] = useState('ai');
-  const [dialog, setDialog] = useState(null); // 'export' | 'sign'
+  const [dialog, setDialog] = useState(null); // 'export' | 'sign' | 'styler'
   const [busy, setBusy] = useState('');
   const [images, setImages] = useState({});
   const [find, setFind] = useState(null); // { query, matches, index }
@@ -95,9 +98,19 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
   const currentId = currentPage?.id || null;
   const pageNumberOf = useCallback((pageId) => (docRef.current?.pages.findIndex((page) => page.id === pageId) ?? -1) + 1, [docRef]);
   const say = useCallback((message) => setNotice(message), [setNotice]);
+  const closeDialog = useCallback(() => setDialog(null), []);
   const onError = useCallback((err) => setNotice(err.message), [setNotice]);
 
   const ai = useDocumentAi({ session, name, onRename, measure: measureText });
+
+  const openStyler = useCallback(() => { setSelection(null); setParagraph(null); setTool('select'); setDialog('styler'); }, []);
+  const ready = status.kind === 'ready' && !askingPassword;
+  const stylerOff = ai.isEmpty ? 'Add some text to the document first' : ai.running ? 'Wait until the AI has finished' : '';
+  useEffect(() => {
+    if (!ready || !onStyler) return undefined;
+    onStyler({ open: openStyler, off: stylerOff });
+    return () => onStyler(null);
+  }, [ready, onStyler, openStyler, stylerOff]);
 
   // --- Pages on screen ---
   const registerPage = useCallback((pageId, node) => { if (node) pageNodes.current.set(pageId, node); else pageNodes.current.delete(pageId); }, []);
@@ -507,6 +520,12 @@ export default function DocumentWorkspace({ projectId = null, saved = null, star
       </div>
       <input ref={imageInputRef} type="file" accept="image/*" hidden aria-hidden="true" tabIndex={-1} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) addImageFile(file); }} />
       {dialog === 'export' && <ExportDialog onExport={exportAs} onClose={() => setDialog(null)} hasRedactions={doc.ops.some((op) => op.type === 'redact')} openProposals={doc.proposals.length} />}
+      {dialog === 'styler' && (
+        <StylerDialog
+          session={session} measure={measureText} images={images} name={name} onClose={closeDialog}
+          onApplied={(style) => { setDialog(null); setPicked(new Set()); say(`${style} is applied. Undo (Ctrl+Z) brings the old look back.`); scrollRef.current?.scrollTo({ top: 0 }); }}
+        />
+      )}
       {dialog === 'sign' && (
         <SignatureDialog
           onClose={() => setDialog(null)}

@@ -4,7 +4,7 @@ import {
   FolderOpen, Settings, PanelLeftClose, PanelLeftOpen,
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
-  Sparkles, LayoutTemplate, FolderUp, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
+  Sparkles, LayoutTemplate, FolderUp, Megaphone, BookOpen, Palette, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL, NO_STUDIO } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -78,6 +78,7 @@ function RailItem({
   ariaExpanded,
   ariaCurrent,
   ariaHaspopup,
+  ariaDisabled,
 }) {
   const className = `hero-rail-item${primary ? ' hero-rail-item-primary' : ''}${active ? ' hero-rail-item-active' : ''}${collapsed ? ' is-collapsed' : ''}`;
   const showTip = collapsed ? (tip || expandedLabel || caption) : (tip && tip !== expandedLabel && tip !== caption ? tip : null);
@@ -88,7 +89,8 @@ function RailItem({
     <button
       ref={ref}
       type="button"
-      onClick={onClick}
+      onClick={ariaDisabled ? undefined : onClick}
+      aria-disabled={ariaDisabled || undefined}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       className={className}
@@ -127,6 +129,8 @@ export default function HeroSidebar({
   onLoadProject,
   onOpenSettings,
   onOpenExtensions,
+  // The open document's Styler: { open, off } (DocumentWorkspace.jsx), or null.
+  styler = null,
   workspaceActive = false,
   buildPaneCollapsed = false,
   onToggleBuildPane = null,
@@ -459,6 +463,8 @@ export default function HeroSidebar({
         )}
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
+        {styler && <RailItem icon={Palette} caption="Styler" expandedLabel="Styler" tip={styler.off || 'New designs for this document, from the AI'} collapsed={collapsed} ariaDisabled={Boolean(styler.off)} onClick={styler.open} />}
+
         {/* Settings */}
         <RailItem icon={Plug} caption="Extensions" expandedLabel="Extensions" tip="Connect services like forms, payments and analytics" collapsed={collapsed} tour="extensions" onClick={onOpenExtensions} />
         <RailItem icon={Settings} caption="Settings" expandedLabel="Settings" collapsed={collapsed} tour="settings" onClick={onOpenSettings} />
@@ -666,6 +672,11 @@ export default function HeroSidebar({
           </button>
           <div className="studio-menu-sep" role="separator" />
           <p className="studio-menu-heading">Settings</p>
+          {styler && (
+            <button type="button" className="studio-menu-item" disabled={Boolean(styler.off)} title={styler.off || undefined} onClick={fromMenu(styler.open)}>
+              <Palette size={18} aria-hidden="true" /> Styler
+            </button>
+          )}
           <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenExtensions)}>
             <Plug size={18} aria-hidden="true" /> Extensions
           </button>

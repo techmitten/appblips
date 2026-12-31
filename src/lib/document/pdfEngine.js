@@ -71,6 +71,10 @@ export function createPdfEngine() {
     // One of a PDF's own fonts (pdfFonts.js), named `${id}/${page}/${n}`.
     face: (face) => request('face', { face }),
     images: (id, index) => request('images', { id, index }),
+    // What else is on a page (pdfiumCore.js readExtras).
+    inspect: (id, index) => request('inspect', { id, index }),
+    // A redesign (composeStyled.js). -> { bytes, counts }
+    composeStyled: (spec) => request('composeStyled', { spec }),
     compose: (spec) => request('compose', { spec }),
     build: (doc, options, onProgress) => request('build', { doc, ...options }, onProgress),
     dispose() {

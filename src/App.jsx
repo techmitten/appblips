@@ -292,6 +292,8 @@ export default function App({ coldStart = false }) {
   // for a saved one, { key, start } for a new one: start is { file, draft },
   // { prompt } or {} (see useDocument.js).
   const [documentSession, setDocumentSession] = useState(null);
+  // How the side rail opens the open document's Styler (DocumentWorkspace.jsx).
+  const [documentStyler, setDocumentStyler] = useState(null);
   const [agentSession, setAgentSession] = useState(null);
   const [agentSignIn, setAgentSignIn] = useState(null);
   const promptAgentSignInIfNeeded = useCallback(async () => {
@@ -3854,6 +3856,7 @@ export default function App({ coldStart = false }) {
         onDeleteProject={handleDeleteProject}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenExtensions={() => { setSettingsInitialTab('connectors'); setIsSettingsOpen(true); }}
+        styler={documentStyler}
         isResuming={isResumingProject}
         versionsCount={versions.length}
         versions={versions}
@@ -3879,6 +3882,7 @@ export default function App({ coldStart = false }) {
               name={projectName}
               onSave={handleSaveDocument}
               onRename={handleRenameDocument}
+              onStyler={setDocumentStyler}
             />
           </div>
         ) : agentSession ? (

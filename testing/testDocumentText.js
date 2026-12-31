@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
 import * as fontkit from 'fontkit';
 import { change, documentHashes, emptyDocument, applyCommand, blankPage, pagesOfSource, readDocument, redo, safeUrl, startHistory, undo } from '../src/lib/document/model.js';
-import { carryRuns, matchFont, restyle, textRects, toParagraphs, wrapText } from '../src/lib/document/textLayout.js';
+import { FONTS, carryRuns, fontFile, matchFont, restyle, textRects, toParagraphs, wrapText } from '../src/lib/document/textLayout.js';
 import { pageText, replaceParagraph } from '../src/lib/document/opLayout.js';
 import { unsupportedLetters } from '../src/lib/document/fontCoverage.js';
 import { DOCUMENT_TOOLS, readSpec, runDocumentAi } from '../src/lib/document/documentAi.js';
@@ -74,8 +74,14 @@ test('text is wrapped at spaces, and long words are cut', () => {
 });
 
 test('the list of letters that can be added matches the fonts', () => {
-  const files = readdirSync(new URL('../public/fonts/pdf/', import.meta.url)).filter((file) => file.endsWith('.ttf'));
+  const all = readdirSync(new URL('../public/fonts/pdf/', import.meta.url)).filter((file) => file.endsWith('.ttf'));
+  assert.deepEqual(all.sort(), Object.keys(FONTS).flatMap((font) => [false, true].flatMap((bold) => [false, true].map((italic) => fontFile({ font, bold, italic })))).sort());
+  const files = all.filter((file) => file.startsWith('Liberation'));
   assert.equal(files.length, 12);
+  for (const { file, ascent, descent } of Object.values(FONTS)) {
+    const font = fontkit.create(Buffer.from(fontBytes(`${file}-Regular.ttf`)));
+    assert.ok(Math.abs(font.ascent / font.unitsPerEm - ascent) < 0.001 && Math.abs(-font.descent / font.unitsPerEm - descent) < 0.001, file);
+  }
   const sets = files.map((file) => new Set(fontkit.create(Buffer.from(fontBytes(file))).characterSet));
   for (let code = 33; code < 0x3000; code += 1) {
     const supported = !unsupportedLetters(String.fromCodePoint(code)).length || /\s/.test(String.fromCodePoint(code));

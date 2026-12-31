@@ -1,45 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, FilePlus2, FileOutput, Files, RotateCw, Trash2, X } from 'lucide-react';
-import { OpShape } from './OpsLayer';
-import { useFontsVersion } from './useFontsVersion';
+import PagePicture from './PagePicture';
 
 const THUMB = 118; // pixels, the longer side
-
-function Thumbnail({ page, doc, engine, images }) {
-  useFontsVersion();
-  const hostRef = useRef(null);
-  const canvasRef = useRef(null);
-  const [near, setNear] = useState(false);
-  const scale = THUMB / Math.max(page.width, page.height);
-  const ops = near ? doc.ops.filter((op) => op.pageId === page.id) : [];
-  const erase = JSON.stringify(ops.filter((op) => op.replaces).flatMap((op) => op.replaces.ranges));
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setNear(true); }, { rootMargin: '300px' });
-    observer.observe(hostRef.current);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!near || !page.sourceId) return undefined;
-    let stale = false;
-    engine().render(page.sourceId, page.index, { scale: scale * 2, forms: true, erase: JSON.parse(erase) }).then(({ width, height, data }) => {
-      if (stale || !canvasRef.current) return;
-      canvasRef.current.width = width;
-      canvasRef.current.height = height;
-      canvasRef.current.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
-    }).catch(() => { /* the page itself shows the error */ });
-    return () => { stale = true; };
-  }, [near, engine, page.sourceId, page.index, scale, erase]);
-  const sideways = page.rotation % 180 !== 0;
-  const w = page.width * scale; const h = page.height * scale;
-  return (
-    <span ref={hostRef} className="doc-thumb-page" style={{ width: sideways ? h : w, height: sideways ? w : h }}>
-      <span style={{ width: w, height: h, transform: `translate(-50%, -50%) rotate(${page.rotation}deg)` }}>
-        <canvas ref={canvasRef} />
-        <svg viewBox={`0 0 ${page.width} ${page.height}`}>{ops.map((op) => <OpShape key={op.id} op={op} images={images} />)}</svg>
-      </span>
-    </span>
-  );
-}
 
 // The page list: click to go to a page, Ctrl or Shift to pick several, drag to
 // reorder. The keys below act on the picked pages.
@@ -118,7 +81,7 @@ export default function PageThumbnails({ doc, engine, images, currentPageId, pic
               onDragStart={(e) => { dragRef.current = page.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', `Page ${i + 1}`); }}
               onDragEnd={() => { dragRef.current = null; setDrop(null); }}
             >
-              <Thumbnail page={page} doc={doc} engine={engine} images={images} />
+              <PagePicture page={page} doc={doc} engine={engine} images={images} scale={THUMB / Math.max(page.width, page.height)} />
               <span className="doc-thumb-number">{i + 1}</span>
             </button>
           </li>
