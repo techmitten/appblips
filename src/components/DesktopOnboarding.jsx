@@ -929,11 +929,13 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         {/* Each setup step frames the planet differently, so every advance
             is a camera move (see "The journey" in desktop-onboarding.css).
             The orbit layer moves with the planet and carries what hangs
-            round it: rings and the AI step's signal pulses. */}
+            round it: the logo carved into its surface, rings and the AI
+            step's signal pulses. */}
         {!compact && (
           <div className="onboarding-cosmos" aria-hidden="true">
             <span className="cosmos-sun" />
             <div className="cosmos-orbit">
+              <span className="cosmos-etch" />
               <span className="cosmos-ring-shadow" />
               <div className="cosmos-ring"><span className="cosmos-ring-disc" /></div>
               {step === 'ai' && slide.dir === 'forward' && <span className="cosmos-ping"><i /><i /><i /></span>}
@@ -941,7 +943,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           </div>
         )}
         <header className="onboarding-topbar">
-          <div className="onboarding-brand">
+          {/* Hidden where the planet shows the carved logo instead. */}
+          <div className={`onboarding-brand${compact ? '' : ' is-carved'}`}>
             <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-dark" />
             <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-light" />
           </div>

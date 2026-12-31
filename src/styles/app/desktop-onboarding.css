@@ -1140,6 +1140,48 @@
     0 0 140px -10px rgb(217 71 47 / 0.32);
 }
 
+/* The logo carved into the planet: prerendered shadows and lit edges (WebP with
+   alpha) over the surface, already bent to the globe and lit from the top
+   right. Gone on the AI step, too close up to fit it, and on the theme step,
+   which is lit from the other side and turns it offscreen. */
+.cosmos-etch {
+  position: absolute;
+  left: 600px;
+  top: 290px;
+  width: 490px;
+  height: 250px;
+  background: url("../../assets/onboarding-etch.webp") center / 100% 100% no-repeat;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+/* Narrower cards have no room for it beside the form, so they keep the logo in
+   the header. */
+@container (min-width: 1190px) {
+  /* Terms: the planet is sized so the logo (425px wide on it, from 630px)
+     fills the space left of the 42rem form, and placed so the logo sits
+     halfway up the card. */
+  .desktop-onboarding-card.is-setup[data-step="terms"]::before,
+  [data-step="terms"] .cosmos-orbit {
+    --logo-room: calc((100cqw - 42rem) / 2);
+    --logo-width: min(var(--logo-room) - 52px, 680px);
+    /* A length divided by a length, as a plain number. */
+    --planet-scale: tan(atan2(var(--logo-width), 425px));
+    --planet-x: calc((var(--logo-room) - var(--logo-width)) / 2 - 630 / 425 * var(--logo-width));
+    --planet-y: calc(50cqh - 417 / 425 * var(--logo-width));
+  }
+  /* Storage: the same, but further off and with the planet centred. */
+  .desktop-onboarding-card.is-setup[data-step="storage"]::before,
+  [data-step="storage"] .cosmos-orbit {
+    --logo-width: min((100cqw - 42rem) / 2 - 52px, 274px);
+    --planet-scale: tan(atan2(var(--logo-width), 425px));
+    --planet-x: calc(26px - 630 / 425 * var(--logo-width));
+    --planet-y: calc(50cqh - 590 / 425 * var(--logo-width));
+  }
+  .cosmos-etch { opacity: 1; }
+  :is([data-step="ai"], [data-step="theme"]) .cosmos-etch { opacity: 0; }
+  .onboarding-brand.is-carved { display: none; }
+}
+
 /* Sunrise, on the theme step. */
 .cosmos-sun {
   position: absolute;
@@ -1229,7 +1271,7 @@
   .onboarding-cosmos { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cosmos-orbit, .cosmos-sun, .cosmos-ring, .cosmos-ring-shadow { transition: none; }
+  .cosmos-orbit, .cosmos-etch, .cosmos-sun, .cosmos-ring, .cosmos-ring-shadow { transition: none; }
   .cosmos-ping { display: none; }
 }
 
