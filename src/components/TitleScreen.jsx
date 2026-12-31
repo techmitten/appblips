@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { Wordmark } from './SplashArt';
 import '../styles/app/title-screen.css';
 
 const FADE_MS = 420; // matches .title-screen's transition
@@ -45,18 +46,11 @@ export default function TitleScreen({ onStart, onDone }) {
       inert={leaving}
     >
       <div className="title-screen-content">
-        {/* The wordmark: a dotless i, so its red dot can blip on its own. */}
         <h1 id="title-screen-name" className="title-screen-name" aria-label="AppBlips">
-          <span aria-hidden="true">
-            AppBl
-            <span className="title-screen-i">
-              ı
-              <span className="title-screen-ring" />
-              <span className="title-screen-ring is-second" />
-              <span className="title-screen-dot" />
-            </span>
-            ps
-          </span>
+          <Wordmark>
+            <span className="title-screen-ring" />
+            <span className="title-screen-ring is-second" />
+          </Wordmark>
         </h1>
         <p id="title-screen-tagline" className="title-screen-tagline">Ship your ideas.</p>
         <button type="button" className="title-screen-start" onClick={() => dialogRef.current.close()}>

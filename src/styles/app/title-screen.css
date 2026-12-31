@@ -18,7 +18,6 @@
   transition: opacity 0.42s ease, transform 0.42s ease;
 }
 .title-screen.is-leaving { opacity: 0; transform: scale(1.03); pointer-events: none; }
-.title-screen.splash-root { background: radial-gradient(ellipse at center, #272928 0%, #1a1b1b 50%, #0a0a0a 100%) #0a0a0a; }
 
 .title-screen-content {
   position: relative;
@@ -30,31 +29,21 @@
 }
 
 .title-screen-name {
-  color: #ffffff;
   margin: 0;
+  color: #ffffff;
   font-size: clamp(2.5rem, min(8vw, 14vh), 5.5rem);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
   animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
 }
 
-/* The dot sits level with the capitals, a little wider than the stem. */
-.title-screen-i { position: relative; display: inline-block; }
-.title-screen-dot,
-.title-screen-ring {
-  position: absolute;
-  top: 0.09em;
-  left: calc(50% - 0.0975em); /* half its width, and half the letter spacing */
-  width: 0.175em;
-  height: 0.175em;
-  border-radius: 50%;
-}
-.title-screen-dot {
-  background: #f15b4e;
+.title-screen .splash-dot {
   animation: title-screen-pop 0.5s cubic-bezier(0.34, 1.7, 0.5, 1) 0.7s both;
 }
 .title-screen-ring {
+  position: absolute;
+  inset: var(--dot-top) auto auto var(--dot-left);
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
   border: 1px solid #f15b4e;
   opacity: 0;
   animation: title-screen-ripple 1.6s cubic-bezier(0.16, 0.7, 0.4, 1) 0.85s;

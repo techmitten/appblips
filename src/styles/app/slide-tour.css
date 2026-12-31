@@ -126,7 +126,7 @@ html.dark .slide-tour-wordmark.is-dark { display: block; }
 }
 
 /* The introduction: the brand splash art, always dark and standing still. */
-.slide-tour-stage.is-splash { display: grid; place-items: center; background: #070708; color-scheme: dark; }
+.slide-tour-stage.is-splash { display: grid; place-items: center; background: var(--splash-ground); color-scheme: dark; }
 .slide-tour-stage.is-splash .splash-lockup { animation: none; }
 
 /* Start the tour: the words and the splash picture drift off, then the stage
@@ -139,7 +139,7 @@ html.dark .slide-tour-wordmark.is-dark { display: block; }
 .slide-tour.is-opening { animation: none; }
 .slide-tour.is-opening .slide-tour-nav { animation: slide-tour-in 0.5s ease 0.15s backwards; }
 .slide-tour.is-opening .mk-fit { animation: slide-tour-open 0.9s var(--st-ease) both; }
-.slide-tour.is-opening .slide-tour-stage::after { content: ''; position: absolute; inset: 0; background: #070708; opacity: 0; pointer-events: none; animation: slide-tour-lift 0.7s ease; }
+.slide-tour.is-opening .slide-tour-stage::after { content: ''; position: absolute; inset: 0; background: var(--splash-ground); opacity: 0; pointer-events: none; animation: slide-tour-lift 0.7s ease; }
 /* Start building: the words lift away and the picture comes forward as the
    page behind them clears, showing the app. */
 .slide-tour.is-finishing { overflow: hidden; pointer-events: none; animation: slide-tour-out 0.55s ease 0.35s both; }
