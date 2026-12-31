@@ -70,6 +70,20 @@ const EXTRAS = [
     homepage: 'https://github.com/clauseggers/Playfair-Display',
     textFrom: '../public/fonts/pdf/LICENSE-PlayfairDisplay.txt',
   },
+  {
+    name: 'Mrs Saint Delafield (typed signatures in Document studio)',
+    author: 'Alejandro Paul (Sudtipos)',
+    license: 'OFL-1.1',
+    homepage: 'https://fonts.google.com/specimen/Mrs+Saint+Delafield',
+    textFrom: '../src/assets/fonts/signature/LICENSE-MrsSaintDelafield.txt',
+  },
+  {
+    name: 'Whisper (typed signatures in Document studio)',
+    author: 'Robert Leuschke (TypeSETit)',
+    license: 'OFL-1.1',
+    homepage: 'https://fonts.google.com/specimen/Whisper',
+    textFrom: '../src/assets/fonts/signature/LICENSE-Whisper.txt',
+  },
 ];
 
 // The package a bundled module belongs to: the last node_modules/<name>

@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import Modal, { ModalCloseButton } from '../Modal';
 
-const FONTS = ['"Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive', '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive', 'Georgia, "Times New Roman", serif'];
+// The first comes with the app (document.css), so it looks the same everywhere;
+// the others are whatever the device has. `size`: in points. `pen`: how much
+// the thin lines are thickened, in ems, to look like ink.
+const FONTS = [
+  { family: '"AppBlips Signature", "AppBlips Signature Letters", "Snell Roundhand", "Segoe Script", cursive', size: 54, pen: 0.008 },
+  { family: '"Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive', size: 40, pen: 0 },
+  { family: '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive', size: 40, pen: 0 },
+  { family: 'Georgia, "Times New Roman", serif', size: 40, pen: 0 },
+];
 const INKS = ['#111827', '#1d4ed8'];
 const SCALE = 3;
 
@@ -22,6 +30,29 @@ function trimmed(canvas) {
   out.height = bottom - top + 1;
   out.getContext('2d').drawImage(canvas, -left, -top);
   return new Promise((resolve) => out.toBlob((blob) => resolve({ blob, width: out.width / SCALE, height: out.height / SCALE }), 'image/png'));
+}
+
+// A name written in one of FONTS, with room for all of its loops.
+async function written(text, { family, size, pen }, color) {
+  const css = `${size * SCALE}px ${family}`;
+  // Without it, a font still loading would be left out of the picture.
+  await document.fonts.load(css, text).catch(() => {});
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  context.font = css;
+  const box = context.measureText(text);
+  const edge = 4 * SCALE;
+  canvas.width = Math.ceil(box.actualBoundingBoxLeft + box.actualBoundingBoxRight) + edge * 2;
+  canvas.height = Math.ceil(box.actualBoundingBoxAscent + box.actualBoundingBoxDescent) + edge * 2;
+  context.font = css;
+  context.fillStyle = color;
+  context.strokeStyle = color;
+  context.lineJoin = 'round';
+  context.lineWidth = pen * size * SCALE;
+  const at = [box.actualBoundingBoxLeft + edge, box.actualBoundingBoxAscent + edge];
+  context.fillText(text, ...at);
+  if (pen) context.strokeText(text, ...at);
+  return canvas;
 }
 
 function DrawPad({ color, strokes, onStrokes }) {
@@ -81,18 +112,7 @@ export default function SignatureDialog({ onDone, onPickImage, onClose }) {
   }, [onClose]);
 
   const finish = async () => {
-    let canvas = document.getElementById('doc-signature-canvas');
-    if (tab === 'type') {
-      canvas = document.createElement('canvas');
-      const context = canvas.getContext('2d');
-      const css = `${40 * SCALE}px ${font}`;
-      context.font = css;
-      canvas.width = Math.ceil(context.measureText(typed).width) + 60 * SCALE;
-      canvas.height = 110 * SCALE;
-      context.font = css;
-      context.fillStyle = color;
-      context.fillText(typed, 30 * SCALE, 68 * SCALE);
-    }
+    const canvas = tab === 'type' ? await written(typed.trim(), font, color) : document.getElementById('doc-signature-canvas');
     const picture = await trimmed(canvas);
     if (picture) onDone(picture);
   };
@@ -109,7 +129,7 @@ export default function SignatureDialog({ onDone, onPickImage, onClose }) {
         {tab === 'draw' ? <DrawPad color={color} strokes={strokes} onStrokes={setStrokes} /> : (
           <div className="doc-sign-type">
             <input type="text" value={typed} maxLength={80} placeholder="Your name" aria-label="Your name" autoFocus onChange={(e) => setTyped(e.target.value)} />
-            {FONTS.map((family) => <button key={family} type="button" aria-pressed={font === family} style={{ fontFamily: family, color }} onClick={() => setFont(family)}>{typed || 'Your name'}</button>)}
+            {FONTS.map((one) => <button key={one.family} type="button" aria-pressed={font === one} style={{ fontFamily: one.family, fontSize: `${one.size * 0.65}px`, WebkitTextStroke: one.pen ? `${one.pen}em` : undefined, color }} onClick={() => setFont(one)}>{typed || 'Your name'}</button>)}
           </div>
         )}
         <div className="doc-sign-row">

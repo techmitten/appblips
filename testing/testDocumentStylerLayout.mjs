@@ -62,7 +62,7 @@ const DESIGNS = {
 const words = (text) => text.split(/\s+/).filter(Boolean).sort();
 const textOf = (block) => [block.content, block.left, block.right, ...(block.items || []).flatMap((item) => [item.mark && rich(item.mark), item.content]), ...(block.rows || []).flat()].filter(Boolean).map((one) => one.text).join(' ');
 const problems = [];
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   page.on('request', (request) => { if (/evil/.test(request.url())) problems.push(`loaded ${request.url()}`); });

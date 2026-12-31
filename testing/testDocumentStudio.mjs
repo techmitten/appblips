@@ -25,7 +25,7 @@ const sse = (delta, finish) => ({ status: 200, contentType: 'text/event-stream',
 const calls = (...list) => sse({ tool_calls: list.map(([name, args], index) => ({ index, id: `c${callId += 1}`, type: 'function', function: { name, arguments: JSON.stringify(args) } })) }, 'tool_calls');
 const says = (content) => sse({ content }, 'stop');
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
 const problems = [];
 let step = 'start';
 try {
