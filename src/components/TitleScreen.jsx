@@ -59,9 +59,9 @@ export default function TitleScreen({ onStart, onDone }) {
           <circle className="title-screen-dot" cx="390" cy="196" r="38" />
         </svg>
         <h1 id="title-screen-name" className="title-screen-name">App<b>Blips</b></h1>
-        <p id="title-screen-tagline" className="title-screen-tagline">Describe an idea. Watch it come to life.</p>
+        <p id="title-screen-tagline" className="title-screen-tagline">Ship your ideas.</p>
         <button type="button" className="title-screen-start" onClick={() => dialogRef.current.close()}>
-          Start <ArrowRight size={20} aria-hidden="true" />
+          Start <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
     </dialog>

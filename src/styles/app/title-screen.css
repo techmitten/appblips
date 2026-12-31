@@ -30,7 +30,7 @@
   text-align: center;
 }
 
-.title-screen-mark { width: clamp(110px, min(15vw, 22vh), 210px); overflow: visible; }
+.title-screen-mark { width: clamp(72px, min(9vw, 14vh), 120px); overflow: visible; }
 
 .title-screen-line {
   fill: none;
@@ -57,8 +57,8 @@
 .title-screen-ring.is-second { animation-delay: 1.55s; }
 
 .title-screen-name {
-  margin: clamp(0.75rem, 2.5vh, 1.75rem) 0 0;
-  font-size: clamp(3.5rem, min(14vw, 24vh), 10.5rem);
+  margin: clamp(0.5rem, 1.75vh, 1rem) 0 0;
+  font-size: clamp(2.5rem, min(8vw, 14vh), 5.5rem);
   font-weight: 400;
   line-height: 1.05;
   letter-spacing: -0.045em;
@@ -67,9 +67,9 @@
 .title-screen-name b { font-weight: 700; }
 
 .title-screen-tagline {
-  margin-top: clamp(0.6rem, 3vh, 2rem);
+  margin-top: clamp(0.5rem, 2vh, 1rem);
   color: rgb(255 255 255 / 0.75);
-  font-size: clamp(1rem, 1.7vw, 1.5rem);
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
   text-wrap: balance;
   animation: title-screen-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 1.45s both;
 }
@@ -78,13 +78,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  min-height: 56px;
-  margin-top: clamp(1.25rem, 6vh, 3.5rem);
-  padding: 0 2.25rem;
+  min-height: 48px;
+  margin-top: clamp(1.25rem, 4vh, 2.25rem);
+  padding: 0 1.75rem;
   border-radius: 999px;
   color: #0b0b0d;
   background: #ffffff;
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.18s ease;
