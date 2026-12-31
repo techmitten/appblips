@@ -440,12 +440,12 @@
 .desktop-onboarding-setup .model-combobox { height: 52px; margin-top: 12px; border-color: rgb(255 255 255 / 0.12); border-radius: 8px; color: #c7c7c7; background: rgb(0 0 0 / 0.35); }
 .desktop-onboarding-setup .model-combobox-icon { width: 20px; height: 20px; margin-left: 18px; }
 .desktop-onboarding-setup .model-combobox input { padding: 0 10px 0 16px; font-size: 1.04rem; }
-.desktop-onboarding-setup .model-combobox input::placeholder { color: #8a8a8a; }
+.desktop-onboarding-setup .model-combobox input::placeholder { color: #a8a8a8; }
 .desktop-onboarding-setup .model-combobox-toggle { padding: 0 18px; color: #c7c7c7; }
 .onboarding-key-input { height: 52px; display: flex; align-items: center; gap: 16px; margin-top: 12px; padding-left: 18px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 8px; color: #c7c7c7; background: rgb(0 0 0 / 0.35); }
 .onboarding-key-input:focus-within { border-color: #a3a3a3; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.1); }
 .onboarding-key-input input { min-width: 0; height: 100%; flex: 1; color: #f5f5f5; background: transparent; border: 0; outline: 0; font: 500 0.98rem/1 var(--font-mono); }
-.onboarding-key-input input::placeholder { color: #8a8a8a; font-family: var(--font-sans); }.onboarding-key-input button { height: 100%; padding: 0 18px; color: #c7c7c7; cursor: pointer; }.onboarding-key-input button:hover { color: #f5f5f5; }
+.onboarding-key-input input::placeholder { color: #a8a8a8; font-family: var(--font-sans); }.onboarding-key-input button { height: 100%; padding: 0 18px; color: #c7c7c7; cursor: pointer; }.onboarding-key-input button:hover { color: #f5f5f5; }
 .onboarding-key-help { margin-top: 12px; color: #c7c7c7; font-size: 0.9rem; line-height: 1.45; }
 
 /* Shown only after "Start building" was pressed with this field empty. */
@@ -549,9 +549,9 @@
 .onboarding-footer-start .onboarding-skip { display: inline-flex; align-items: center; gap: 6px; }
 
 .onboarding-footer { position: relative; z-index: 2; min-height: 100px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 clamp(1.25rem, 3.2vw, 2.75rem) 0 clamp(1.25rem, 4.4vw, 3.75rem); border-top: 1px solid var(--ob-line); background: rgb(8 8 8 / 0.35); transition: opacity 0.35s ease, border-color 0.35s ease, background 0.35s ease; }
-/* On the profile step the footer lies over the pale planet. */
-:root.dark [data-step="profile"] .onboarding-footer { background: rgb(8 8 8 / 0.62); }
-:root.dark [data-step="profile"] .onboarding-skip { color: #f5f5f5; }
+/* On these steps the footer's Back key lies over the pale planet. */
+:root.dark :is([data-step="profile"], [data-step="ai"]) .onboarding-footer { background: rgb(8 8 8 / 0.62); }
+:root.dark :is([data-step="profile"], [data-step="ai"]) .onboarding-skip { color: #f5f5f5; }
 .desktop-onboarding-card.is-footer-hidden .onboarding-footer { opacity: 0; visibility: hidden; pointer-events: none; }
 .onboarding-actions { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
 .onboarding-next { height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px; font-size: 1rem; font-weight: 600; letter-spacing: -0.005em; cursor: pointer; transition: transform .18s ease, background .18s ease, opacity .18s ease, box-shadow .18s ease; }
@@ -1582,14 +1582,15 @@
 /* Dark: matching side borders, and enough tint to stay readable where the
    planet passes behind. */
 :root.dark .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-copy {
-  border-color: rgb(255 255 255 / 0.14);
-  background: rgb(13 14 17 / 0.88);
+  border-color: rgb(255 255 255 / 0.18);
+  background: rgb(44 46 53 / 0.95);
 }
 :root.dark .desktop-onboarding .desktop-onboarding-card .desktop-onboarding-setup {
-  border-color: rgb(255 255 255 / 0.14);
-  background: rgb(25 27 32 / 0.92);
+  border-color: rgb(255 255 255 / 0.18);
+  background: rgb(57 60 68 / 0.96);
   box-shadow: 0 30px 70px -40px rgb(0 0 0 / 0.9);
 }
+:root.dark .desktop-onboarding-setup .onboarding-test-status:not(.is-ok, .is-error) { color: #c4c4c4; }
 :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-copy {
   border-color: rgb(15 23 42 / 0.13);
   background: rgb(244 247 251 / 0.9);
