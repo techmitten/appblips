@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { bundledFonts, familyStack } from '../../lib/document/fonts';
 import Modal, { ModalCloseButton } from '../Modal';
 
 // Handwriting that comes with the app (document.css), so it looks the same
@@ -10,6 +11,9 @@ const FONTS = [
   { name: 'Flowing', font: 'AppBlips Sign Flowing', size: 46, pen: 0.006 },
   { name: 'Quick', font: 'AppBlips Sign Quick', size: 46, pen: 0 },
 ].map((one) => ({ ...one, family: `"${one.font}", "AppBlips Sign Letters", cursive` }));
+// Plain type, in the font of ordinary text in a document.
+const PLAIN = [{ font: 'sans' }];
+FONTS.push({ name: 'Plain', family: `${familyStack('sans')}, sans-serif`, size: 28, pen: 0, plain: true });
 const INKS = ['#111827', '#1d4ed8'];
 const SCALE = 3;
 
@@ -33,10 +37,10 @@ function trimmed(canvas) {
 }
 
 // A name written in one of FONTS, with room for all of its loops.
-async function written(text, { family, size, pen }, color) {
+async function written(text, { family, size, pen, plain }, color) {
   const css = `${size * SCALE}px ${family}`;
   // Without it, a font still loading would be left out of the picture.
-  await document.fonts.load(css, text).catch(() => {});
+  await (plain ? bundledFonts(PLAIN) : document.fonts.load(css, text)).catch(() => {});
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   context.font = css;
@@ -110,6 +114,8 @@ export default function SignatureDialog({ onDone, onPickImage, onClose }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  useEffect(() => { bundledFonts(PLAIN).catch(() => {}); }, []);
 
   const finish = async () => {
     const canvas = tab === 'type' ? await written(typed.trim(), font, color) : document.getElementById('doc-signature-canvas');

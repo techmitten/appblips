@@ -67,10 +67,12 @@ export async function missingLetters(op, text) {
 export const familyStack = (font) => [font, FONTS[font]?.fallback].filter(Boolean).map((key) => `"${familyOf({ font: key })}"`).join(',');
 
 const LOOKS = [false, true].flatMap((bold) => [false, true].map((italic) => ({ bold, italic })));
-// Waits until every bundled font can be used, for laying out a whole document.
-export function bundledFonts() {
-  for (const font of Object.keys(FONTS)) for (const look of LOOKS) loadBundled({ font, ...look });
-  const wanted = Object.keys(FONTS).flatMap((font) => LOOKS.map((look) => fontFile({ font, ...look })));
+const EVERY = Object.keys(FONTS).flatMap((font) => LOOKS.map((look) => ({ font, ...look })));
+// Waits until the bundled fonts for `styles` can be used; all of them, for
+// laying out a whole document.
+export function bundledFonts(styles = EVERY) {
+  styles.forEach(loadBundled);
+  const wanted = styles.map(fontFile);
   return new Promise((resolve, reject) => {
     const check = () => {
       if (wanted.some((file) => !loaded.has(file))) { stop(); reject(new Error('A font could not be loaded. Check your connection and try again.')); } else if (wanted.every((file) => loaded.get(file) === 'ready')) { stop(); resolve(); }
